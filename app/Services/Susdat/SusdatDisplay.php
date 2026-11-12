@@ -10,7 +10,8 @@ use Throwable;
 
 /**
  * Display formatting shared by the SUSDAT pages, following the project rules: decimal
- * separator ".", thousand separator " ", one placeholder for an empty value and one date
+ * separator ".", thousand separator " " (a non-breaking space, so a number never splits
+ * across two lines), one placeholder for an empty value and one date
  * format. Values are never rounded: a number keeps every decimal it has, only the trailing
  * zeros of a fixed-scale column (numeric(20,8) gives 199.25000000) are dropped.
  *
@@ -19,6 +20,9 @@ use Throwable;
  */
 final class SusdatDisplay
 {
+    /** Thousand separator: a non-breaking space. */
+    public const THOUSANDS = "\u{00A0}";
+
     /** Shown for one empty value. */
     public const EMPTY = 'N/A';
 
@@ -42,7 +46,7 @@ final class SusdatDisplay
             return self::EMPTY;
         }
 
-        return number_format((float) $value, 0, '.', ' ');
+        return number_format((float) $value, 0, '.', self::THOUSANDS);
     }
 
     /**
@@ -62,7 +66,7 @@ final class SusdatDisplay
             return is_float($value) ? $text : (string) $value;
         }
 
-        $integer = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', ' ', $parts[2]);
+        $integer = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', self::THOUSANDS, $parts[2]);
         $decimals = rtrim($parts[3] ?? '', '0');
 
         return $parts[1].$integer.($decimals === '' ? '' : '.'.$decimals);
