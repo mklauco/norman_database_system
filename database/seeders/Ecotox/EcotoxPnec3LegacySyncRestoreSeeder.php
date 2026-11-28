@@ -13,13 +13,14 @@ use RuntimeException;
  * Reverses a run of EcotoxPnec3LegacySyncSeeder from ecotox_legacy_sync_log:
  * updates get their old values back, inserted rows are deleted, and the log
  * rows of the run are removed. The run is ECOTOX_SYNC_RUN_ID if set, else the
- * latest run logged for ecotox_pnec3.
+ * latest run logged for ecotox_pnec3. EcotoxPnec2LegacySyncRestoreSeeder does the
+ * same for `ecotox_pnec2`.
  *
  * php artisan db:seed --class='Database\Seeders\Ecotox\EcotoxPnec3LegacySyncRestoreSeeder' --force
  */
 class EcotoxPnec3LegacySyncRestoreSeeder extends Seeder
 {
-    private const TABLE = 'ecotox_pnec3';
+    protected const TABLE = 'ecotox_pnec3';
 
     private const LOG_TABLE = 'ecotox_legacy_sync_log';
 
@@ -42,18 +43,17 @@ class EcotoxPnec3LegacySyncRestoreSeeder extends Seeder
         $envRunId = getenv('ECOTOX_SYNC_RUN_ID');
         $runId = is_string($envRunId) && $envRunId !== ''
             ? $envRunId
-            : $pg->table(self::LOG_TABLE)->where('table_name', self::TABLE)->orderByDesc('id')->value('run_id');
+            : $pg->table(self::LOG_TABLE)->where('table_name', static::TABLE)->orderByDesc('id')->value('run_id');
         if (! is_string($runId) || $runId === '') {
-            throw new RuntimeException('No logged run found for table ecotox_pnec3. Nothing was changed.');
+            throw new RuntimeException('No logged run found for table '.static::TABLE.'. Nothing was changed.');
         }
 
-        $total = (int) $pg->table(self::LOG_TABLE)->where('run_id', $runId)->where('table_name', self::TABLE)->count();
+        $total = (int) $pg->table(self::LOG_TABLE)->where('run_id', $runId)->where('table_name', static::TABLE)->count();
         if ($total === 0) {
-            throw new RuntimeException('Run '.$runId.' has no log rows for ecotox_pnec3. Nothing was changed.');
+            throw new RuntimeException('Run '.$runId.' has no log rows for '.static::TABLE.'. Nothing was changed.');
         }
-        $this->say(sprintf('Restoring run_id=%s (%d log rows)', $runId, $total));
+        $this->say(sprintf('Restoring run_id=%s table=%s (%d log rows)', $runId, static::TABLE, $total));
 
-        $distinctBefore = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
         $restored = 0;
         $deleted = 0;
         $missing = 0;
@@ -63,7 +63,7 @@ class EcotoxPnec3LegacySyncRestoreSeeder extends Seeder
         while (true) {
             $logs = $pg->table(self::LOG_TABLE)
                 ->where('run_id', $runId)
-                ->where('table_name', self::TABLE)
+                ->where('table_name', static::TABLE)
                 ->where('id', '>', $lastId)
                 ->orderBy('id')
                 ->limit(self::CHUNK)
@@ -85,11 +85,11 @@ class EcotoxPnec3LegacySyncRestoreSeeder extends Seeder
                     if (! is_array($before) || $before === []) {
                         continue;
                     }
-                    $affected = $pg->table(self::TABLE)->where('norman_pnec_id', $log->record_key)->update($before);
+                    $affected = $pg->table(static::TABLE)->where('norman_pnec_id', $log->record_key)->update($before);
                     $affected === 0 ? $missing++ : $restored++;
                 }
                 if ($insertedKeys !== []) {
-                    $deleted += $pg->table(self::TABLE)->whereIn('norman_pnec_id', $insertedKeys)->delete();
+                    $deleted += $pg->table(static::TABLE)->whereIn('norman_pnec_id', $insertedKeys)->delete();
                 }
                 $pg->table(self::LOG_TABLE)->whereIn('id', $logs->pluck('id')->all())->delete();
             });
@@ -100,20 +100,37 @@ class EcotoxPnec3LegacySyncRestoreSeeder extends Seeder
             }
         }
 
-        $this->say('Refreshing ecotox_pnec3_substance_distinct ...');
-        $distinctAdded = EcotoxSubstanceDistinctPnec3::syncNewSubstances();
-        $distinctRefreshed = EcotoxSubstanceDistinctPnec3::refreshRecordCounts();
-        $distinctRemoved = EcotoxSubstanceDistinctPnec3::removeSubstancesWithoutRecords();
-        $distinctAfter = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
+        $distinctSummary = $this->refreshSubstanceDistinct();
 
         $this->say('');
         $this->say('=== Restore summary ===');
         $this->say('run_id:                  '.$runId);
+        $this->say('table:                   '.static::TABLE);
         $this->say('updates restored:        '.$restored);
         $this->say('updates with missing row: '.$missing);
         $this->say('inserted rows deleted:   '.$deleted);
-        $this->say(sprintf('distinct table:          %d -> %d (added %d, counts refreshed %d, removed %d)', $distinctBefore, $distinctAfter, $distinctAdded, $distinctRefreshed, $distinctRemoved));
+        if ($distinctSummary !== null) {
+            $this->say($distinctSummary);
+        }
         $this->say('duration:                '.round(microtime(true) - $startedAt, 1).' s');
+    }
+
+    /**
+     * Brings `ecotox_pnec3_substance_distinct` in line with the restored rows.
+     *
+     * @return string|null the summary line, or null for a table without a distinct table
+     */
+    protected function refreshSubstanceDistinct(): ?string
+    {
+        $pg = DB::connection();
+        $before = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
+        $this->say('Refreshing ecotox_pnec3_substance_distinct ...');
+        $added = EcotoxSubstanceDistinctPnec3::syncNewSubstances();
+        $refreshed = EcotoxSubstanceDistinctPnec3::refreshRecordCounts();
+        $removed = EcotoxSubstanceDistinctPnec3::removeSubstancesWithoutRecords();
+        $after = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
+
+        return sprintf('distinct table:          %d -> %d (added %d, counts refreshed %d, removed %d)', $before, $after, $added, $refreshed, $removed);
     }
 
     private function raiseMemoryLimit(): void

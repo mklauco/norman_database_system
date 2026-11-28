@@ -75,6 +75,9 @@ class PNEC2 extends Model
         'color_tx',
         'publication_year',
         'pnec_quality_class',
+        'cca_remark',
+        'application_domain',
+        'ad_evaluation_system',
     ];
 
     /**

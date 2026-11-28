@@ -18,14 +18,15 @@ use Throwable;
  * The legacy connection is locked read-only; PostgreSQL rows that legacy does
  * not have are only counted. Every insert and update is logged in
  * `ecotox_legacy_sync_log` so EcotoxPnec3LegacySyncRestoreSeeder can reverse the run.
+ * EcotoxPnec2LegacySyncSeeder runs the same sync for `ecotox_pnec2`, which has the same columns.
  *
  * php artisan db:seed --class='Database\Seeders\Ecotox\EcotoxPnec3LegacySyncSeeder' --force
  */
 class EcotoxPnec3LegacySyncSeeder extends Seeder
 {
-    private const TABLE = 'ecotox_pnec3';
+    protected const TABLE = 'ecotox_pnec3';
 
-    private const LEGACY_TABLE = 'ecotox.ecotox_pnec3';
+    protected const LEGACY_TABLE = 'ecotox.ecotox_pnec3';
 
     private const LOG_TABLE = 'ecotox_legacy_sync_log';
 
@@ -74,10 +75,10 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
         $this->say(ReadOnlyGuard::lock($legacy));
 
         try {
-            $legacyCount = (int) $legacy->table(self::LEGACY_TABLE)->count();
+            $legacyCount = (int) $legacy->table(static::LEGACY_TABLE)->count();
         } catch (Throwable $e) {
             throw new RuntimeException(
-                'Cannot read legacy table ecotox.ecotox_pnec3: the legacy user in .env cannot read database `ecotox`. Nothing was written. ('.$e->getMessage().')',
+                'Cannot read legacy table '.static::LEGACY_TABLE.': the legacy user in .env cannot read database `ecotox`. Nothing was written. ('.$e->getMessage().')',
                 0,
                 $e,
             );
@@ -85,9 +86,8 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
 
         $runId = (string) Str::uuid();
         $runAt = now()->format('Y-m-d H:i:s');
-        $pgBefore = (int) $pg->table(self::TABLE)->count();
-        $distinctBefore = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
-        $this->say(sprintf('run_id=%s legacy rows=%d postgres rows=%d', $runId, $legacyCount, $pgBefore));
+        $pgBefore = (int) $pg->table(static::TABLE)->count();
+        $this->say(sprintf('run_id=%s table=%s legacy rows=%d postgres rows=%d', $runId, static::TABLE, $legacyCount, $pgBefore));
 
         foreach (self::DATA_COLUMNS as $column) {
             $this->canonical[strtolower($column)] = $column;
@@ -113,7 +113,7 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
         $legacyColumns = array_values(array_unique(array_map('strtolower', self::DATA_COLUMNS)));
 
         while (true) {
-            $rows = $legacy->table(self::LEGACY_TABLE)
+            $rows = $legacy->table(static::LEGACY_TABLE)
                 ->select($legacyColumns)
                 ->where('norman_pnec_id', '>', $last)
                 ->orderBy('norman_pnec_id')
@@ -130,7 +130,7 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
             $last = (string) array_key_last($legacyRows);
 
             $existing = [];
-            foreach ($pg->table(self::TABLE)->select($pgSelect)->whereIn('norman_pnec_id', array_keys($legacyRows))->get() as $pgRow) {
+            foreach ($pg->table(static::TABLE)->select($pgSelect)->whereIn('norman_pnec_id', array_keys($legacyRows))->get() as $pgRow) {
                 $existing[(string) $pgRow->norman_pnec_id] = (array) $pgRow;
             }
             $foundInPostgres += count($existing);
@@ -188,7 +188,7 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
             if ($upserts !== []) {
                 $pg->transaction(function () use ($pg, $upserts, $logs, $upsertBatch, $updateColumns): void {
                     foreach (array_chunk($upserts, $upsertBatch) as $batch) {
-                        $pg->table(self::TABLE)->upsert($batch, ['norman_pnec_id'], $updateColumns);
+                        $pg->table(static::TABLE)->upsert($batch, ['norman_pnec_id'], $updateColumns);
                     }
                     foreach (array_chunk($logs, 1000) as $batch) {
                         $pg->table(self::LOG_TABLE)->insert($batch);
@@ -206,16 +206,13 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
 
         $postgresOnly = $pgBefore - $foundInPostgres;
 
-        $this->say('Refreshing ecotox_pnec3_substance_distinct ...');
-        $distinctAdded = EcotoxSubstanceDistinctPnec3::syncNewSubstances();
-        $distinctRefreshed = EcotoxSubstanceDistinctPnec3::refreshRecordCounts();
-        $distinctRemoved = EcotoxSubstanceDistinctPnec3::removeSubstancesWithoutRecords();
-        $distinctAfter = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
+        $distinctSummary = $this->refreshSubstanceDistinct();
 
         arsort($columnChanges);
         $this->say('');
         $this->say('=== Summary ===');
         $this->say('run_id:                  '.$runId);
+        $this->say('table:                   '.static::TABLE);
         $this->say('legacy rows:             '.$legacyCount);
         $this->say('inserted:                '.$inserted);
         $this->say('updated:                 '.$updated);
@@ -228,8 +225,28 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
             $this->say('  first 20: '.implode(', ', $withoutSubstanceSample));
         }
         $this->say('postgres-only rows:      '.$postgresOnly.' (left untouched)');
-        $this->say(sprintf('distinct table:          %d -> %d (added %d, counts refreshed %d, removed %d)', $distinctBefore, $distinctAfter, $distinctAdded, $distinctRefreshed, $distinctRemoved));
+        if ($distinctSummary !== null) {
+            $this->say($distinctSummary);
+        }
         $this->say('duration:                '.round(microtime(true) - $startedAt, 1).' s');
+    }
+
+    /**
+     * Brings `ecotox_pnec3_substance_distinct` in line with the synced rows.
+     *
+     * @return string|null the summary line, or null for a table without a distinct table
+     */
+    protected function refreshSubstanceDistinct(): ?string
+    {
+        $pg = DB::connection();
+        $before = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
+        $this->say('Refreshing ecotox_pnec3_substance_distinct ...');
+        $added = EcotoxSubstanceDistinctPnec3::syncNewSubstances();
+        $refreshed = EcotoxSubstanceDistinctPnec3::refreshRecordCounts();
+        $removed = EcotoxSubstanceDistinctPnec3::removeSubstancesWithoutRecords();
+        $after = (int) $pg->table('ecotox_pnec3_substance_distinct')->count();
+
+        return sprintf('distinct table:          %d -> %d (added %d, counts refreshed %d, removed %d)', $before, $after, $added, $refreshed, $removed);
     }
 
     /**
@@ -322,7 +339,7 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
     {
         return [
             'run_id' => $runId,
-            'table_name' => self::TABLE,
+            'table_name' => static::TABLE,
             'record_key' => $key,
             'action' => $action,
             'before' => $before === null ? null : json_encode($before, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
@@ -354,11 +371,12 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
     }
 
     /**
-     * Moves the id sequence to MAX(id), so inserted rows never collide with ids an older import wrote explicitly.
+     * Moves the id sequence past MAX(id), so inserted rows never collide with ids an older import wrote explicitly.
+     * An empty table starts at id 1.
      */
     private function alignIdSequence(): void
     {
-        DB::statement("SELECT setval(pg_get_serial_sequence('".self::TABLE."', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM ".self::TABLE.'), 1))');
+        DB::statement("SELECT setval(pg_get_serial_sequence('".static::TABLE."', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM ".static::TABLE.'), false)');
     }
 
     private function raiseMemoryLimit(): void
