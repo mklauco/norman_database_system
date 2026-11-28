@@ -99,14 +99,6 @@ class PNEC2 extends Model
      */
     public function substance()
     {
-        return $this->belongsTo(Substance::class, 'sus_id', 'id');
-    }
-
-    /**
-     * Get the substance that the PNEC2 record belongs to via substance_id.
-     */
-    public function substanceNew()
-    {
         return $this->belongsTo(Substance::class, 'substance_id', 'id');
     }
 }
