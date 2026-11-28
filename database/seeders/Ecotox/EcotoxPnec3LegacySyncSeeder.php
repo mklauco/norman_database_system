@@ -98,7 +98,7 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
         $compared = array_merge(self::DATA_COLUMNS, ['substance_id']);
         $pgSelect = array_merge($compared, ['created_at', 'updated_at']);
         $writeColumns = array_merge($compared, ['created_at', 'updated_at']);
-        $updateColumns = array_values(array_diff($writeColumns, ['norman_pnec_id']));
+        $updateColumns = array_values(array_diff($writeColumns, ['norman_pnec_id', 'created_at']));
         $upsertBatch = max(1, intdiv(60000, count($writeColumns)));
 
         $inserted = 0;
@@ -146,10 +146,9 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
                         $withoutSubstanceSample[] = ($code ?? 'NULL').' ('.$key.')';
                     }
                 }
-                $legacyCreated = $this->createdAtFromDate($values[self::DATE_COLUMN]);
 
                 if (! isset($existing[$key])) {
-                    $upserts[] = $values + ['created_at' => $legacyCreated ?? $runAt, 'updated_at' => $runAt];
+                    $upserts[] = $values + ['created_at' => $runAt, 'updated_at' => $runAt];
                     $logs[] = $this->logRow($runId, $runAt, $key, 'insert', null);
                     $inserted++;
 
@@ -163,12 +162,6 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
                         $before[$column] = $current[$column] ?? null;
                     }
                 }
-                $currentCreated = $current['created_at'] === null ? null : (string) $current['created_at'];
-                $newCreated = $currentCreated;
-                if ($legacyCreated !== null && ($currentCreated === null || substr($currentCreated, 0, 19) !== $legacyCreated)) {
-                    $before['created_at'] = $currentCreated;
-                    $newCreated = $legacyCreated;
-                }
 
                 if ($before === []) {
                     $unchanged++;
@@ -179,7 +172,7 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
                 foreach (array_keys($before) as $column) {
                     $columnChanges[$column] = ($columnChanges[$column] ?? 0) + 1;
                 }
-                $written = $values + ['created_at' => $newCreated, 'updated_at' => $runAt];
+                $written = $values + ['created_at' => $current['created_at'], 'updated_at' => $runAt];
                 $upserts[] = $written;
                 $logs[] = $this->logRow($runId, $runAt, $key, 'update', $this->rawBefore($current, $written));
                 $updated++;
@@ -324,11 +317,6 @@ class EcotoxPnec3LegacySyncSeeder extends Seeder
         }
 
         return $before;
-    }
-
-    private function createdAtFromDate(int|string|null $date): ?string
-    {
-        return $date === null ? null : $date.' 00:00:00';
     }
 
     /**
