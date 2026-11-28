@@ -20,6 +20,9 @@
       @case('bioassay')
         @include('bioassay.header')
         @break
+      @case('bioactivity')
+        @include('bioactivity.header')
+        @break
       @case('sars')
         @include('sars.header')
         @break

@@ -1,0 +1,51 @@
+id,name,assay_effect_class,assay_effect_type,assay_taxonomic_group,assay_endpoint,assay_order
+1,AhR-cisFACTORIAL,Xenobiotic metabolism,AhR activity,cells,"metabolism enzymes, regulating immunity, stem cell maintenance, and cellular differentiation",0
+2,PAH CALUX,Xenobiotic metabolism,AhR activity,cells,"metabolism enzymes, regulating immunity, stem cell maintenance, and cellular differentiation",0
+3,DR CALUX,Xenobiotic metabolism,AhR activity,cells,"metabolism enzymes, regulating immunity, stem cell maintenance, and cellular differentiation",0
+4,H4L1.1c4 AhR assay,Xenobiotic metabolism,AhR activity,cells,"metabolism enzymes, regulating immunity, stem cell maintenance, and cellular differentiation",0
+5,PPARγ CALUX,Xenobiotic metabolism,PPARγ activity,cells,whole-body metabolism,0
+6,PPARγ-GeneBLAzer,Xenobiotic metabolism,PPARγ activity,cells,whole-body metabolism,0
+7,PXR-cisFACTORIAL,Xenobiotic metabolism,PXR activity,cells,liver injury,0
+8,PXR CALUX,Xenobiotic metabolism,PXR activity,cells,liver injury,0
+9,HG5LN-hPXR,Xenobiotic metabolism,PXR activity,cells,liver injury,0
+10,ERα CALUX,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+11,ERα GeneBLAzer,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+12,E-SCREEN,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+13,YES,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+14,HeLa-9903,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+15,MELN,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+16,MVLN,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+17,ERα-Luc-BG1,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+18,A-YES,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+19,3d YES,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+20,ISO-LYES (Sumpter),Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+21,ISO-LYES (McDonnell),Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+22,pYES,Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+23,EASZY (Cyp19a1b-GFP),Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+24,REACTIV (unspiked),Receptor-mediated effects,Estrogenic activity,cells,hormone activity,0
+25,AR CALUX,Receptor-mediated effects,Androgenic activity,cells,hormone activity,0
+26,AR GeneBLAzer,Receptor-mediated effects,Androgenic activity,cells,hormone activity,0
+27,Anti-AR CALUX,Receptor-mediated effects,Anti-androgenic activity,cells,hormone activity,0
+28,Anti-AR GeneBLAzer,Receptor-mediated effects,Anti-androgenic activity,cells,hormone activity,0
+29,Anti-MDA-kb2,Receptor-mediated effects,Anti-androgenic activity,cells,hormone activity,0
+30,Anti-AR RADAR (spiked),Receptor-mediated effects,Anti-androgenic activity,cells,hormone activity,0
+31,GR CALUX,Receptor-mediated effects,Glucocorticoid activity,cells,hormone activity,0
+32,PR CALUX,Receptor-mediated effects,Progestagenic activity,cells,hormone activity,0
+33,Anti-PR CALUX,Receptor-mediated effects,Anti-progestagenic activity,cells,hormone activity,0
+34,TTR RLBA,Receptor-mediated effects,Thyroid activity,cells,thyroid activity,0
+35,TTR FITC-T4,Receptor-mediated effects,Thyroid activity,cells,thyroid activity,0
+36,XETA (unspiked),Receptor-mediated effects,Thyroid activity,cells,thyroid activity,0
+37,Anti-TR-LUC-GH3,Receptor-mediated effects,Anti-thyroid activity,cells,thyroid activity,0
+38,Combined algae assay (2 h–PSII),Receptor-mediated effects,Photosynthesis inhibition,cells,phytotoxicity,0
+39,AChE assay,Receptor-mediated effects,Acetylcholinesterase inhibition,cells,neurotransmitter,0
+40,AREc32,Adaptive stress response,Oxidative stress response,cells,cellular damage,0
+41,Nrf2 CALUX,Adaptive stress response,Oxidative stress response,cells,cellular damage,0
+42,ARE GeneBLAzer,Adaptive stress response,Oxidative stress response,cells,cellular damage,0
+43,Ames MPF/Ames II,Adaptive stress response,Genotoxicity,bacteria,mutations,0
+44,Umu Chromotest,Adaptive stress response,Genotoxicity,bacteria,DNA damage response,0
+45,Micronucleus test,Adaptive stress response,Genotoxicity,cells,chromosomal damage,0
+46,Comet assay,Adaptive stress response,Genotoxicity,cells,chromosomal damage,0
+47,p53 CALUX,Adaptive stress response,Genotoxicity,cells,DNA damage response,0
+48,ToxTracker,Adaptive stress response,Genotoxicity,cells,DNA damage response,0
+49,SOS Chromotest,Adaptive stress response,Genotoxicity,cells,DNA damage response,0
+50,Other,,,,,1
