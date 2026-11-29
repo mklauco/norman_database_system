@@ -573,7 +573,7 @@ class EcotoxController extends Controller
      */
     private function substanceQuery(array $substances): Builder
     {
-        return EcotoxFinal::with(['substance'])->orderBy('ecotox_id', 'asc')->whereIn('substance_id', $substances);
+        return EcotoxFinal::query()->orderBy('ecotox_id', 'asc')->whereIn('substance_id', $substances);
     }
 
     /**
@@ -609,7 +609,7 @@ class EcotoxController extends Controller
         $sortDirection = $request->input('direction') === 'desc' ? 'desc' : 'asc';
 
         $ordered = $this->applySort(
-            (clone $filtered)->reorder()->with(['substance', 'editorUser']),
+            (clone $filtered)->reorder()->with(['editorUser']),
             $sortColumn,
             $sortDirection
         );
