@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ecotox;
 
+use App\Support\EcotoxNumberFormat;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -109,38 +110,11 @@ class PnecDerivationReadService
     }
 
     /**
-     * Port of round_sigfigs() (legacy inc/functions.php:1936) for display.
+     * Legacy round_sigfigs() for display (App\Support\EcotoxNumberFormat::legacyRound()).
      */
     public function legacyRound(mixed $value): string
     {
-        if ($value === null || $value === '' || ! is_numeric($value)) {
-            return '';
-        }
-
-        $number = (float) $value;
-        $decimals = match (true) {
-            $number >= 100 => 0,
-            $number >= 10 => 1,
-            $number >= 0.1 => 2,
-            $number >= 0.01 => 3,
-            $number >= 0.001 => 4,
-            $number >= 0.0001 => 5,
-            $number >= 0.00001 => 6,
-            $number >= 0.000001 => 7,
-            $number >= 0.0000001 => 8,
-            $number >= 0.00000001 => 9,
-            $number >= 0.000000001 => 10,
-            $number >= 0.0000000001 => 11,
-            $number >= 0.00000000001 => 12,
-            $number >= 0.000000000001 => 13,
-            default => null,
-        };
-
-        if ($decimals !== null) {
-            $number = round($number, $decimals);
-        }
-
-        return $this->plainDecimal($number);
+        return EcotoxNumberFormat::legacyRound($value);
     }
 
     /**
@@ -400,39 +374,5 @@ class PnecDerivationReadService
     private function numeric(mixed $value): ?float
     {
         return $value !== null && $value !== '' && is_numeric($value) ? (float) $value : null;
-    }
-
-    /**
-     * Shortest round-trip representation of a float, never in E notation, with a space as thousands separator.
-     */
-    private function plainDecimal(float $number): string
-    {
-        $repr = (string) json_encode($number);
-        $negative = str_starts_with($repr, '-');
-        $repr = ltrim($repr, '-');
-
-        if (stripos($repr, 'e') !== false) {
-            [$mantissa, $exponent] = explode('e', strtolower($repr));
-            $exponent = (int) $exponent;
-            [$int, $frac] = array_pad(explode('.', $mantissa), 2, '');
-            $digits = $int.$frac;
-            $point = strlen($int) + $exponent;
-            if ($point <= 0) {
-                $repr = '0.'.str_repeat('0', -$point).$digits;
-            } elseif ($point >= strlen($digits)) {
-                $repr = $digits.str_repeat('0', $point - strlen($digits));
-            } else {
-                $repr = substr($digits, 0, $point).'.'.substr($digits, $point);
-            }
-        }
-
-        [$int, $frac] = array_pad(explode('.', $repr), 2, '');
-        $int = ltrim($int, '0');
-        $int = $int === '' ? '0' : $int;
-        $int = strrev(implode(' ', str_split(strrev($int), 3)));
-        $frac = rtrim($frac, '0');
-        $result = $frac === '' ? $int : $int.'.'.$frac;
-
-        return ($negative && $result !== '0' ? '-' : '').$result;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Ecotox;
 
 use App\Models\User;
+use App\Support\EcotoxNumberFormat;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -229,13 +230,7 @@ final class PnecDerivationFormService
             return '';
         }
 
-        $result = (float) $concentration / (float) $af;
-        $text = var_export($result, true);
-        if (stripos($text, 'e') !== false) {
-            return rtrim(rtrim(sprintf('%.20F', $result), '0'), '.');
-        }
-
-        return str_contains($text, '.') ? rtrim(rtrim($text, '0'), '.') : $text;
+        return EcotoxNumberFormat::csv((float) $concentration / (float) $af);
     }
 
     /**
