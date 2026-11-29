@@ -57,6 +57,14 @@
                 </label>
             @endforeach
         </div>
+        @if ($experimentalFilter && $scope === 'ecotox')
+            <div class="mt-2">
+                <label class="inline-flex items-center">
+                    <input type="checkbox" wire:model.live="experimentalOnly" x-on:keydown.enter.prevent class="text-lime-600 focus:ring-lime-500">
+                    <span class="ml-2">Compounds with experimental data</span>
+                </label>
+            </div>
+        @endif
     </div>
 
     <div class="mt-3 border border-gray-200 rounded-md bg-white">

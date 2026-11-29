@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class SubstancePicker extends Component
@@ -46,9 +47,15 @@ class SubstancePicker extends Component
 
     public string $dialogDir = 'asc';
 
-    public function mount(bool $multiple = true, string $scope = 'all', mixed $existingSubstances = []): void
+    #[Locked]
+    public bool $experimentalFilter = false;
+
+    public bool $experimentalOnly = false;
+
+    public function mount(bool $multiple = true, string $scope = 'all', mixed $existingSubstances = [], bool $experimentalFilter = false): void
     {
         $this->multiple = $multiple;
+        $this->experimentalFilter = $experimentalFilter;
         $this->scope = in_array($scope, self::SCOPES, true) ? $scope : 'all';
 
         $ids = $this->normaliseIds($existingSubstances);
@@ -294,6 +301,14 @@ class SubstancePicker extends Component
         $scopeRows = $this->scopeRows();
         if ($scopeRows !== null) {
             $query->whereExists($scopeRows->selectRaw('1'));
+        }
+
+        if ($this->experimentalFilter && $this->scope === 'ecotox' && $this->experimentalOnly) {
+            $query->whereExists(
+                DB::table('ecotox_main_3')
+                    ->whereColumn('ecotox_main_3.substance_id', 'susdat_substances.id')
+                    ->where('ecotox_main_3.test_type', 'experimental result')
+            );
         }
 
         $type = in_array($this->searchType, self::SEARCH_TYPES, true) ? $this->searchType : 'name';

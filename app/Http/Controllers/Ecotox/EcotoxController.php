@@ -63,6 +63,81 @@ class EcotoxController extends Controller
     ];
 
     /**
+     * Columns with a dropdown filter on the results page, key => header label (legacy `functionsForm.php`: one exact
+     * match dropdown per column of the result table).
+     *
+     * @var array<string, string>
+     */
+    private const FILTER_COLUMNS = [
+        'taxonomic_group' => 'Taxonomic group',
+        'scientific_name' => 'Scientific name',
+        'endpoint' => 'Endpoint',
+        'duration' => 'Duration',
+        'effect_measurement' => 'Effect measurement',
+        'test_type' => 'Test type',
+        'standard_test' => 'Standard test',
+        'test_item' => 'Effect based on',
+        'ph' => 'pH',
+        'exposure_regime' => 'Exposure regime',
+        'purity' => 'Purity [%]',
+        'concentration_value' => 'Effect value [µg/L]',
+        'measured_or_nominal' => 'Measured or nominal',
+        'reference_id' => 'Reference',
+    ];
+
+    /**
+     * Filter columns that only the CRED roles (super_admin, admin, ecotox) see (legacy `functionsForm.php`).
+     *
+     * @var array<string, string>
+     */
+    private const EDITOR_FILTER_COLUMNS = [
+        'reliability_study' => 'Reliability score',
+        'use_study' => 'Use of study',
+    ];
+
+    /**
+     * Columns every visitor can sort on (legacy `cca_ecotoxShow.js`: every column header sorts).
+     *
+     * @var list<string>
+     */
+    private const SORT_COLUMNS = [
+        'ecotox_id', 'taxonomic_group', 'scientific_name', 'endpoint', 'duration', 'effect_measurement', 'test_type',
+        'standard_test', 'test_item', 'ph', 'exposure_regime', 'purity', 'concentration_qualifier',
+        'concentration_value', 'measured_or_nominal', 'reference_id',
+    ];
+
+    /**
+     * Sort columns added for the CRED roles.
+     *
+     * @var list<string>
+     */
+    private const EDITOR_SORT_COLUMNS = ['reliability_study', 'use_study', 'editor'];
+
+    /**
+     * Columns the search box looks in (legacy global search of `cca_ecotoxShow.js`); every visitor.
+     *
+     * @var list<string>
+     */
+    private const SEARCH_COLUMNS = [
+        'ecotox_id', 'taxonomic_group', 'scientific_name', 'common_name', 'endpoint', 'duration',
+        'effect_measurement', 'test_type', 'standard_test', 'test_item', 'ph', 'exposure_regime', 'purity',
+        'concentration_qualifier', 'concentration_value::text', 'unit_concentration', 'measured_or_nominal',
+        'reference_id',
+    ];
+
+    /**
+     * Search columns added for the CRED roles.
+     *
+     * @var list<string>
+     */
+    private const EDITOR_SEARCH_COLUMNS = ['reliability_study', 'use_study'];
+
+    /**
+     * The name of the editor of a record, as a SQL expression (search and sort of the Editor column).
+     */
+    private const EDITOR_NAME_SQL = "(SELECT CONCAT_WS(' ', users.first_name, users.last_name) FROM users WHERE users.id = ecotox_main_3.editor)";
+
+    /**
      * Display a listing of the resource.
      */
     public function index()
@@ -397,7 +472,7 @@ class EcotoxController extends Controller
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
         // Log the search once, on its first request; pages, tabs and sorting are the same search
-        if (! $request->hasAny(['page', 'tab', 'sort'])) {
+        if (! $request->hasAny(['page', 'tab', 'sort', 'filter', 'q'])) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
             $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
@@ -433,30 +508,30 @@ class EcotoxController extends Controller
                 ->whereIn('acute_or_chronic', self::RESULT_TABS[$activeTab]['acute_or_chronic']);
         }
 
-        // Apply sorting (#41). Only the columns listed here can be sorted on;
-        // any other value falls back to the previous fixed order. The result
-        // set is already narrowed to one substance, so no extra index is
-        // needed. reorder() is required because the base query above sets an
-        // order that would otherwise win.
-        $sortableColumns = ['ecotox_id', 'scientific_name', 'concentration_value'];
+        $tabTotal = $tabCounts[$activeTab];
+        $isEditor = Auth::check() && Auth::user()->hasAnyRole(['super_admin', 'admin', 'ecotox']);
+        $filterColumns = self::FILTER_COLUMNS + ($isEditor ? self::EDITOR_FILTER_COLUMNS : []);
+        $activeFilters = $this->validatedFilters($request, $filterColumns);
+        $searchText = $this->validatedSearchText($request);
+        $words = $searchText === '' ? [] : array_slice(preg_split('/\s+/u', $searchText) ?: [], 0, 10);
 
-        $sortColumn = in_array($request->input('sort'), $sortableColumns, true)
-            ? $request->input('sort')
-            : null;
+        // Search words and column filters run in SQL over the whole tab (legacy `functionsForm.php`)
+        $tabQuery = $resultsObjects;
+        $searchQuery = $this->applySearch(clone $tabQuery, $words, $isEditor);
+        $resultsObjects = $this->applyFilters(clone $searchQuery, $activeFilters);
+
+        $filteredTotal = $words !== [] || $activeFilters !== []
+            ? (int) (clone $resultsObjects)->toBase()->reorder()->count()
+            : $tabTotal;
+
+        $filterOptions = $this->filterOptions($searchQuery, $filterColumns, $activeFilters);
+
+        // Sorting: default is the first column, as in legacy. reorder() is required because the base query sets an order.
+        $sortColumn = $this->validatedSortColumn($request, $isEditor);
         $sortDirection = $request->input('direction') === 'desc' ? 'desc' : 'asc';
 
-        $resultsObjects = $resultsObjects->reorder();
-
-        if ($sortColumn !== null) {
-            // Both values come from the whitelist above, never from the request.
-            // NULLS LAST keeps empty effect values out of the way in either
-            // direction, which is the point of sorting by value at all.
-            $resultsObjects = $resultsObjects
-                ->orderByRaw(sprintf('%s %s NULLS LAST', $sortColumn, $sortDirection))
-                ->orderBy('id', 'asc');
-        } else {
-            $resultsObjects = $resultsObjects->orderBy('id', 'asc');
-        }
+        $resultsObjects = $resultsObjects->reorder()->with(['substance', 'editorUser']);
+        $resultsObjects = $this->applySort($resultsObjects, $sortColumn, $sortDirection);
 
         // Apply pagination based on display option
         if ($request->input('displayOption') == 1) {
@@ -466,6 +541,11 @@ class EcotoxController extends Controller
             // Use cursor pagination
             $resultsObjects = $resultsObjects->paginate(200)->withQueryString();
         }
+
+        $references = EcotoxHarmonised::query()
+            ->whereIn('ecotox_id', $resultsObjects->getCollection()->pluck('ecotox_id')->filter()->unique()->values()->all())
+            ->get(['ecotox_id', 'authors', 'year_publication', 'study_title', 'bibliographic_source'])
+            ->keyBy('ecotox_id');
 
         // Return the view with results and metadata
         return view('ecotox.index', [
@@ -482,7 +562,169 @@ class EcotoxController extends Controller
             ),
             'tabCounts' => $tabCounts,
             'activeTab' => $activeTab,
+            'isEditor' => $isEditor,
+            'filterColumns' => $filterColumns,
+            'activeFilters' => $activeFilters,
+            'filterOptions' => $filterOptions,
+            'searchText' => $searchText,
+            'filteredTotal' => $filteredTotal,
+            'tabTotal' => $tabTotal,
+            'references' => $references,
         ], $main_request);
+    }
+
+    /**
+     * The column filters of the request that may be applied: allowed key, a non-empty string of at most 255
+     * characters, and a number for the effect value. Everything else is ignored.
+     *
+     * @param  array<string, string>  $filterColumns
+     * @return array<string, string>
+     */
+    private function validatedFilters(Request $request, array $filterColumns): array
+    {
+        $input = $request->input('filter');
+
+        if (! is_array($input)) {
+            return [];
+        }
+
+        $filters = [];
+
+        foreach (array_keys($filterColumns) as $key) {
+            $value = $input[$key] ?? null;
+
+            if (! is_string($value) || trim($value) === '' || mb_strlen($value) > 255) {
+                continue;
+            }
+
+            if ($key === 'concentration_value' && (! is_numeric($value) || ! is_finite((float) $value))) {
+                continue;
+            }
+
+            $filters[$key] = $value;
+        }
+
+        return $filters;
+    }
+
+    /**
+     * The search text of the request (`q`): a string of at most 255 characters after trimming, else ''.
+     */
+    private function validatedSearchText(Request $request): string
+    {
+        $text = $request->input('q');
+
+        if (! is_string($text) || mb_strlen(trim($text)) > 255) {
+            return '';
+        }
+
+        return trim($text);
+    }
+
+    private function validatedSortColumn(Request $request, bool $isEditor): string
+    {
+        $allowed = $isEditor ? array_merge(self::SORT_COLUMNS, self::EDITOR_SORT_COLUMNS) : self::SORT_COLUMNS;
+        $sort = $request->input('sort');
+
+        return is_string($sort) && in_array($sort, $allowed, true) ? $sort : 'ecotox_id';
+    }
+
+    /**
+     * Every word has to be found in at least one of the search columns (case-insensitive, bound values).
+     *
+     * @param  Builder<EcotoxFinal>  $query
+     * @param  list<string>  $words
+     * @return Builder<EcotoxFinal>
+     */
+    private function applySearch(Builder $query, array $words, bool $isEditor): Builder
+    {
+        $columns = $isEditor ? array_merge(self::SEARCH_COLUMNS, self::EDITOR_SEARCH_COLUMNS) : self::SEARCH_COLUMNS;
+
+        if ($isEditor) {
+            $columns[] = self::EDITOR_NAME_SQL;
+        }
+
+        foreach ($words as $word) {
+            $pattern = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word).'%';
+            $sql = implode(' OR ', array_map(fn (string $column): string => $column.' ILIKE ?', $columns));
+
+            $query->whereRaw('('.$sql.')', array_fill(0, count($columns), $pattern));
+        }
+
+        return $query;
+    }
+
+    /**
+     * Exact-match column filters; text ignores case and trailing spaces like the legacy collation.
+     *
+     * @param  Builder<EcotoxFinal>  $query
+     * @param  array<string, string>  $filters  keys come from the filter constants only
+     * @return Builder<EcotoxFinal>
+     */
+    private function applyFilters(Builder $query, array $filters): Builder
+    {
+        foreach ($filters as $column => $value) {
+            if ($column === 'concentration_value') {
+                $query->whereRaw('concentration_value = CAST(? AS double precision)', [$value]);
+            } else {
+                $query->whereRaw(sprintf('LOWER(RTRIM(%s)) = LOWER(RTRIM(?))', $column), [$value]);
+            }
+        }
+
+        return $query;
+    }
+
+    /**
+     * The values of each filter dropdown: over the tab and the search, with every active filter except the column's own.
+     *
+     * @param  Builder<EcotoxFinal>  $searchQuery  the tab query with the search words applied
+     * @param  array<string, string>  $filterColumns
+     * @param  array<string, string>  $activeFilters
+     * @return array<string, list<string>>
+     */
+    private function filterOptions(Builder $searchQuery, array $filterColumns, array $activeFilters): array
+    {
+        $options = [];
+
+        foreach (array_keys($filterColumns) as $column) {
+            $query = $this->applyFilters(clone $searchQuery, array_diff_key($activeFilters, [$column => true]))
+                ->toBase()
+                ->reorder()
+                ->whereNotNull($column);
+
+            if ($column === 'concentration_value') {
+                $query->selectRaw('concentration_value::text AS value')
+                    ->groupBy('concentration_value')
+                    ->orderBy('concentration_value');
+            } else {
+                // COLLATE "C": the same order on every database locale (the dev database is ICU "sk", where "ch" follows "h")
+                $query->selectRaw(sprintf('MIN(%1$s COLLATE "C") AS value', $column))
+                    ->whereRaw(sprintf("RTRIM(%s) <> ''", $column))
+                    ->groupByRaw(sprintf('LOWER(RTRIM(%s))', $column))
+                    ->orderByRaw(sprintf('LOWER(MIN(%s)) COLLATE "C"', $column))
+                    ->orderByRaw(sprintf('MIN(%s COLLATE "C")', $column));
+            }
+
+            $options[$column] = array_map('strval', $query->pluck('value')->all());
+        }
+
+        return $options;
+    }
+
+    /**
+     * @param  Builder<EcotoxFinal>  $query
+     * @return Builder<EcotoxFinal>
+     */
+    private function applySort(Builder $query, string $column, string $direction): Builder
+    {
+        $expression = match ($column) {
+            'concentration_value' => 'concentration_value',
+            'editor' => 'LOWER('.self::EDITOR_NAME_SQL.') COLLATE "C"',
+            default => sprintf("LOWER(NULLIF(RTRIM(%s), '')) COLLATE \"C\"", $column),
+        };
+
+        // $column comes from the sort whitelist and $direction is asc or desc, never raw request text
+        return $query->orderByRaw(sprintf('%s %s NULLS LAST', $expression, $direction))->orderBy('id', 'asc');
     }
 
     /**
