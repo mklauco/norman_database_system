@@ -16,6 +16,7 @@ class EcotoxDerivation extends Model
     protected $primaryKey = 'id';
 
     protected $fillable = [
+        'der_id',
         'vote_matrix',
         'acute_or_chronic',
         'der_concentration',
@@ -76,16 +77,17 @@ class EcotoxDerivation extends Model
     ];
 
     protected $casts = [
-        'der_color' => 'boolean',
-        'der_active' => 'boolean',
+        'der_color' => 'integer',
+        'der_active' => 'integer',
         'der_date' => 'datetime',
-        'der_save' => 'boolean',
-        'der_base' => 'boolean',
+        'der_save' => 'integer',
+        'der_base' => 'integer',
+        'der_id' => 'integer',
         'der_order' => 'integer',
         'sus_id' => 'integer',
         'reliability_study' => 'integer',
         'der_editor' => 'integer',
-        'color_tx' => 'boolean',
+        'color_tx' => 'integer',
         'substance_id' => 'integer',
     ];
 

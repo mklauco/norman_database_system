@@ -8,6 +8,7 @@ use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxFinal;
 use App\Models\Ecotox\EcotoxHarmonised;
 use App\Models\Susdat\Substance;
+use App\Support\EcotoxNumberFormat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -101,7 +102,7 @@ class EcotoxCREDEvaluationController extends Controller
             ->keyBy('ecotox_id');
 
         $resultsObjects->each(function (EcotoxFinal $record): void {
-            $record->effect_value_formatted = $this->formatEffectValue($record->concentration_value);
+            $record->effect_value_formatted = EcotoxNumberFormat::legacyRound($record->concentration_value);
         });
 
         return view('ecotox.credevaluation.index', [
@@ -153,39 +154,5 @@ class EcotoxCREDEvaluationController extends Controller
         }
 
         return null;
-    }
-
-    private function formatEffectValue(mixed $value): string
-    {
-        if ($value === null || $value === '' || ! is_numeric($value)) {
-            return '';
-        }
-
-        $number = (float) $value;
-        $abs = abs($number);
-
-        if ($abs >= 100) {
-            $decimals = 0;
-        } elseif ($abs >= 10) {
-            $decimals = 1;
-        } elseif ($abs >= 0.1) {
-            $decimals = 2;
-        } elseif ($abs >= 0.01) {
-            $decimals = 3;
-        } elseif ($abs >= 1e-12) {
-            $decimals = (int) ceil(-log10($abs) - 1e-9) + 1;
-            $decimals = min(13, max(4, $decimals));
-        } else {
-            $text = rtrim(rtrim(sprintf('%.20F', $number), '0'), '.');
-
-            return $text === '' || $text === '-' ? '0' : $text;
-        }
-
-        $text = number_format(round($number, $decimals), $decimals, '.', ' ');
-        if ($decimals > 0) {
-            $text = rtrim(rtrim($text, '0'), '.');
-        }
-
-        return $text === '-0' ? '0' : $text;
     }
 }
