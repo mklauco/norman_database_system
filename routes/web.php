@@ -32,6 +32,7 @@ use App\Http\Controllers\Ecotox\EcotoxHomeController;
 use App\Http\Controllers\Ecotox\EcotoxPnecDerivationController;
 use App\Http\Controllers\Ecotox\EcotoxPnecDerivationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxQualityController;
+use App\Http\Controllers\Ecotox\EcotoxQualityRecordController;
 use App\Http\Controllers\Ecotox\LowestPNECController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\Empodat\DataCollectionTemplateFileController;
@@ -435,6 +436,9 @@ Route::prefix('ecotox')->group(function () {
         Route::get('/', [EcotoxQualityController::class, 'index'])->name('ecotox.quality.index');
         Route::get('search/filter/', [EcotoxQualityController::class, 'filter'])->name('ecotox.quality.search.filter');
         Route::get('search/search/', [EcotoxQualityController::class, 'search'])->name('ecotox.quality.search.search');
+        Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->name('ecotox.quality.search.export');
+        Route::get('record/pnec/{normanPnecId}', [EcotoxQualityRecordController::class, 'pnec'])->where('normanPnecId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.pnec');
+        Route::get('record/biotest/{ecotoxId}', [EcotoxQualityRecordController::class, 'biotest'])->where('ecotoxId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.biotest');
         Route::get('form/{id}', [EcotoxQualityController::class, 'showForm'])->name('ecotox.quality.form');
         Route::get('changes/{pnecId}/{columnName}', [EcotoxQualityController::class, 'getChanges'])->name('ecotox.quality.changes');
     });

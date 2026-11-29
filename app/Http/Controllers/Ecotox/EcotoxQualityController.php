@@ -6,26 +6,64 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ecotox\EcotoxSubstanceSearchRequest;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
+use App\Models\Ecotox\EcotoxDerivation;
+use App\Models\Ecotox\EcotoxLowestPnecAdd;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
 use App\Models\Susdat\Substance;
+use App\Models\User;
+use App\Support\EcotoxNumberFormat;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class EcotoxQualityController extends Controller
 {
     /**
+     * The four Quality Target blocks of a substance, shown as tabs: label, the `ecotox_pnec3.matrix_habitat` values of
+     * its PNEC records and the legacy matrix number (`vote_matrix`, `lowesta_matrix`, `lowest_matrix`).
+     *
+     * Legacy compared the marine and sediment blocks against 'marinewater' and 'sediments', values the data never has,
+     * so its marine and sediment blocks never showed a PNEC record. NDS 2.0 fixes that and uses the stored values
+     * 'marine water', 'saltwater' and 'sediment' (decision A, 2026-11-29).
+     *
+     * @var array<string, array{label: string, habitats: list<string>, matrix: int}>
+     */
+    public const BLOCKS = [
+        'freshwater' => ['label' => 'PNEC freshwater', 'habitats' => ['freshwater'], 'matrix' => 1],
+        'marine' => ['label' => 'PNEC marine', 'habitats' => ['marine water', 'saltwater'], 'matrix' => 2],
+        'sediment' => ['label' => 'PNEC sediment', 'habitats' => ['sediment'], 'matrix' => 3],
+        'biota' => ['label' => 'PNEC biota', 'habitats' => ['biota'], 'matrix' => 4],
+    ];
+
+    /**
+     * Sortable columns of the results table: key => label.
+     *
+     * @var array<string, string>
+     */
+    public const COLUMNS = [
+        'pnec_id' => 'PNEC ID',
+        'pnec_type' => 'PNEC type',
+        'pnec_type_country' => 'PNEC type country',
+        'institution' => 'Institution',
+        'species' => 'Scientific name / Endpoint | Duration | Effect',
+        'method' => 'Derivation method',
+        'af' => 'AF',
+        'justification' => 'Justification',
+        'value' => 'PNEC value',
+        'remarks' => 'Remarks',
+        'editor' => 'Editor',
+        'biotest_id' => 'Biotest ID',
+        'pdf' => 'PDF',
+    ];
+
+    /**
      * Show the initial quality index page.
      */
     public function index(Request $request)
     {
         return view('ecotox.quality.index', [
-            'resultsObjects' => new LengthAwarePaginator([], 0, 200),
-            'derivationObjects' => collect(),
-            'lowestPnecObjects' => collect(),
-            'matrixHabitatCounts' => collect(),
+            'result' => null,
             'request' => $request,
             'searchParameters' => [],
             'resultsObjectsCount' => 0,
@@ -44,71 +82,38 @@ class EcotoxQualityController extends Controller
     }
 
     /**
-     * Process the search and display results.
+     * Process the search and display the Quality Target records of the substance, one tab per block.
      */
     public function search(EcotoxSubstanceSearchRequest $request)
     {
-        // Initialize search parameters array to track what filters were applied
-        $searchParameters = [];
+        $substance = $this->requestedSubstance($request);
 
-        // Start with a base query
-        $resultsObjects = PNEC3::orderBy('norman_pnec_id', 'asc');
-
-        // Apply substance filter (this is the primary filter)
-        if (! empty($request->input('substances'))) {
-            $substances = $request->input('substances');
-            // Handle case when substances is a string (JSON)
-            if (is_string($substances)) {
-                $substances = json_decode($substances, true);
-            }
-            // Ensure substances is always an array
-            if (! is_array($substances)) {
-                $substances = [$substances];
-            }
-            $resultsObjects = $resultsObjects->whereIn('substance_id', $substances);
-            $searchParameters['substances'] = Substance::whereIn('id', $substances)->pluck('name');
-        } else {
-            // If no substances specified, merge empty array to avoid errors
+        if ($substance === null) {
             $request->merge(['substances' => []]);
-            // Return early as we require at least one substance
-            session()->flash('info', 'Please select at least one substance to search.');
+            session()->flash('info', EcotoxSubstanceSearchRequest::MESSAGE);
 
             return redirect()->route('ecotox.quality.search.filter');
         }
 
-        // Get the full request data for logging
-        $main_request = $request->all();
+        $result = $this->result($request, $substance);
 
-        // Get total count from database entity
-        $database_key = 'ecotox.ecotox_pnec3';
+        $database_key = 'ecotox.pnec3';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
-        // Get matrix_habitat counts for the specific substance
-        $substanceId = is_array($substances) ? $substances[0] : $substances;
-        $matrixHabitatCounts = PNEC3::where('substance_id', $substanceId)
-            ->select('matrix_habitat', DB::raw('count(*) as count'))
-            ->groupBy('matrix_habitat')
-            ->orderBy('matrix_habitat')
-            ->get();
-
-        // Log the query if this is the first page request
-        if (! $request->has('page')) {
+        // Log the search once, on its first request; tabs, sorting and the search box are the same search
+        if (! $request->hasAny(['page', 'tab', 'sort', 'q'])) {
             $now = now();
-            $bindings = $resultsObjects->getBindings();
-            $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
-
-            // Try to find the same SQL query in the QueryLog table
-            $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))
-                ->where('total_count', $resultsObjectsCount)
-                ->value('actual_count');
+            $query = PNEC3::where('substance_id', $substance->id);
+            $bindings = $query->getBindings();
+            $sql = vsprintf(str_replace('?', "'%s'", $query->toSql()), $bindings);
 
             try {
                 QueryLog::insert([
-                    'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
+                    'content' => json_encode(['request' => $request->all(), 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
                     'total_count' => $resultsObjectsCount,
-                    'actual_count' => is_null($actual_count) ? $resultsObjects->count() : $actual_count,
+                    'actual_count' => $result['matched'],
                     'database_key' => $database_key,
                     'query_hash' => hash('sha256', $sql),
                     'created_at' => $now,
@@ -123,82 +128,430 @@ class EcotoxQualityController extends Controller
             }
         }
 
-        // Apply pagination based on display option
-        if ($request->input('displayOption') == 1) {
-            // Use simple pagination
-            $resultsObjects = $resultsObjects->orderBy('matrix_habitat')
-                ->orderBy('pnec_type')
-                ->orderBy('value')
-                ->simplePaginate(200)
-                ->withQueryString();
-        } else {
-            // Use cursor pagination
-            $resultsObjects = $resultsObjects->orderBy('matrix_habitat')
-                ->orderBy('pnec_type')
-                ->orderBy('value')
-                ->paginate(200)
-                ->withQueryString();
-        }
-
-        // Get derivation data for the same substances
-        $derivationObjects = \App\Models\Ecotox\EcotoxDerivation::whereIn('substance_id', $substances)
-            ->orderBy('der_order', 'asc')
-            ->orderBy('der_date', 'desc')
-            ->get();
-
-        // Get LowestPNECMain data for the same substances (using sus_id which maps to Substance->code)
-        $substanceCodes = Substance::whereIn('id', $substances)->pluck('code');
-        $lowestPnecObjects = LowestPNECMain::with(['substance', 'originSubstance', 'editor'])
-            ->whereIn('sus_id', $substanceCodes)
-            ->orderBy('lowest_id', 'asc')
-            ->get();
-
-        // Get CRED evaluation data for both PNEC and Derivation records
-        $pnecEcotoxIds = $resultsObjects->pluck('ecotox_id')->filter()->unique();
-        $derivationEcotoxIds = $derivationObjects->pluck('ecotox_id')->filter()->unique();
-        $allEcotoxIds = $pnecEcotoxIds->merge($derivationEcotoxIds)->unique();
-
-        $credEvaluations = \App\Models\Ecotox\EcotoxCredEvaluationFinal::whereIn('ecotox_id', $allEcotoxIds)
-            ->get()
-            ->keyBy('ecotox_id');
-
-        // Add CRED screening scores to PNEC records
-        $resultsObjects->getCollection()->transform(function ($pnec) use ($credEvaluations) {
-            $pnec->cred_screening_score = 0;
-            if ($pnec->ecotox_id && isset($credEvaluations[$pnec->ecotox_id])) {
-                $evaluation = $credEvaluations[$pnec->ecotox_id];
-                if ($evaluation->cred_final_score_total && $evaluation->cred_final_score_total > 0) {
-                    $pnec->cred_screening_score = round(($evaluation->cred_final_score / $evaluation->cred_final_score_total) * 100, 2);
-                }
-            }
-
-            return $pnec;
-        });
-
-        // Add CRED screening scores to Derivation records
-        $derivationObjects->transform(function ($derivation) use ($credEvaluations) {
-            $derivation->cred_screening_score = 0;
-            if ($derivation->ecotox_id && isset($credEvaluations[$derivation->ecotox_id])) {
-                $evaluation = $credEvaluations[$derivation->ecotox_id];
-                if ($evaluation->cred_final_score_total && $evaluation->cred_final_score_total > 0) {
-                    $derivation->cred_screening_score = round(($evaluation->cred_final_score / $evaluation->cred_final_score_total) * 100, 2);
-                }
-            }
-
-            return $derivation;
-        });
-
-        // Return the view with results and metadata
         return view('ecotox.quality.index', [
-            'resultsObjects' => $resultsObjects,
-            'derivationObjects' => $derivationObjects,
-            'lowestPnecObjects' => $lowestPnecObjects,
-            'matrixHabitatCounts' => $matrixHabitatCounts,
+            'result' => $result,
             'resultsObjectsCount' => $resultsObjectsCount,
             'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id ?? 0,
             'request' => $request,
-            'searchParameters' => $searchParameters,
-        ], $main_request);
+            'searchParameters' => ['substances' => collect([$substance->name])],
+        ]);
+    }
+
+    /**
+     * CSV of the rows of the active tab, as filtered and sorted on the results page (the PDF column is left out).
+     */
+    public function exportCsv(EcotoxSubstanceSearchRequest $request)
+    {
+        if (app()->bound('debugbar')) {
+            app('debugbar')->disable();
+        }
+        DB::disableQueryLog();
+
+        $substance = $this->requestedSubstance($request);
+
+        if ($substance === null) {
+            $request->merge(['substances' => []]);
+            session()->flash('info', EcotoxSubstanceSearchRequest::MESSAGE);
+
+            return redirect()->route('ecotox.quality.search.filter');
+        }
+
+        $result = $this->result($request, $substance);
+        $activeTab = $result['activeTab'];
+        $headers = [
+            'PNEC ID', 'PNEC type', 'PNEC type country', 'Institution', 'Scientific name', 'Endpoint|Duration|Effect',
+            'Derivation method', $result['afLabel'], 'Justification', 'PNEC value', 'Remarks', 'Editor', 'Biotest ID',
+        ];
+        $filename = 'quality_target_'.$substance->prefixed_code.'_'.($activeTab ?? 'none').'_'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($result, $headers): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, $headers);
+
+            foreach ($result['rows'] as $row) {
+                fputcsv($handle, array_map(fn ($v) => $v === null ? '' : (string) $v, [
+                    $row['pnec_id'], $row['pnec_type'], $row['pnec_type_country'], $row['institution'], $row['species'],
+                    $row['detail'], $row['method'], $row['af'], $row['justification'],
+                    EcotoxNumberFormat::csv($row['value']), $row['remarks'], $row['editor'], $row['biotest_id'],
+                ]));
+            }
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * The first substance of the request, or null when there is none.
+     */
+    private function requestedSubstance(Request $request): ?Substance
+    {
+        $substances = $request->input('substances');
+
+        if (is_string($substances)) {
+            $decoded = json_decode($substances, true);
+            $substances = is_array($decoded) ? $decoded : [$substances];
+        }
+
+        if (! is_array($substances) || $substances === []) {
+            return null;
+        }
+
+        $id = reset($substances);
+
+        return is_scalar($id) && ctype_digit((string) $id) ? Substance::find((int) $id) : null;
+    }
+
+    /**
+     * Everything the results page and the CSV show: the tabs with their counts, the rows of the active tab (searched and
+     * sorted) and the Lowest PNEC history of its matrix.
+     *
+     * @return array{substance: Substance, tabs: array<string, array{label: string, count: int}>, activeTab: ?string, matched: int, tabTotal: int, rows: list<array<string, mixed>>, searchText: string, sortColumn: string, sortDirection: string, afLabel: string, history: list<array<string, mixed>>}
+     */
+    private function result(Request $request, Substance $substance): array
+    {
+        $blocks = [];
+        foreach (self::BLOCKS as $key => $block) {
+            $blocks[$key] = $this->blockRows($substance, $block);
+        }
+
+        $tabs = [];
+        foreach (self::BLOCKS as $key => $block) {
+            if ($blocks[$key] !== []) {
+                $tabs[$key] = ['label' => $block['label'], 'count' => count($blocks[$key])];
+            }
+        }
+
+        $requested = $request->input('tab');
+        $activeTab = is_string($requested) && isset($tabs[$requested]) ? $requested : array_key_first($tabs);
+
+        $sort = $request->input('sort');
+        $sortColumn = is_string($sort) && isset(self::COLUMNS[$sort]) && $sort !== 'pdf' ? $sort : 'pnec_id';
+        $sortDirection = $request->input('direction') === 'desc' ? 'desc' : 'asc';
+
+        $searchText = $request->input('q');
+        $searchText = is_string($searchText) && mb_strlen(trim($searchText)) <= 255 ? trim($searchText) : '';
+
+        $rows = [];
+        $history = [];
+        $tabTotal = 0;
+        $matrix = 0;
+
+        if ($activeTab !== null) {
+            $matrix = self::BLOCKS[$activeTab]['matrix'];
+            $rows = $blocks[$activeTab];
+            $tabTotal = count($rows);
+            $rows = $this->searched($rows, $searchText);
+            $rows = $this->sorted($rows, $sortColumn, $sortDirection);
+            $history = $this->lowestHistory($substance, $matrix);
+        }
+
+        return [
+            'substance' => $substance,
+            'tabs' => $tabs,
+            'activeTab' => $activeTab,
+            'matched' => array_sum(array_column($tabs, 'count')),
+            'tabTotal' => $tabTotal,
+            'rows' => $rows,
+            'searchText' => $searchText,
+            'sortColumn' => $sortColumn,
+            'sortDirection' => $sortDirection,
+            'afLabel' => $this->afLabel($matrix),
+            'history' => $history,
+        ];
+    }
+
+    private function afLabel(int $matrix): string
+    {
+        return match ($matrix) {
+            3 => 'Koc',
+            4 => 'BCF',
+            default => 'AF',
+        };
+    }
+
+    /**
+     * The rows of one block (legacy UNION of derivations, PNEC records and calculated values).
+     *
+     * @param  array{label: string, habitats: list<string>, matrix: int}  $block
+     * @return list<array<string, mixed>>
+     */
+    private function blockRows(Substance $substance, array $block): array
+    {
+        $matrix = $block['matrix'];
+        $rows = [];
+
+        $derivations = EcotoxDerivation::where('substance_id', $substance->id)
+            ->where('vote_matrix', (string) $matrix)
+            ->where('der_active', 1)
+            ->orderBy('der_id')
+            ->get();
+
+        $pnecs = PNEC3::where('substance_id', $substance->id)
+            ->whereIn('matrix_habitat', $block['habitats'])
+            ->where('use_study', 'Y')
+            ->orderBy('norman_pnec_id')
+            ->get();
+
+        $calculated = collect();
+        if ($derivations->isEmpty() && $pnecs->isEmpty()) {
+            $calculated = EcotoxLowestPnecAdd::where('substance_id', $substance->id)
+                ->where('lowesta_matrix', (string) $matrix)
+                ->where('lowesta_active', 1)
+                ->orderBy('lowesta_id')
+                ->get();
+        }
+
+        $editorIds = $derivations->pluck('der_editor')
+            ->merge($pnecs->pluck('editor'))
+            ->merge($calculated->pluck('lowesta_editor'))
+            ->filter()->unique()->values()->all();
+        $editors = $this->editorNames($editorIds);
+
+        foreach ($derivations as $d) {
+            $af = $d->getRawOriginal('AF');
+            $concentration = $d->getRawOriginal('concentration_value');
+            $value = is_numeric($af) && (float) $af != 0.0 && is_numeric($concentration)
+                ? (float) $concentration / (float) $af
+                : 0;
+            $ecotoxId = trim((string) $d->ecotox_id);
+
+            $rows[] = $this->row([
+                'pnec_id' => 'NORMAN PNEC '.$d->der_id,
+                'pnec_type' => $d->pnec_type,
+                'institution' => $d->institution,
+                'species' => $d->scientific_name,
+                'detail' => $this->detail($d->endpoint, $d->duration, $d->effect_measurement),
+                'method' => $d->derivation_method,
+                'af' => $af,
+                'justification' => $d->justification,
+                'value' => $value,
+                'remarks' => $d->remarks,
+                'editor' => $editors[$d->der_editor] ?? null,
+                'biotest_id' => $ecotoxId,
+                'biotest_link' => $ecotoxId !== '' ? 'biotest' : null,
+                'der_id' => $d->der_id,
+            ]);
+        }
+
+        foreach ($pnecs as $p) {
+            $ecotoxId = trim((string) $p->ecotox_id);
+            $plain = in_array($ecotoxId, ['', 'n.a.', 'n.r.'], true);
+
+            $rows[] = $this->row([
+                'pnec_id' => $p->norman_pnec_id,
+                'pnec_link' => 'pnec',
+                'pnec_type' => $p->pnec_type,
+                'pnec_type_country' => $p->pnec_type_country,
+                'institution' => $p->institution,
+                'species' => $p->scientific_name,
+                'detail' => $this->detail($p->endpoint, $p->duration, $p->effect_measurement),
+                'method' => $p->derivation_method,
+                'af' => $p->getRawOriginal('AF'),
+                'justification' => $p->justification,
+                'value' => $p->getRawOriginal('value'),
+                'remarks' => $p->remarks,
+                'editor' => $editors[$p->editor] ?? null,
+                'biotest_id' => $ecotoxId,
+                'biotest_link' => $plain ? null : 'biotest',
+            ]);
+        }
+
+        foreach ($calculated as $c) {
+            $base = trim((string) $c->base_id);
+
+            $rows[] = $this->row([
+                'pnec_id' => 'Calculated',
+                'pnec_type' => $c->lowesta_pnec_type,
+                'institution' => $c->lowesta_institution,
+                'species' => $c->lowesta_test_endpoint,
+                'method' => $c->lowesta_derivation_method,
+                'af' => $c->lowesta_AF,
+                'justification' => $c->lowesta_justification,
+                'value' => $c->lowesta_pnec_value,
+                'remarks' => null,
+                'editor' => $editors[$c->lowesta_editor] ?? null,
+                'biotest_id' => $base,
+                'biotest_link' => $base !== '' ? 'biotest' : null,
+            ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function row(array $values): array
+    {
+        return $values + [
+            'pnec_id' => '',
+            'pnec_link' => null,
+            'pnec_type' => null,
+            'pnec_type_country' => null,
+            'institution' => null,
+            'species' => null,
+            'detail' => null,
+            'method' => null,
+            'af' => null,
+            'justification' => null,
+            'value' => null,
+            'remarks' => null,
+            'editor' => null,
+            'biotest_id' => '',
+            'biotest_link' => null,
+            'der_id' => null,
+        ];
+    }
+
+    private function detail(mixed $endpoint, mixed $duration, mixed $effect): string
+    {
+        return $endpoint.'|'.$duration.'|'.$effect;
+    }
+
+    /**
+     * @param  list<int|string>  $ids
+     * @return array<int, string>
+     */
+    private function editorNames(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return User::whereIn('id', $ids)->get()
+            ->mapWithKeys(fn (User $user): array => [$user->id => trim($user->full_name)])
+            ->all();
+    }
+
+    /**
+     * The text of the cells of a row as shown (used by the search box).
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<string>
+     */
+    private function cells(array $row): array
+    {
+        return [
+            (string) $row['pnec_id'], (string) $row['pnec_type'], (string) $row['pnec_type_country'],
+            (string) $row['institution'], $row['species'].' '.$row['detail'], (string) $row['method'],
+            (string) $row['af'], (string) $row['justification'], EcotoxNumberFormat::legacyRound($row['value']),
+            (string) $row['remarks'], (string) $row['editor'], (string) $row['biotest_id'],
+        ];
+    }
+
+    /**
+     * Every word has to appear in one of the visible cells (case-insensitive).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function searched(array $rows, string $searchText): array
+    {
+        if ($searchText === '') {
+            return $rows;
+        }
+
+        $words = array_slice(preg_split('/\s+/u', mb_strtolower($searchText)) ?: [], 0, 10);
+
+        return array_values(array_filter($rows, function (array $row) use ($words): bool {
+            $cells = array_map('mb_strtolower', $this->cells($row));
+
+            foreach ($words as $word) {
+                $found = false;
+                foreach ($cells as $cell) {
+                    if (str_contains($cell, $word)) {
+                        $found = true;
+                        break;
+                    }
+                }
+                if (! $found) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
+    }
+
+    /**
+     * Sort in PHP: text lower-cased (natural order), the PNEC value numeric, empty cells last in both directions.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function sorted(array $rows, string $column, string $direction): array
+    {
+        $key = function (array $row) use ($column): string|float|null {
+            if ($column === 'value') {
+                return is_numeric($row['value']) ? (float) $row['value'] : null;
+            }
+            $text = $column === 'species' ? trim($row['species'].' '.$row['detail']) : (string) ($row[$column] ?? '');
+            $text = mb_strtolower(trim($text));
+
+            return $text === '' ? null : $text;
+        };
+
+        usort($rows, function (array $a, array $b) use ($key, $direction, $column): int {
+            $x = $key($a);
+            $y = $key($b);
+
+            if ($x === null || $y === null) {
+                return $x === $y ? 0 : ($x === null ? 1 : -1);
+            }
+
+            $order = $column === 'value' ? $x <=> $y : strnatcmp($x, $y);
+
+            return $direction === 'desc' ? -$order : $order;
+        });
+
+        return $rows;
+    }
+
+    /**
+     * The Lowest PNEC history of a matrix (legacy `lowestPnecTableBodyVote`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function lowestHistory(Substance $substance, int $matrix): array
+    {
+        $items = LowestPNECMain::where('sus_id', (int) $substance->code)
+            ->where('lowest_matrix', (string) $matrix)
+            ->orderBy('lowest_active')
+            ->orderBy('lowest_id')
+            ->get();
+
+        $pnecIds = $items->map(fn (LowestPNECMain $l): ?string => $this->historyPnecId($l))->filter()->unique()->values()->all();
+        $countries = $pnecIds === []
+            ? collect()
+            : PNEC3::whereIn('norman_pnec_id', $pnecIds)->pluck('pnec_type_country', 'norman_pnec_id');
+        $editors = $this->editorNames($items->pluck('lowest_editor')->filter()->unique()->values()->all());
+
+        return $items->map(function (LowestPNECMain $l, int $i) use ($countries, $editors): array {
+            $pnecId = $this->historyPnecId($l);
+
+            return [
+                'number' => $i + 1,
+                'pnec_type' => $l->lowest_pnec_type,
+                'country' => $pnecId !== null ? ($countries[$pnecId] ?? null) : null,
+                'institution' => $l->lowest_institution,
+                'endpoint' => $l->lowest_test_endpoint,
+                'af' => $l->getRawOriginal('lowest_AF'),
+                'value' => $l->lowest_pnec_value,
+                'editor' => $editors[$l->lowest_editor] ?? null,
+                'base_id' => $l->lowest_base_id,
+                'base_type' => $l->lowest_base_name === 'ecotox_id' ? 'biotest' : 'pnec',
+                'date' => $l->lowest_year?->format('d.m.Y H:i'),
+                'active' => $l->lowest_active === 1,
+            ];
+        })->all();
+    }
+
+    private function historyPnecId(LowestPNECMain $l): ?string
+    {
+        $id = trim((string) $l->norman_pnec_id);
+
+        return $id !== '' ? $id : null;
     }
 
     /**

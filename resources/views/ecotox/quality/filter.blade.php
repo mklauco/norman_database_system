@@ -143,7 +143,7 @@
   
   <div class="m-2">
     <ul class="list-disc list-inside text-gray-700 text-sm">
-      <li>All search criteria are optional. If you do not select any criteria, all quality data will be displayed.</li>
+      <li>Select a substance to search. The results list the Quality Target records of that substance.</li>
       <li>Each time the search is executed, the search options are recorded in the database for future reference and performance improvements.</li>
       <li>We encourage users to register for a free account to save-&-view their search criteria and results.</li>
     </ul>
