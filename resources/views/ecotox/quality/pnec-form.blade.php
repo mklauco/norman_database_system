@@ -83,7 +83,7 @@
               @endif
             </h1>
             @if ($recordId)
-              <p class="text-gray-700">Viewing PNEC ID: {{ $recordId }}</p>
+              <p class="text-gray-700">Viewing PNEC ID: <span class="font-mono">{{ $recordId }}</span></p>
             @else
               <p class="text-gray-700">This is the detailed view of a PNEC record.</p>
             @endif
@@ -167,8 +167,8 @@
                 </tr>
                 <tr>
                   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Substance Code</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
+                  <td class="border border-gray-300 px-3 py-2 font-mono">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
+                  <td class="border border-gray-300 px-3 py-2 font-mono">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
                   <td class="border border-gray-300 px-3 py-2">-</td>
                 </tr>
                 

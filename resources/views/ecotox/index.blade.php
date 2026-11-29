@@ -30,7 +30,7 @@
               <div class="flex flex-wrap items-center bg-gray-50 p-3 rounded-lg shadow-xs border border-gray-200">
                 <div class="flex items-center mr-4">
                   <span class="text-gray-700">Number of matched records:</span>
-                  <span class="font-bold text-lg ml-2 text-sky-700">
+                  <span class="font-bold text-lg ml-2 text-lime-700">
                     {{ number_format($tabCounts['all'], 0, '.', ' ') }}
                   </span>
                 </div>
@@ -221,7 +221,7 @@
                   <tbody>
                     @forelse ($resultsObjects as $e)
                       <tr data-ecotox-id="{{ $e->ecotox_id }}" class="@if ($loop->odd) bg-slate-100 @else bg-slate-200 @endif">
-                        <td class="p-1 text-center">
+                        <td class="p-1 text-center font-mono">
                           @if ($isEditor)
                             <div class="flex space-x-2">
                               <a href="#" class="link-lime-text" title="Click to view details"
