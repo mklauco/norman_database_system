@@ -39,16 +39,24 @@
             </div>
           </div>
           
+          <!-- Data type (legacy checkSelect) -->
+          <div class="mb-6 flex flex-col gap-2 text-sm text-gray-700">
+            <label class="inline-flex items-center gap-2"><input type="radio" name="checkSelect" value="" x-model="expPred" @change="changePage(1)" class="text-stone-600 focus:ring-stone-500"> Show all Lowest PNECs &ndash; predicted by QSAR and experimentally-based values</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="checkSelect" value="1" x-model="expPred" @change="changePage(1)" class="text-stone-600 focus:ring-stone-500"> Show only Lowest PNEC that are based on experimental data</label>
+            <label class="inline-flex items-center gap-2"><input type="radio" name="checkSelect" value="2" x-model="expPred" @change="changePage(1)" class="text-stone-600 focus:ring-stone-500"> Show only Lowest PNEC that were predicted by QSAR</label>
+          </div>
+
           <!-- Search and Filter Controls -->
           <div class="mb-6 flex justify-between items-start">
             <div class="flex flex-wrap gap-4 flex-1">
               <div class="w-32">
                 <label for="perPage" class="block text-sm font-medium text-gray-700">Show</label>
                 <select id="perPage" x-model="perPage" @change="changePage(1)" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md focus:outline-hidden focus:ring-stone-500 focus:border-stone-500 sm:text-sm">
-                  <option value="10">10</option>
-                  <option value="25">25</option>
-                  <option value="50">50</option>
                   <option value="100">100</option>
+                  <option value="200">200</option>
+                  <option value="500">500</option>
+                  <option value="1000">1 000</option>
+                  <option value="2000">2 000</option>
                 </select>
               </div>
               
@@ -85,14 +93,6 @@
                 <div class="text-xs text-gray-600 mt-1">Exact CAS No.</div>
               </div>
               
-              <div class="w-48">
-                <label for="expPred" class="block text-sm font-medium text-gray-700">Data Type</label>
-                <select id="expPred" x-model="expPred" @change="changePage(1)" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md focus:outline-hidden focus:ring-stone-500 focus:border-stone-500 sm:text-sm">
-                  <option value="">All Records</option>
-                  <option value="1">Experimental Only</option>
-                  <option value="2">Predicted Only</option>
-                </select>
-              </div>
             </div>
             
             <!-- Download Button -->
@@ -129,13 +129,40 @@
               </svg>
             </div>
             
+            @php
+              $isAdmin = auth()->check() && auth()->user()->hasAnyRole(['super_admin', 'admin']);
+              $valueHeaders = [
+                1 => 'Lowest PNEC Freshwater [µg/l]',
+                2 => 'Lowest PNEC Marine water [µg/l]',
+                3 => 'Lowest PNEC Sediments [µg/kg dw]',
+                4 => 'Lowest PNEC Biota (fish) [µg/kg ww]',
+                5 => 'Lowest PNEC Marine biota (fish) [µg/kg ww]',
+                6 => 'Lowest PNEC Biota (mollusc) [µg/kg ww]',
+                7 => 'Lowest PNEC Marine biota (mollusc) [µg/kg ww]',
+              ];
+              if ($isAdmin) {
+                $valueHeaders += [
+                  8 => 'Lowest PNEC Biota (WFD) [µg/kg ww]',
+                  9 => 'Lowest PNEC Biota (mammals - liver) [µg/kg ww]',
+                  10 => 'Lowest PNEC Biota (mammals - muscle) [µg/kg ww]',
+                  11 => 'Lowest PNEC Biota (mammals - whole body) [µg/kg ww]',
+                  12 => 'Lowest PNEC Soil [µg/kg dw]',
+                  13 => 'Lowest PNEC Biota (birds - liver) [µg/kg ww]',
+                ];
+              }
+              $headers = ['sus_id' => 'Norman SusDat ID', 'name' => 'Substance', 'cas' => 'CAS No.'];
+              foreach ($valueHeaders as $n => $label) {
+                $headers['value_'.$n] = $label;
+              }
+            @endphp
             <table class="table-standard w-full">
               <thead>
                 <tr class="bg-gray-600 text-white">
-                  <th class="py-2 px-1 text-center cursor-pointer text-xs" @click="sortBy('sus_id')">
+                  @foreach ($headers as $key => $label)
+                  <th class="py-2 px-1 text-center cursor-pointer text-xs" @click="sortBy('{{ $key }}')">
                     <div class="flex items-center justify-center">
-                      <span>Norman SusDat ID</span>
-                      <template x-if="sortColumn === 'sus_id'">
+                      <span>{{ $label }}</span>
+                      <template x-if="sortColumn === '{{ $key }}'">
                         <span class="ml-1">
                           <template x-if="sortDirection === 'asc'">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
@@ -147,83 +174,28 @@
                       </template>
                     </div>
                   </th>
-                  <th class="py-2 px-1 text-center">Substance</th>
-                  <th class="py-2 px-1 text-center text-xs">Freshwater [µg/l]</th>
-                  <th class="py-2 px-1 text-center text-xs">Marine water [µg/l]</th>
-                  <th class="py-2 px-1 text-center text-xs">Sediments [µg/kg dw]</th>
-                  <th class="py-2 px-1 text-center text-xs">Biota (fish) [µg/kg ww]</th>
-                  <th class="py-2 px-1 text-center text-xs">Marine biota (fish) [µg/kg ww]</th>
-                  <th class="py-2 px-1 text-center text-xs">Biota (mollusc) [µg/kg ww]</th>
-                  <th class="py-2 px-1 text-center text-xs">Marine biota (mollusc) [µg/kg ww]</th>
-                  {{-- <th class="py-2 px-1 text-center text-xs">Biota (WFD) [µg/kg ww]</th> --}}
-                  <th class="py-2 px-1 text-center cursor-pointer" @click="sortBy('lowest_exp_pred')">
-                    <div class="flex items-center justify-center">
-                      <span>Type</span>
-                      <template x-if="sortColumn === 'lowest_exp_pred'">
-                        <span class="ml-1">
-                          <template x-if="sortDirection === 'asc'">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-                          </template>
-                          <template x-if="sortDirection === 'desc'">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                          </template>
-                        </span>
-                      </template>
-                    </div>
-                  </th>
+                  @endforeach
                 </tr>
               </thead>
               <tbody>
                 <template x-for="(pnec, index) in pnecs" :key="pnec.id">
                   <tr class="hover:bg-slate-300 transition" :class="index % 2 === 0 ? 'bg-slate-100' : 'bg-slate-200'">
+                    <td class="p-1 text-center text-xs font-mono">
+                      <a :href="'{{ route('ecotox.lowestpnec.show', ['sus_id' => '__SUS_ID__']) }}'.replace('__SUS_ID__', pnec.sus_id)" class="link-lime-text" x-text="pnec.prefixed_code"></a>
+                    </td>
+                    <td class="p-1 text-center text-xs" x-text="pnec.name"></td>
+                    <td class="p-1 text-center text-xs font-mono" x-text="pnec.cas"></td>
+                    @foreach (array_keys($valueHeaders) as $n)
                     <td class="p-1 text-center text-xs">
-                      <div x-text="pnec.substance ? pnec.substance.prefixed_code : 'Unknown'"></div>
-                      <a :href="'{{ route('ecotox.lowestpnec.show', ['sus_id' => '__SUS_ID__']) }}'.replace('__SUS_ID__', pnec.sus_id)" class="link-lime-text">
-                        <i class="fas fa-search"></i>
-                      </a>
+                      <span class="font-medium" x-text="pnec.value_{{ $n }}"></span>
                     </td>
-                    <td class="p-1 text-center text-xs">
-                      <span x-text="pnec.substance ? pnec.substance.name : 'Unknown'"></span>
-                      @role('super_admin')
-                      <span class="text-xss text-gray-500" x-text="pnec.substance_id ? ' (' + pnec.substance_id + ')' : ''"></span>
-                      @endrole
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_1_display"></span>
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_2_display"></span>
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_3_display"></span>
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_4_display"></span>
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_5_display"></span>
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_6_display"></span>
-                    </td>
-                    <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_7_display"></span>
-                    </td>
-                    {{-- <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_8_display"></span>
-                    </td> --}}
-                    <td class="p-1 text-center">
-                      <span class="px-2 py-1 rounded-sm text-xs font-medium" 
-                        :class="pnec.lowest_exp_pred == 1 ? 'bg-green-100 text-green-800' : 'bg-stone-100 text-stone-800'"
-                        x-text="pnec.lowest_exp_pred == 1 ? 'Experimental' : 'Predicted'">
-                      </span>
-                    </td>
+                    @endforeach
                   </tr>
                 </template>
-                
+
                 <!-- Empty state -->
                 <tr x-show="!loading && pnecs.length === 0" class="bg-slate-100">
-                  <td colspan="11" class="py-6 px-4 text-center text-gray-500">
+                  <td colspan="{{ count($headers) }}" class="py-6 px-4 text-center text-gray-500">
                     <p class="text-base">No PNEC records found</p>
                     <p class="text-sm mt-1">Try adjusting your search or filter to find what you're looking for.</p>
                   </td>
@@ -235,7 +207,7 @@
           <!-- Pagination -->
           <div class="mt-4 flex justify-between items-center">
             <div class="text-sm text-gray-700" x-show="totalPnecs > 0">
-              Showing <span x-text="formatCount((currentPage - 1) * perPage + 1)"></span> to <span x-text="formatCount(Math.min(currentPage * perPage, totalPnecs))"></span> of <span x-text="formatCount(totalPnecs)"></span> records
+              Showing <span x-text="formatCount((currentPage - 1) * perPage + 1)"></span> to <span x-text="formatCount(Math.min(currentPage * perPage, totalPnecs))"></span> of <span x-text="formatCount(totalPnecs)"></span> entries
             </div>
             <div class="flex space-x-1" x-show="totalPages > 1">
               <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1" :class="currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''" class="px-3 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
@@ -271,16 +243,16 @@
       return {
         pnecs: [],
         loading: true,
-        perPage: 25,
+        perPage: 200,
         currentPage: 1,
         totalPnecs: 0,
         totalPages: 1,
-        susId: '',
-        substanceName: '',
-        casNumber: '',
-        expPred: '',
+        susId: @js($initial['susId']),
+        substanceName: @js($initial['substanceName']),
+        casNumber: @js($initial['casNumber']),
+        expPred: @js($initial['expPred']),
         searchTimeout: null,
-        sortColumn: 'id',
+        sortColumn: 'name',
         sortDirection: 'asc',
         
         init() {

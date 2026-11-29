@@ -15,7 +15,9 @@ use App\Models\Susdat\Substance;
 use App\Support\EcotoxNumberFormat;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,57 +27,43 @@ use Illuminate\Support\Facades\Storage;
 class LowestPNECController extends Controller
 {
     /**
-     * Display a listing of the LowestPNEC resources.
+     * Display the Lowest PNEC list (legacy lowestPnecsIndex.php); the table is filled by getData().
      */
-    public function index()
+    public function index(): View
     {
-        $lowestPnecs = LowestPNEC::with('substance')
-            ->orderBy('id')
-            ->paginate(50);
-
         return view('ecotox.lowestpnec.index', [
-            'lowestPnecs' => $lowestPnecs,
-            'displayOption' => 0,
+            'initial' => ['susId' => '', 'substanceName' => '', 'casNumber' => '', 'expPred' => ''],
         ]);
     }
 
     /**
-     * Search for LowestPNEC records based on exp_pred filter.
+     * AJAX endpoint of the Lowest PNEC list: only what the table shows, matrices 8-13 for admins only.
      */
-    /**
-     * AJAX endpoint for LowestPNEC data with search and filtering
-     */
-    public function getData(LowestPnecDataRequest $request)
+    public function getData(LowestPnecDataRequest $request): JsonResponse
     {
-        $perPage = (int) ($request->input('per_page') ?? 25);
-        $sortColumn = (string) ($request->input('sort') ?? 'id');
-        $sortDirection = (string) ($request->input('direction') ?? 'asc');
-        $expPred = (string) ($request->input('exp_pred') ?? '');
+        $perPage = (int) ($request->input('per_page') ?? LowestPnecDataRequest::DEFAULT_PER_PAGE);
 
-        $query = LowestPNEC::with('substance')->searchSubstance(
+        $query = $this->lowestPnecQuery(
             $request->string('sus_id')->toString(),
             $request->string('substance_name')->toString(),
             $request->string('cas_number')->toString(),
+            (string) ($request->input('exp_pred') ?? ''),
+            (string) ($request->input('sort') ?? 'name'),
+            (string) ($request->input('direction') ?? 'asc'),
         );
 
-        // Apply exp_pred filter (experimental vs predicted)
-        // Database values: 1 = Experimental, 2 = Predicted
-        if (! empty($expPred)) {
-            $query->where('lowest_exp_pred', (int) $expPred);
-        }
+        $matrices = $this->visibleMatrices();
 
-        // Apply sorting
-        $allowedSortColumns = ['id', 'sus_id', 'substance_id', 'lowest_exp_pred'];
-        if (in_array($sortColumn, $allowedSortColumns)) {
-            $query->orderBy($sortColumn, $sortDirection);
-        } else {
-            $query->orderBy('id', 'asc');
-        }
-
-        $results = $query->paginate($perPage)->through(function (LowestPNEC $record): array {
-            $row = $record->toArray();
-            for ($n = 1; $n <= 13; $n++) {
-                $row["lowest_pnec_value_{$n}_display"] = EcotoxNumberFormat::stored($record->{"lowest_pnec_value_{$n}"});
+        $results = $query->paginate($perPage)->through(function (LowestPNEC $record) use ($matrices): array {
+            $row = [
+                'id' => $record->id,
+                'sus_id' => $record->sus_id,
+                'prefixed_code' => 'NS'.trim((string) $record->getAttribute('substance_code')),
+                'name' => $record->getAttribute('substance_name'),
+                'cas' => $record->getAttribute('substance_cas'),
+            ];
+            foreach ($matrices as $n) {
+                $row["value_{$n}"] = EcotoxNumberFormat::stored($record->{"lowest_pnec_value_{$n}"});
             }
 
             return $row;
@@ -84,44 +72,75 @@ class LowestPNECController extends Controller
         return response()->json($results);
     }
 
-    public function search(LowestPnecSearchRequest $request)
+    /**
+     * The list page with the search fields filled in; the table is filled by getData().
+     */
+    public function search(LowestPnecSearchRequest $request): View
     {
-        $searchParameters = [];
         $susId = $request->string('sus_id')->trim()->toString();
         $substanceName = $request->string('substance_name')->trim()->toString();
         $casNumber = $request->string('cas_number')->trim()->toString();
-
-        $resultsObjects = LowestPNEC::with('substance')->searchSubstance($susId, $substanceName, $casNumber);
-
-        if ($susId !== '') {
-            $searchParameters['Norman SusDat ID'] = $susId;
-        }
-        if ($substanceName !== '') {
-            $searchParameters['Substance Name'] = $substanceName;
-        }
-        if ($casNumber !== '') {
-            $searchParameters['CAS No.'] = $casNumber;
-        }
-
-        // Apply exp_pred filter (experimental vs predicted)
-        // Database values: 1 = Experimental, 2 = Predicted
-        if ($request->has('exp_pred') && $request->exp_pred !== '') {
-            $expPredValue = (int) $request->exp_pred;
-            $resultsObjects = $resultsObjects->where('lowest_exp_pred', $expPredValue);
-            $searchParameters['Data Type'] = $expPredValue == 1 ? 'Experimental' : 'Predicted';
-        }
-
-        // Order and paginate results
-        $resultsObjects = $resultsObjects->orderBy('id', 'asc')
-            ->paginate(50)
-            ->withQueryString();
+        $expPred = (string) ($request->input('exp_pred') ?? '');
 
         return view('ecotox.lowestpnec.index', [
-            'lowestPnecs' => $resultsObjects,
-            'searchParameters' => $searchParameters,
-            'request' => $request,
-            'displayOption' => 0,
+            'initial' => [
+                'susId' => $susId,
+                'substanceName' => $substanceName,
+                'casNumber' => $casNumber,
+                'expPred' => $expPred,
+            ],
         ]);
+    }
+
+    /**
+     * Matrix numbers (value columns) the current user may see: 1-7 for everybody, 8-13 for super_admin and admin.
+     *
+     * @return list<int>
+     */
+    private function visibleMatrices(): array
+    {
+        $user = Auth::user();
+        $isAdmin = $user !== null && $user->hasAnyRole(['super_admin', 'admin']);
+
+        return $isAdmin ? range(1, 13) : range(1, 7);
+    }
+
+    /**
+     * The one query of the list (legacy view_lowestpnec_v0/v1/v2): rows whose substance exists, filtered by the
+     * search fields and by the freshwater data type (lowest_exp_pred_1), sorted on the joined substance columns or the
+     * numeric values (NULLs last), then by id.
+     *
+     * @return Builder<LowestPNEC>
+     */
+    private function lowestPnecQuery(string $susId, string $name, string $cas, string $expPred, string $sort, string $direction): Builder
+    {
+        $matrices = $this->visibleMatrices();
+        $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+
+        $valueColumns = array_map(fn (int $n): string => "ecotox_lowest_pnec.lowest_pnec_value_{$n}", $matrices);
+
+        $query = LowestPNEC::query()
+            ->join('susdat_substances as s', function ($join): void {
+                $join->on('s.id', '=', 'ecotox_lowest_pnec.substance_id')->whereNull('s.deleted_at');
+            })
+            ->whereNotNull('ecotox_lowest_pnec.substance_id')
+            ->select(['ecotox_lowest_pnec.id', 'ecotox_lowest_pnec.sus_id', ...$valueColumns])
+            ->addSelect(['s.code as substance_code', 's.name as substance_name', 's.cas_number as substance_cas'])
+            ->searchSubstance($susId, $name, $cas);
+
+        if ($expPred === '1' || $expPred === '2') {
+            $query->where('ecotox_lowest_pnec.lowest_exp_pred_1', (int) $expPred);
+        }
+
+        $expression = match (true) {
+            $sort === 'sus_id' => 'ecotox_lowest_pnec.sus_id',
+            $sort === 'cas' => "LOWER(NULLIF(RTRIM(s.cas_number), '')) COLLATE \"C\"",
+            preg_match('/^value_(\d+)$/', $sort, $m) === 1 && in_array((int) $m[1], $matrices, true) => 'ecotox_lowest_pnec.lowest_pnec_value_'.(int) $m[1],
+            default => "LOWER(NULLIF(RTRIM(s.name), '')) COLLATE \"C\"",
+        };
+
+        // $expression is picked from fixed strings above and $direction is asc or desc, never raw request text
+        return $query->orderByRaw(sprintf('%s %s NULLS LAST', $expression, $direction))->orderBy('ecotox_lowest_pnec.id');
     }
 
     /**

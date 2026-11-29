@@ -10,13 +10,19 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 /**
  * Parameters of the Lowest PNEC list JSON (`ecotox.lowestpnec.data`): the list's own page sizes and sort columns, the
- * data type and three plain-text search fields. Bad input answers 422 with the reasons instead of a server error (W8).
+ * data type (freshwater experimental or predicted) and three plain-text search fields. Bad input answers 422 with the reasons instead of a server error (W8).
  */
 class LowestPnecDataRequest extends FormRequest
 {
-    public const PER_PAGE = [10, 25, 50, 100];
+    public const PER_PAGE = [100, 200, 500, 1000, 2000];
 
-    public const SORT_COLUMNS = ['id', 'sus_id', 'substance_id', 'lowest_exp_pred'];
+    public const DEFAULT_PER_PAGE = 200;
+
+    public const SORT_COLUMNS = [
+        'sus_id', 'name', 'cas',
+        'value_1', 'value_2', 'value_3', 'value_4', 'value_5', 'value_6', 'value_7',
+        'value_8', 'value_9', 'value_10', 'value_11', 'value_12', 'value_13',
+    ];
 
     public function authorize(): bool
     {
