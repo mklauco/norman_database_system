@@ -149,9 +149,15 @@ class EcotoxController extends Controller
             ];
         }
 
+        $substance = $ecotoxFinal?->substance ?? $ecotoxOriginal?->substance ?? $ecotoxHarmonised?->substance;
+
         return response()->json([
             'ecotox_id' => $id,
-            'substance' => $ecotoxFinal?->substance ?? $ecotoxOriginal?->substance ?? $ecotoxHarmonised?->substance,
+            'substance' => $substance === null ? null : [
+                'name' => $substance->name,
+                'cas_number' => $substance->cas_number,
+                'prefixed_code' => $substance->prefixed_code,
+            ],
             'table_data' => $tableData,
         ]);
     }
