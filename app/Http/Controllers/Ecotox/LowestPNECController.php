@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Ecotox;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Ecotox\LowestPnecDataRequest;
+use App\Http\Requests\Ecotox\LowestPnecSearchRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\LowestPNEC;
@@ -39,12 +41,12 @@ class LowestPNECController extends Controller
     /**
      * AJAX endpoint for LowestPNEC data with search and filtering
      */
-    public function getData(Request $request)
+    public function getData(LowestPnecDataRequest $request)
     {
-        $perPage = $request->get('per_page', 25);
-        $sortColumn = $request->get('sort', 'id');
-        $sortDirection = $request->get('direction', 'asc');
-        $expPred = $request->get('exp_pred', '');
+        $perPage = (int) ($request->input('per_page') ?? 25);
+        $sortColumn = (string) ($request->input('sort') ?? 'id');
+        $sortDirection = (string) ($request->input('direction') ?? 'asc');
+        $expPred = (string) ($request->input('exp_pred') ?? '');
 
         $query = LowestPNEC::with('substance')->searchSubstance(
             $request->string('sus_id')->toString(),
@@ -78,7 +80,7 @@ class LowestPNECController extends Controller
         return response()->json($results);
     }
 
-    public function search(Request $request)
+    public function search(LowestPnecSearchRequest $request)
     {
         $searchParameters = [];
         $susId = $request->string('sus_id')->trim()->toString();

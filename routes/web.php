@@ -394,10 +394,10 @@ Route::prefix('ecotox')->group(function () {
         Route::get('index', [LowestPNECController::class, 'index'])->name('ecotox.lowestpnec.index');
         Route::get('data', [LowestPNECController::class, 'getData'])->name('ecotox.lowestpnec.data');
         Route::get('search/', [LowestPNECController::class, 'search'])->name('ecotox.lowestpnec.search');
-        Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->name('ecotox.lowestpnec.show');
+        Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->where('sus_id', '[0-9]{1,9}')->name('ecotox.lowestpnec.show');
         Route::get('countAll', [LowestPNECController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.lowestpnec.countAll');
         Route::post('csv/export', [LowestPNECController::class, 'startDownloadJob'])->middleware('auth')->name('ecotox.lowestpnec.csv.export');
-        Route::get('csv/download/{filename}', [LowestPNECController::class, 'downloadCsv'])->name('ecotox.lowestpnec.csv.download');
+        Route::get('csv/download/{filename}', [LowestPNECController::class, 'downloadCsv'])->where('filename', 'lowestpnec_export_uid_[0-9]+_[0-9]{14}\.csv')->name('ecotox.lowestpnec.csv.download');
     });
 
     Route::prefix('data')->group(function () {
@@ -440,10 +440,10 @@ Route::prefix('ecotox')->group(function () {
     Route::prefix('pnecderivation')->group(function () {
         Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
             Route::get('/', [EcotoxPnecDerivationController::class, 'index'])->name('ecotox.pnecderivation.index');
-            Route::get('substance/{substanceId}', [EcotoxPnecDerivationController::class, 'show'])->whereNumber('substanceId')->name('ecotox.pnecderivation.show');
+            Route::get('substance/{substanceId}', [EcotoxPnecDerivationController::class, 'show'])->where('substanceId', '[0-9]{1,18}')->name('ecotox.pnecderivation.show');
         });
         Route::get('countAll', [EcotoxPnecDerivationController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.pnecderivation.countAll');
-        Route::get('pdf/{derId}', EcotoxPnecDerivationPdfController::class)->whereNumber('derId')->name('ecotox.pnecderivation.pdf');
+        Route::get('pdf/{derId}', EcotoxPnecDerivationPdfController::class)->where('derId', '[0-9]{1,18}')->name('ecotox.pnecderivation.pdf');
     });
 
 });

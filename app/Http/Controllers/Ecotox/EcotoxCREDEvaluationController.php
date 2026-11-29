@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Ecotox;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Ecotox\EcotoxSubstanceSearchRequest;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxFinal;
@@ -29,7 +30,7 @@ class EcotoxCREDEvaluationController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(EcotoxSubstanceSearchRequest $request)
     {
         $searchParameters = [];
 
