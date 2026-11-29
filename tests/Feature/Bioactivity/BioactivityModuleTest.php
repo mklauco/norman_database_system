@@ -60,11 +60,9 @@ class BioactivityModuleTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_database_directory_refreshes_bioactivity_record_count(): void
+    public function test_refresh_counts_command_refreshes_bioactivity_record_count(): void
     {
         $this->seed(BioactivitySetupSeeder::class);
-        $user = User::factory()->create();
-        $user->assignRole('bioactivity');
         $substance = Substance::factory()->create();
 
         DB::table('bioactivities')->insert([
@@ -72,7 +70,7 @@ class BioactivityModuleTest extends TestCase
             ['substance_id' => $substance->id],
         ]);
 
-        $this->actingAs($user)->get(route('home'))->assertOk();
+        $this->artisan('database-entities:refresh-counts', ['--code' => ['bioactivity']])->assertSuccessful();
 
         $this->assertSame(
             2,

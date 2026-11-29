@@ -37,8 +37,7 @@
                       <a href="{{ route('bioactivity.search.show', $record) }}" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:text-teal-800 transition-colors" title="View full record details" aria-label="View full record details {{ $record->id }}">
                         <i class="fas fa-search" aria-hidden="true"></i>
                       </a>
-                      {{--<a href="{{ route('bioactivity.search.show', $record) }}" target="_blank" rel="noopener noreferrer" class="font-mono link-lime-text">{{ number_format($record->id, 0, '.', ' ') }}</a>--}}
-                      {{ number_format($record->id, 0, '.', ' ') }}
+                      <a href="{{ route('bioactivity.search.show', $record) }}" target="_blank" rel="noopener noreferrer" class="font-mono link-lime-text">{{ number_format($record->id, 0, '.', ' ') }}</a>
                     </div>
                   </td>
                   <td class="p-2">{{ $record->substance_name ?: $record->substance?->name }}</td>

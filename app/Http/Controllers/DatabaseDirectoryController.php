@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\RefreshDatabaseEntityCountsAction;
 use App\Models\DatabaseEntity;
 use Illuminate\Support\Facades\Auth;
 
@@ -10,8 +9,6 @@ class DatabaseDirectoryController extends Controller
 {
     public function index()
     {
-        app(RefreshDatabaseEntityCountsAction::class)->handle(['bioactivity']);
-
         // Get all databases that should be shown in dashboard
         $databases = DatabaseEntity::orderby('id', 'asc')
             ->where('show_in_dashboard', true)
