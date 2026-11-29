@@ -69,7 +69,13 @@
                 </div>
               @endif
 
-              <div class="py-2 px-2"><a href="{{ route('ecotox.quality.search.export', request()->query()) }}" class="btn-download">Download CSV</a></div>
+              <div class="py-2 px-2">
+                @auth
+                  <a href="{{ route('ecotox.quality.search.export', request()->query()) }}" class="btn-download">Download CSV</a>
+                @else
+                  <span class="text-gray-600">Downloads are available for registered users only.</span>
+                @endauth
+              </div>
             </div>
 
             <div class="text-gray-600 flex border-l-2 border-white">

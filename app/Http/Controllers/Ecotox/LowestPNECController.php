@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ecotox;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ecotox\LowestPnecDataRequest;
 use App\Http\Requests\Ecotox\LowestPnecSearchRequest;
+use App\Jobs\Ecotox\LowestPnecCsvExportJob;
 use App\Models\Backend\ExportDownload;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxFinal;
@@ -12,17 +13,21 @@ use App\Models\Ecotox\LowestPNEC;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
 use App\Models\Susdat\Substance;
+use App\Services\Ecotox\LowestPnecCsvWriter;
 use App\Support\EcotoxNumberFormat;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class LowestPNECController extends Controller
 {
@@ -112,7 +117,7 @@ class LowestPNECController extends Controller
      *
      * @return Builder<LowestPNEC>
      */
-    private function lowestPnecQuery(string $susId, string $name, string $cas, string $expPred, string $sort, string $direction): Builder
+    public function lowestPnecQuery(string $susId, string $name, string $cas, string $expPred, string $sort, string $direction): Builder
     {
         $matrices = $this->visibleMatrices();
         $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
@@ -426,193 +431,108 @@ class LowestPNECController extends Controller
     }
 
     /**
-     * Start direct CSV download for LowestPNEC data (no queue needed due to manageable dataset)
+     * Rows of a CSV export up to which the file is streamed straight to the browser; more rows go to a queued job.
      */
-    public function startDownloadJob(Request $request)
-    {
-        if (! Auth::check()) {
-            session()->flash('error', 'You must be logged in to download the CSV file.');
+    public const DIRECT_EXPORT_LIMIT = 10000;
 
-            return back();
+    /**
+     * Lowest PNEC CSV export (legacy ajaxExportV.php) of the rows the list shows for the same filters. Registered in
+     * export_downloads; up to DIRECT_EXPORT_LIMIT rows are streamed at once, more are written by a queued job that
+     * e-mails the link.
+     */
+    public function startDownloadJob(LowestPnecSearchRequest $request): RedirectResponse|StreamedResponse
+    {
+        if (app()->bound('debugbar')) {
+            app('debugbar')->disable();
+        }
+        DB::disableQueryLog();
+
+        $filters = [
+            'sus_id' => $request->string('sus_id')->trim()->toString(),
+            'substance_name' => $request->string('substance_name')->trim()->toString(),
+            'cas_number' => $request->string('cas_number')->trim()->toString(),
+            'exp_pred' => (string) ($request->input('exp_pred') ?? ''),
+        ];
+
+        $query = $this->exportQuery($filters);
+        $total = (clone $query)->reorder()->count();
+        $filename = LowestPnecCsvWriter::newFilename();
+
+        $exportDownload = ExportDownload::create([
+            'user_id' => Auth::id(),
+            'filename' => $filename,
+            'format' => 'csv',
+            'ip_address' => (string) $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+            'database_key' => 'ecotox.pnec',
+            'record_count' => $total,
+            'status' => 'processing',
+            'started_at' => Carbon::now(),
+        ]);
+
+        if ($total > self::DIRECT_EXPORT_LIMIT) {
+            LowestPnecCsvExportJob::dispatch($exportDownload, Auth::user(), $filters);
+
+            return back()->with('success', 'Your export of '.number_format($total, 0, '.', ' ').' rows is being prepared; you will receive an e-mail with the download link.');
         }
 
-        try {
-            // Generate filename
-            $filename = 'lowestpnec_export_uid_'.Auth::id().'_'.now()->format('YmdHis').'.csv';
+        $matrices = LowestPnecCsvWriter::matricesFor(Auth::user());
+        $startTime = microtime(true);
 
-            // Get request information for logging
-            $ip = request()->ip();
-            $userAgent = request()->userAgent();
-
-            // Create an export download record for tracking
-            $exportDownload = ExportDownload::create([
-                'user_id' => Auth::id(),
-                'filename' => $filename,
-                'format' => 'csv',
-                'ip_address' => $ip,
-                'user_agent' => $userAgent,
-                'database_key' => 'ecotox.pnec',
-                'status' => 'processing',
-                'started_at' => Carbon::now(),
-            ]);
-
-            // Process the export directly (no queue needed for manageable dataset)
-            $startTime = microtime(true);
-            $directory = 'exports/lowestpnec';
-
-            // Make sure the directory exists
-            Storage::makeDirectory($directory);
-
-            $path = Storage::path("{$directory}/{$filename}");
-            $handle = fopen($path, 'w');
-
-            if (! $handle) {
-                throw new \Exception("Unable to open file for writing: {$path}");
-            }
-
-            // Write CSV headers
-            $headers = [
-                'ID',
-                'Norman SusDat ID',
-                'Substance Name',
-                'Freshwater PNEC [µg/l]',
-                'Marine water PNEC [µg/l]',
-                'Sediments PNEC [µg/kg dw]',
-                'Biota (fish) PNEC [µg/kg ww]',
-                'Marine biota (fish) PNEC [µg/kg ww]',
-                'Biota (mollusc) PNEC [µg/kg ww]',
-                'Marine biota (mollusc) PNEC [µg/kg ww]',
-                'Biota (WFD) PNEC [µg/kg ww]',
-                'Data Type',
-                'Export Date',
-            ];
-            fputcsv($handle, $headers);
-
-            // Build the query with same filters as getData method
-            $baseQuery = LowestPNEC::with('substance')->searchSubstance(
-                $request->string('sus_id')->toString(),
-                $request->string('substance_name')->toString(),
-                $request->string('cas_number')->toString(),
-            );
-
-            $expPred = $request->get('exp_pred', '');
-
-            if (! empty($expPred)) {
-                $baseQuery->where('lowest_exp_pred', (int) $expPred);
-            }
-
-            // Process records in chunks to manage memory
-            $totalExported = 0;
-            $exportDate = Carbon::now()->format('Y-m-d H:i:s');
-
-            $baseQuery->orderBy('id', 'asc')->chunk(500, function ($records) use ($handle, $exportDate, &$totalExported) {
-                foreach ($records as $record) {
-                    $row = [
-                        $record->id,
-                        $record->substance ? $record->substance->prefixed_code : 'Unknown',
-                        $record->substance ? $record->substance->name : 'Unknown',
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_1),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_2),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_3),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_4),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_5),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_6),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_7),
-                        EcotoxNumberFormat::csv($record->lowest_pnec_value_8),
-                        $record->lowest_exp_pred == 1 ? 'Experimental' : 'Predicted',
-                        $exportDate,
-                    ];
-                    fputcsv($handle, $row);
-                    $totalExported++;
-                }
-            });
-
-            fclose($handle);
-
-            // Get file size and processing time
-            $fileSize = Storage::size("{$directory}/{$filename}");
-            $formattedFileSize = $this->formatBytes($fileSize);
-            $processingTime = round(microtime(true) - $startTime, 2);
-
-            // Update the export download record with completion metrics
-            $exportDownload->update([
-                'status' => 'completed',
-                'record_count' => $totalExported,
-                'file_size_bytes' => $fileSize,
-                'file_size_formatted' => $formattedFileSize,
-                'processing_time_seconds' => $processingTime,
-                'completed_at' => Carbon::now(),
-            ]);
-
-            Log::info("LowestPNEC export complete: {$totalExported} records exported in {$processingTime} seconds. File size: {$formattedFileSize}");
-
-            // Redirect directly to download since processing is complete
-            return redirect()->route('ecotox.lowestpnec.csv.download', ['filename' => $filename]);
-
-        } catch (\Exception $e) {
-            Log::error('LowestPNEC export failed: '.$e->getMessage());
-
-            // Update export download record if it exists
-            if (isset($exportDownload)) {
+        return response()->streamDownload(function () use ($query, $matrices, $exportDownload, $startTime): void {
+            $handle = fopen('php://output', 'w');
+            try {
+                $result = (new LowestPnecCsvWriter)->write($handle, $query, $matrices);
+                fclose($handle);
                 $exportDownload->update([
-                    'status' => 'failed',
-                    'message' => $e->getMessage(),
+                    'status' => 'completed',
+                    'record_count' => $result['rows'],
+                    'file_size_bytes' => $result['bytes'],
+                    'file_size_formatted' => $this->formatBytes($result['bytes']),
+                    'processing_time_seconds' => round(microtime(true) - $startTime, 2),
                     'completed_at' => Carbon::now(),
                 ]);
+            } catch (Throwable $e) {
+                Log::error('Lowest PNEC export failed: '.$e->getMessage());
+                $exportDownload->update([
+                    'status' => 'failed',
+                    'message' => mb_substr($e->getMessage(), 0, 500),
+                    'completed_at' => Carbon::now(),
+                ]);
+
+                throw $e;
             }
-
-            session()->flash('error', 'Export failed: '.$e->getMessage());
-
-            return back();
-        }
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
-     * Download the generated CSV file
+     * The list query of the export: the rows of the list for the same filters, sorted by substance name, plus the
+     * dates of matrices 1-5.
+     *
+     * @param  array{sus_id: string, substance_name: string, cas_number: string, exp_pred: string}  $filters
+     * @return Builder<LowestPNEC>
      */
-    public function downloadCsv($filename)
+    public function exportQuery(array $filters): Builder
     {
-        $directory = 'exports/lowestpnec';
-        $path = Storage::path("{$directory}/{$filename}");
+        return $this->lowestPnecQuery($filters['sus_id'], $filters['substance_name'], $filters['cas_number'], $filters['exp_pred'], 'name', 'asc');
+    }
 
-        // Debug logging for file availability
-        Log::info("Download request for: {$filename}", [
-            'path' => $path,
-            'exists' => file_exists($path),
-            'directory_contents' => Storage::files($directory),
-        ]);
+    /**
+     * Download the CSV file a queued export wrote; only its owner, only a completed export whose file still exists.
+     */
+    public function downloadCsv(ExportDownload $exportDownload): StreamedResponse
+    {
+        $path = LowestPnecCsvWriter::DIRECTORY.'/'.basename((string) $exportDownload->filename);
 
-        if (! file_exists($path)) {
-            // Try to find similar files for debugging
-            $similarFiles = collect(Storage::files($directory))
-                ->filter(function ($file) use ($filename) {
-                    $fileBasename = basename($file);
-                    $requestBasename = basename($filename);
+        abort_unless(
+            $exportDownload->user_id === Auth::id()
+                && $exportDownload->database_key === 'ecotox.pnec'
+                && $exportDownload->status === 'completed'
+                && Storage::exists($path),
+            404
+        );
 
-                    // Check if the filename pattern matches (same user and similar timestamp)
-                    return str_contains($fileBasename, explode('_', $requestBasename)[3] ?? '') ||
-                           str_contains($fileBasename, explode('_', $requestBasename)[2] ?? '');
-                })
-                ->values();
-
-            Log::warning("File not found: {$filename}", [
-                'path' => $path,
-                'similar_files' => $similarFiles->toArray(),
-                'user_id' => Auth::id(),
-            ]);
-
-            return response()->json([
-                'error' => 'File not found',
-                'message' => 'The requested CSV file does not exist. It may have expired or failed to generate.',
-                'similar_files' => $similarFiles->map(function ($file) {
-                    return basename($file);
-                }),
-            ], 404);
-        }
-
-        return response()->download($path, $filename, [
-            'Content-Type' => 'text/csv',
-        ]);
+        return Storage::download($path, basename((string) $exportDownload->filename), ['Content-Type' => 'text/csv']);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ecotox;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ecotox\EcotoxSubstanceSearchRequest;
+use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxComparativeTableConfig;
@@ -669,29 +670,88 @@ class EcotoxController extends Controller
             : 'ecotox_data_';
         $filename = $prefix.$activeTab.'_'.now()->format('Ymd').'.csv';
 
-        return response()->streamDownload(function () use ($query, $headers, $isEditor): void {
-            $handle = fopen('php://output', 'w');
-            fputcsv($handle, $headers);
+        $exportDownload = $this->startExportRecord($request, $filename, 'ecotox.ecotox');
+        $startedAt = microtime(true);
 
-            foreach ($query['ordered']->lazy(500) as $e) {
-                $row = [
-                    $e->ecotox_id, $e->taxonomic_group, $e->scientific_name, $e->endpoint, $e->duration,
-                    $e->effect_measurement, $e->test_type, $e->standard_test, $e->test_item, $e->ph,
-                    $e->exposure_regime, $e->purity, $e->concentration_qualifier,
-                    EcotoxNumberFormat::csv($e->concentration_value), $e->unit_concentration, $e->measured_or_nominal,
-                ];
-                if ($isEditor) {
-                    $row[] = $e->reliability_study;
+        return response()->streamDownload(function () use ($query, $headers, $isEditor, $exportDownload, $startedAt): void {
+            try {
+                $handle = fopen('php://output', 'w');
+                $bytes = (int) fputcsv($handle, $headers);
+                $rows = 0;
+
+                foreach ($query['ordered']->lazy(500) as $e) {
+                    $row = [
+                        $e->ecotox_id, $e->taxonomic_group, $e->scientific_name, $e->endpoint, $e->duration,
+                        $e->effect_measurement, $e->test_type, $e->standard_test, $e->test_item, $e->ph,
+                        $e->exposure_regime, $e->purity, $e->concentration_qualifier,
+                        EcotoxNumberFormat::csv($e->concentration_value), $e->unit_concentration, $e->measured_or_nominal,
+                    ];
+                    if ($isEditor) {
+                        $row[] = $e->reliability_study;
+                    }
+                    $row[] = $e->reference_id;
+                    if ($isEditor) {
+                        array_push($row, $e->use_study, $e->editorUser?->full_name);
+                    }
+                    $bytes += (int) fputcsv($handle, array_map(fn ($v) => $v === null ? '' : (string) $v, $row));
+                    $rows++;
                 }
-                $row[] = $e->reference_id;
-                if ($isEditor) {
-                    array_push($row, $e->use_study, $e->editorUser?->full_name);
-                }
-                fputcsv($handle, array_map(fn ($v) => $v === null ? '' : (string) $v, $row));
+
+                fclose($handle);
+                $this->completeExportRecord($exportDownload, $rows, $bytes, $startedAt);
+            } catch (\Throwable $e) {
+                $this->failExportRecord($exportDownload, $e);
+
+                throw $e;
             }
-
-            fclose($handle);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * Registers a started CSV download of the logged-in user in `export_downloads`.
+     */
+    private function startExportRecord(Request $request, string $filename, string $databaseKey): ExportDownload
+    {
+        return ExportDownload::create([
+            'user_id' => Auth::id(),
+            'filename' => $filename,
+            'format' => 'csv',
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'database_key' => $databaseKey,
+            'status' => 'processing',
+            'started_at' => now(),
+        ]);
+    }
+
+    /**
+     * Marks a registered CSV download as completed (rows and bytes counted while streaming).
+     */
+    private function completeExportRecord(ExportDownload $exportDownload, int $rows, int $bytes, float $startedAt): void
+    {
+        $units = ['B', 'KB', 'MB', 'GB'];
+        $pow = $bytes > 0 ? min((int) floor(log($bytes, 1024)), count($units) - 1) : 0;
+
+        $exportDownload->update([
+            'status' => 'completed',
+            'record_count' => $rows,
+            'file_size_bytes' => $bytes,
+            'file_size_formatted' => round($bytes / (1024 ** $pow), 2).' '.$units[$pow],
+            'processing_time_seconds' => round(microtime(true) - $startedAt, 2),
+            'completed_at' => now(),
+        ]);
+    }
+
+    /**
+     * Marks a registered CSV download as failed with the reason.
+     */
+    private function failExportRecord(ExportDownload $exportDownload, \Throwable $e): void
+    {
+        $exportDownload->update([
+            'status' => 'failed',
+            'message' => mb_substr($e->getMessage(), 0, 1000),
+            'completed_at' => now(),
+        ]);
     }
 
     /**

@@ -172,6 +172,12 @@
                                   // ARBG modules might use a general download route if implemented
                                   $downloadRoute = '#'; // TODO: Add ARBG download route when implemented
                                   break;
+                                case 'ecotox.pnec':
+                                  // Only an export written by the queued job leaves a file; a direct download does not
+                                  $downloadRoute = \Illuminate\Support\Facades\Storage::exists(\App\Services\Ecotox\LowestPnecCsvWriter::DIRECTORY.'/'.basename((string) $download->filename))
+                                    ? route('ecotox.lowestpnec.csv.download', $download->id)
+                                    : '#';
+                                  break;
                                 case 'ecotox':
                                 case 'ecotox.ecotox':
                                 case 'ecotox.ecotox_pnec3':

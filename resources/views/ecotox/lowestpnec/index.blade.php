@@ -114,7 +114,7 @@
               </form>
               @else
               <div class="text-xs text-gray-500 text-center">
-                <a href="{{ route('login') }}" class="link-lime-text">Login</a> to download
+                Downloads are available for registered users only.
               </div>
               @endauth
             </div>

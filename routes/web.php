@@ -398,13 +398,13 @@ Route::prefix('ecotox')->group(function () {
         Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->where('sus_id', '[0-9]{1,9}')->name('ecotox.lowestpnec.show');
         Route::get('countAll', [LowestPNECController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.lowestpnec.countAll');
         Route::post('csv/export', [LowestPNECController::class, 'startDownloadJob'])->middleware('auth')->name('ecotox.lowestpnec.csv.export');
-        Route::get('csv/download/{filename}', [LowestPNECController::class, 'downloadCsv'])->where('filename', 'lowestpnec_export_uid_[0-9]+_[0-9]{14}\.csv')->name('ecotox.lowestpnec.csv.download');
+        Route::get('csv/download/{exportDownload}', [LowestPNECController::class, 'downloadCsv'])->whereNumber('exportDownload')->middleware('auth')->name('ecotox.lowestpnec.csv.download');
     });
 
     Route::prefix('data')->group(function () {
         Route::get('search/filter/', [EcotoxController::class, 'filter'])->name('ecotox.data.search.filter');
         Route::get('search/search/', [EcotoxController::class, 'search'])->name('ecotox.data.search.search');
-        Route::get('search/export/', [EcotoxController::class, 'exportCsv'])->name('ecotox.data.search.export');
+        Route::get('search/export/', [EcotoxController::class, 'exportCsv'])->middleware('auth')->name('ecotox.data.search.export');
         Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
             Route::get('show/{id}', [EcotoxController::class, 'show'])->name('ecotox.data.show');
             Route::get('form/{id}', [EcotoxController::class, 'showForm'])->name('ecotox.data.form');
@@ -436,7 +436,7 @@ Route::prefix('ecotox')->group(function () {
         Route::get('/', [EcotoxQualityController::class, 'index'])->name('ecotox.quality.index');
         Route::get('search/filter/', [EcotoxQualityController::class, 'filter'])->name('ecotox.quality.search.filter');
         Route::get('search/search/', [EcotoxQualityController::class, 'search'])->name('ecotox.quality.search.search');
-        Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->name('ecotox.quality.search.export');
+        Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->middleware('auth')->name('ecotox.quality.search.export');
         Route::get('record/pnec/{normanPnecId}', [EcotoxQualityRecordController::class, 'pnec'])->where('normanPnecId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.pnec');
         Route::get('record/biotest/{ecotoxId}', [EcotoxQualityRecordController::class, 'biotest'])->where('ecotoxId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.biotest');
         Route::get('form/{id}', [EcotoxQualityController::class, 'showForm'])->name('ecotox.quality.form');
