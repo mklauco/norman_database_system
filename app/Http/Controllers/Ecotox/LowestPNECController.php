@@ -127,10 +127,12 @@ class LowestPNECController extends Controller
             $substance = Substance::find($sus_id);
         }
 
-        // Find the related LowestPNECMain record if exists
+        // The active freshwater row, as on the legacy freshwater section; the lowest lowest_id when two are active
         $lowestPnecMain = LowestPNECMain::with(['substance', 'editor'])
             ->where('sus_id', $sus_id)
-            ->orderby('lowest_active', 'desc')
+            ->where('lowest_matrix', '1')
+            ->where('lowest_active', 1)
+            ->orderBy('lowest_id')
             ->first();
 
         // Look up PNEC3 record if we have the base_id
