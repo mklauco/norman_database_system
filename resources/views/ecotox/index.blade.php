@@ -162,12 +162,17 @@
                       </a>
                     </th>
                     <th>Measured or nominal</th>
-                    <th>Reference</th>
                     @if (auth()->check() &&
                             (auth()->user()->hasRole('super_admin') ||
                                 auth()->user()->hasRole('admin') ||
                                 auth()->user()->hasRole('ecotox')))
                       <th>Reliability score</th>
+                    @endif
+                    <th>Reference</th>
+                    @if (auth()->check() &&
+                            (auth()->user()->hasRole('super_admin') ||
+                                auth()->user()->hasRole('admin') ||
+                                auth()->user()->hasRole('ecotox')))
                       <th>Use of study</th>
                       <th>Editor</th>
                     @endif
@@ -209,7 +214,7 @@
                       <td class="p-1 text-center">{{ $e->effect_measurement ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $e->test_type ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $e->standard_test ?? 'N/A' }}</td>
-                      <td class="p-1 text-center">{{ $e->effect ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->test_item ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $e->ph ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $e->exposure_regime ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $e->purity ?? 'N/A' }}</td>
@@ -226,6 +231,12 @@
                         @endif
                       </td>
                       <td class="p-1 text-center">{{ $e->measured_or_nominal ?? 'N/A' }}</td>
+                      @if (auth()->check() &&
+                              (auth()->user()->hasRole('super_admin') ||
+                                  auth()->user()->hasRole('admin') ||
+                                  auth()->user()->hasRole('ecotox')))
+                        <td class="p-1 text-center">{{ $e->reliability_study ?? 'N/A' }}</td>
+                      @endif
                       <td class="p-1 text-center">
                         @if ($e->bibliographic_source)
                           <div>{{ $e->bibliographic_source }}</div>
@@ -240,7 +251,6 @@
                               (auth()->user()->hasRole('super_admin') ||
                                   auth()->user()->hasRole('admin') ||
                                   auth()->user()->hasRole('ecotox')))
-                        <td class="p-1 text-center">{{ $e->reliability_study ?? 'N/A' }}</td>
                         <td class="p-1 text-center">{{ $e->use_study ?? 'N/A' }}</td>
                         <td class="p-1 text-center">
                           @if ($e->editorUser)
