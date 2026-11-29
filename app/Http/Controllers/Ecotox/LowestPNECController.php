@@ -7,14 +7,18 @@ use App\Http\Requests\Ecotox\LowestPnecDataRequest;
 use App\Http\Requests\Ecotox\LowestPnecSearchRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\DatabaseEntity;
+use App\Models\Ecotox\EcotoxFinal;
 use App\Models\Ecotox\LowestPNEC;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
 use App\Models\Susdat\Substance;
 use App\Support\EcotoxNumberFormat;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -121,42 +125,285 @@ class LowestPNECController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Legacy ajaxStatisticsV.php: label and value label (with unit) of the twelve Lowest PNEC matrices.
+     *
+     * @var array<int, array{0: string, 1: string}>
      */
-    public function show($sus_id)
+    private const MATRICES = [
+        1 => ['Lowest PNEC Freshwater', 'Lowest PNEC Freshwater [µg/l]'],
+        2 => ['Lowest PNEC Marine water', 'Lowest PNEC Marine water [µg/l]'],
+        3 => ['Lowest PNEC Sediments', 'Lowest PNEC Sediments [µg/kg dw]'],
+        4 => ['Lowest PNEC Biota (fish)', 'Lowest PNEC Biota (fish) [µg/kg ww]'],
+        5 => ['Lowest PNEC Marine biota (fish)', 'Lowest PNEC Marine biota (fish) [µg/kg ww]'],
+        6 => ['Lowest PNEC Biota (mollusc)', 'Lowest PNEC Biota (mollusc) [µg/kg ww]'],
+        7 => ['Lowest PNEC Marine biota (mollusc)', 'Lowest PNEC Marine biota (mollusc) [µg/kg ww]'],
+        9 => ['Lowest PNEC Biota (mammals - liver)', 'Lowest PNEC Biota (mammals - liver) [µg/kg ww]'],
+        10 => ['Lowest PNEC Biota (mammals - muscle)', 'Lowest PNEC Biota (mammals - muscle) [µg/kg ww]'],
+        11 => ['Lowest PNEC Biota (mammals - whole body)', 'Lowest PNEC Biota (mammals - whole body) [µg/kg ww]'],
+        12 => ['Lowest PNEC Soil', 'Lowest PNEC Soil [µg/kg dw]'],
+        13 => ['Lowest PNEC Biota (birds - liver)', 'Lowest PNEC Biota (birds - liver) [µg/kg ww]'],
+    ];
+
+    /**
+     * Display the Lowest PNEC detail page of a substance (legacy ajaxStatisticsV.php).
+     */
+    public function show(string $sus_id): View
     {
-        // Find the LowestPNEC record by sus_id
-        $lowestPnec = LowestPNEC::where('sus_id', $sus_id)->firstOrFail();
+        $susId = (int) $sus_id;
+        $code = str_pad((string) $susId, 8, '0', STR_PAD_LEFT);
 
-        // Get the substance - try substance_id first, then sus_id (both correspond to substance ID)
-        $substance = null;
-        if ($lowestPnec->substance_id) {
-            $substance = Substance::find($lowestPnec->substance_id);
-        }
-        if (! $substance) {
-            $substance = Substance::find($sus_id);
-        }
-
-        // The active freshwater row, as on the legacy freshwater section; the lowest lowest_id when two are active
-        $lowestPnecMain = LowestPNECMain::with(['substance', 'editor'])
-            ->where('sus_id', $sus_id)
-            ->where('lowest_matrix', '1')
+        $substance = Substance::query()->where('code', $code)->first();
+        $rows = LowestPNECMain::query()
+            ->with('editor')
+            ->where('sus_id', $susId)
             ->where('lowest_active', 1)
             ->orderBy('lowest_id')
-            ->first();
+            ->orderBy('id')
+            ->get();
 
-        // Look up PNEC3 record if we have the base_id
-        $pnec3 = null;
-        if ($lowestPnecMain && $lowestPnecMain->lowest_base_id) {
-            $pnec3 = PNEC3::where('norman_pnec_id', $lowestPnecMain->lowest_base_id)->first();
+        if (! $substance && ! $rows->isNotEmpty() && ! LowestPNECMain::query()->where('sus_id', $susId)->exists()) {
+            abort(404);
+        }
+
+        [$koc, $bcf] = $this->kocAndBcf($substance);
+
+        /** @var array<int, array<string, mixed>> $sections */
+        $sections = [];
+        /** @var array<int, float|null> $values */
+        $values = [];
+
+        foreach (self::MATRICES as $matrix => [$label, $valueLabel]) {
+            $section = ['matrix' => $matrix, 'label' => $label, 'valueLabel' => $valueLabel, 'kind' => 'none', 'fields' => [], 'value' => null];
+            $own = $rows->first(fn (LowestPNECMain $row): bool => (string) $row->lowest_matrix === (string) $matrix);
+
+            if ($own) {
+                $section['kind'] = 'own';
+                $built = $this->buildOwnFields($own, $rows, $valueLabel);
+                if ($built !== null) {
+                    $section['fields'] = $built['fields'];
+                    $section['value'] = $built['value'];
+                }
+            } else {
+                $borrowed = $this->borrowedSource($matrix, $values, $koc, $bcf);
+                if ($borrowed !== null) {
+                    [$sourceMatrix, $value] = $borrowed;
+                    $section['kind'] = 'borrowed';
+                    $section['value'] = $value;
+                    $section['fields'] = $this->borrowFields($sections[$sourceMatrix]['fields'], $valueLabel, $value);
+                }
+            }
+
+            $values[$matrix] = $section['value'];
+            $sections[$matrix] = $section;
         }
 
         return view('ecotox.lowestpnec.show', [
-            'lowestPnec' => $lowestPnec,
-            'lowestPnecMain' => $lowestPnecMain,
-            'pnec3' => $pnec3,
-            'substance' => $substance,
+            'sections' => $sections,
+            'sus_id' => $susId,
+            'prefixedCode' => $substance?->prefixed_code ?? 'NS'.$code,
+            'substanceName' => (string) ($substance?->name ?? ''),
+            'casNumber' => trim(str_replace('CAS_RN: ', '', (string) ($substance?->cas_number ?? ''))),
+            'stdInChIKey' => (string) ($substance?->stdinchikey ?? ''),
         ]);
+    }
+
+    /**
+     * Koc and BCF of the substance: the experimental value when non-zero, else the predicted one (legacy getKocBCF()).
+     *
+     * @return array{0: float|null, 1: float|null}
+     */
+    private function kocAndBcf(?Substance $substance): array
+    {
+        if (! $substance) {
+            return [null, null];
+        }
+
+        $row = DB::table('susdat_usepa')->where('substance_id', $substance->id)->first();
+        if (! $row) {
+            return [null, null];
+        }
+
+        $koc = $row->usepa_Koc_min_experimental ?: $row->usepa_Koc_min_predicted;
+        $bcf = $row->usepa_BCF_experimental ?: $row->usepa_BCF_predicted;
+
+        return [$koc ? (float) $koc : null, $bcf ? (float) $bcf : null];
+    }
+
+    /**
+     * Which section a section without an own row borrows from, and its value (legacy :203-266, values truthy as in PHP).
+     *
+     * @param  array<int, float|null>  $values  values of the sections already built
+     * @return array{0: int, 1: float}|null
+     */
+    private function borrowedSource(int $matrix, array $values, ?float $koc, ?float $bcf): ?array
+    {
+        $v = fn (int $n): ?float => ($values[$n] ?? null) ?: null;
+
+        return match ($matrix) {
+            2 => $v(1) ? [1, $v(1) / 10] : null,
+            3 => $koc && $v(1) ? [1, $v(1) * 2.6 * (0.615 + 0.019 * $koc)] : null,
+            4 => $bcf && $v(1) ? [1, $v(1) * $bcf] : null,
+            5 => $v(2) && $bcf ? [2, $v(2) * $bcf] : ($v(1) && $bcf ? [1, $v(1) * $bcf / 10] : null),
+            6 => $v(4) ? [4, $v(4) / 4] : null,
+            7 => $v(5) ? [5, $v(5) / 4] : null,
+            default => null,
+        };
+    }
+
+    /**
+     * The fields of a borrowed section: the source fields, its own value line, without Date, Sum of votes and Expert.
+     *
+     * @param  array<int, array<string, mixed>>  $sourceFields
+     * @return array<int, array<string, mixed>>
+     */
+    private function borrowFields(array $sourceFields, string $valueLabel, float $value): array
+    {
+        $fields = [];
+        foreach ($sourceFields as $field) {
+            if ($field['kind'] === 'tail') {
+                continue;
+            }
+            if ($field['kind'] === 'value' || $field['kind'] === 'borrowed') {
+                $field = ['label' => $valueLabel, 'text' => EcotoxNumberFormat::legacyRound($value), 'url' => null, 'kind' => 'borrowed'];
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The provenance row and the record behind the own row of a matrix, as legacy :121-131.
+     *
+     * L24: for a PNEC base the row is the substance's active row with that base id; for a derivation base legacy's
+     * second query has no matrix or id filter, so it is the substance's FIRST active row of any matrix, joined with the
+     * biotest of THAT row. Change the rule here only.
+     *
+     * @param  Collection<int, LowestPNECMain>  $rows  the substance's active rows, lowest lowest_id first
+     * @return array{row: LowestPNECMain, record: \Illuminate\Database\Eloquent\Model|null, pnec: bool}|null
+     */
+    private function resolveBaseRecord(LowestPNECMain $own, Collection $rows): ?array
+    {
+        if ($own->lowest_base_name === 'norman_pnec_id') {
+            $baseId = (string) $own->lowest_base_id;
+            $row = $rows->first(fn (LowestPNECMain $r): bool => (string) $r->lowest_base_id === $baseId);
+            $record = PNEC3::query()->where('norman_pnec_id', $baseId)->orderBy('id')->first();
+
+            return $row && $record ? ['row' => $row, 'record' => $record, 'pnec' => true] : null;
+        }
+
+        $row = $rows->first();
+
+        return $row
+            ? ['row' => $row, 'record' => EcotoxFinal::query()->where('ecotox_id', $row->lowest_base_id)->orderBy('id')->first(), 'pnec' => false]
+            : null;
+    }
+
+    /**
+     * The fields of a section with an own row, in legacy order and labels.
+     *
+     * @param  Collection<int, LowestPNECMain>  $rows
+     * @return array{fields: array<int, array<string, mixed>>, value: float|null}|null
+     */
+    private function buildOwnFields(LowestPNECMain $own, Collection $rows, string $valueLabel): ?array
+    {
+        $base = $this->resolveBaseRecord($own, $rows);
+        if ($base === null) {
+            return null;
+        }
+
+        /** @var LowestPNECMain $row */
+        $row = $base['row'];
+        $attributes = $base['record']?->getAttributes() ?? [];
+        $rec = fn (string $item): string => (string) ($attributes[$item] ?? '');
+        $raw = fn (string $item): string => (string) ($row->getRawOriginal($item) ?? '');
+
+        $derId = $raw('der_id');
+        $pnecId = is_numeric($derId) && (float) $derId != 0.0 ? 'NORMAN PNEC '.$derId : $raw('norman_pnec_id');
+        $linkField = fn (string $label, string $text): array => ['label' => $label, 'text' => $text, 'url' => $this->safeUrl($text), 'kind' => 'field'];
+        $field = fn (string $label, string $text, string $kind = 'field'): array => ['label' => $label, 'text' => $text, 'url' => null, 'kind' => $kind];
+
+        $sourceLink = $rec('data_source_link');
+        $dossier = $rec('dossier_available');
+        $value = $row->lowest_pnec_value;
+
+        $fields = [
+            $field('NORMAN PNEC ID', $pnecId),
+            $field('NORMAN Dataset ID', $rec('norman_dataset_id')),
+            $field('Data source name', $rec('data_source_name')),
+            $sourceLink !== 'n.r.' && $sourceLink !== 'n.a.' ? $linkField('Data source link', $sourceLink) : $field('Data source link', $sourceLink),
+            $field('Data source ID', $rec('data_source_id')),
+            $field('Study title', $rec('study_title')),
+            $field('Author(s)', $rec('authors')),
+            $field('Date', $rec('year')),
+            $field('Bibliographic source', $rec('bibliographic_source')),
+            str_starts_with($dossier, 'http') ? $linkField('Dossier available?', $dossier) : $field('Dossier available?', $dossier),
+            $field('Country or Region', $rec('country_or_region')),
+            $field('Institution (PNEC)', $raw('lowest_institution')),
+            $field('Environmental medium', $rec('matrix_habitat')),
+            $field('Legal status', $rec('legal_status')),
+            $field('Protected asset', $rec('protected_asset')),
+            $field('PNEC type', $raw('lowest_pnec_type')),
+            $field('PNEC type (country specific name)', $rec('pnec_type_country')),
+            $field('Monitoring frequency', $rec('monitoring_frequency')),
+            $field('Taxonomic group', $rec('taxonomic_group')),
+            ...$this->keyEndpointFields($raw('lowest_test_endpoint')),
+            $field('Applied AF', $raw('lowest_AF')),
+            $field('Justification', $rec('justification')),
+            $field('Derivation method', $raw('lowest_derivation_method')),
+            $field($valueLabel, EcotoxNumberFormat::legacyRound($value), 'value'),
+            $field('Biotest ID', $rec('ecotox_id')),
+            $field('Remarks', $rec('remarks')),
+            $field('Reliability of the key study', $rec('reliability_study')),
+            $field('Reliability score system used', $rec('reliability_score')),
+            $field('Institution (key study)', $rec('institution_study')),
+            $field('Date', $row->lowest_year ? $row->lowest_year->format('d. m. Y') : '', 'tail'),
+            $field('Sum of votes', $raw('lowest_sum_vote'), 'tail'),
+            $field('Expert', $row->editor ? $row->editor->full_name : '', 'tail'),
+        ];
+
+        return ['fields' => $fields, 'value' => $value === null ? null : (float) $value];
+    }
+
+    /**
+     * Legacy prints the key endpoint only when it splits into two parts at "<br>" and three at "|" (L25): the
+     * scientific name is printed with two parts, the other three lines only with three parts as well.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function keyEndpointFields(string $text): array
+    {
+        $line = fn (string $label, string $value): array => ['label' => $label, 'text' => $value, 'url' => null, 'kind' => 'field'];
+        $parts = explode('<br>', $text);
+        if (count($parts) !== 2) {
+            return [];
+        }
+
+        $fields = [$line('Scientific name', $parts[0])];
+        $details = explode('|', $parts[1]);
+        if (count($details) === 3) {
+            $fields[] = $line('Endpoint', $details[0]);
+            $fields[] = $line('Duration', $details[1]);
+            $fields[] = $line('Effect', $details[2]);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The address of a link field, or null when it is not a web address.
+     */
+    private function safeUrl(string $text): ?string
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $text)) {
+            return $text;
+        }
+
+        return preg_match('#^[a-z][a-z0-9+.-]*:#i', $text) ? null : 'https://'.$text;
     }
 
     /**
