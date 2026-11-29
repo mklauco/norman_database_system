@@ -23,7 +23,7 @@
               @livewire('backend.query-counter', [
                   'queryId' => $query_log_id ?? null,
                   'resultsCount' => $resultsObjectsCount,
-                  'count_again' => request()->has('page') ? false : true,
+                  'count_again' => ! request()->hasAny(['page', 'tab', 'sort']),
               ])
             @else
               {{-- Advanced output with better styling --}}
@@ -31,7 +31,7 @@
                 <div class="flex items-center mr-4">
                   <span class="text-gray-700">Number of matched records:</span>
                   <span class="font-bold text-lg ml-2 text-sky-700">
-                    {{ number_format($resultsObjects->total(), 0, '.', ' ') }}
+                    {{ number_format($tabCounts['all'], 0, '.', ' ') }}
                   </span>
                 </div>
 
@@ -41,12 +41,12 @@
                     {{ number_format($resultsObjectsCount, 0, '.', ' ') }}
                   </span>
 
-                  @if (is_numeric($resultsObjects->total()) && $resultsObjectsCount > 0)
+                  @if (is_numeric($tabCounts['all']) && $resultsObjectsCount > 0)
                     <span class="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
-                      @if (($resultsObjects->total() / $resultsObjectsCount) * 100 < 0.01)
+                      @if (($tabCounts['all'] / $resultsObjectsCount) * 100 < 0.01)
                         &le; 0.01% of total
                       @else
-                        {{ number_format(($resultsObjects->total() / $resultsObjectsCount) * 100, 2, '.', ' ') }}% of
+                        {{ number_format(($tabCounts['all'] / $resultsObjectsCount) * 100, 2, '.', ' ') }}% of
                         total
                       @endif
                     </span>
@@ -80,57 +80,28 @@
             </span>
           </div>
 
-          {{-- Tabs for different matrix-habitat/acute-chronic combinations --}}
-          <div class="mt-4">
-            <div class="border-b border-gray-200">
-              <nav class="-mb-px flex space-x-8">
-                <button
-                  class="tab-button whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm border-sky-500 text-sky-600"
-                  data-tab="all" data-filter-matrix="" data-filter-acute="">
-                  All Results
-                  <span class="ml-2 py-0.5 px-2.5 text-xs font-medium bg-sky-100 text-sky-800 rounded-full">
-                    {{ $resultsObjects->total() }}
-                  </span>
-                </button>
-
-                <button
-                  class="tab-button whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                  data-tab="freshwater-acute" data-filter-matrix="freshwater" data-filter-acute="acute">
-                  Freshwater - Acute
-                  <span class="ml-2 py-0.5 px-2.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
-                    {{ $resultsObjects->where('matrix_habitat', 'freshwater')->where('acute_or_chronic', 'acute')->count() }}
-                  </span>
-                </button>
-
-                <button
-                  class="tab-button whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                  data-tab="freshwater-chronic" data-filter-matrix="freshwater" data-filter-acute="chronic">
-                  Freshwater - Chronic
-                  <span class="ml-2 py-0.5 px-2.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
-                    {{ $resultsObjects->where('matrix_habitat', 'freshwater')->where('acute_or_chronic', 'chronic')->count() }}
-                  </span>
-                </button>
-
-                <button
-                  class="tab-button whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                  data-tab="marine-acute" data-filter-matrix="marine water" data-filter-acute="acute">
-                  Marine Water - Acute
-                  <span class="ml-2 py-0.5 px-2.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
-                    {{ $resultsObjects->where('matrix_habitat', 'marine water')->where('acute_or_chronic', 'acute')->count() }}
-                  </span>
-                </button>
-
-                <button
-                  class="tab-button whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-                  data-tab="marine-chronic" data-filter-matrix="marine water" data-filter-acute="chronic">
-                  Marine Water - Chronic
-                  <span class="ml-2 py-0.5 px-2.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
-                    {{ $resultsObjects->where('matrix_habitat', 'marine water')->where('acute_or_chronic', 'chronic')->count() }}
-                  </span>
-                </button>
-              </nav>
-            </div>
+          {{-- Compartment tabs: counted over the whole search and filtered on the server (legacy grouping) --}}
+          <div class="mt-4 border-b border-gray-200">
+            <nav aria-label="Compartment tabs" class="-mb-px flex gap-8 overflow-x-auto">
+              @foreach ($tabs as $tabKey => $tab)
+                <a href="{{ request()->fullUrlWithQuery(['tab' => $tabKey, 'page' => null]) }}"
+                  @if ($activeTab === $tabKey) aria-current="page" @endif
+                  @class([
+                      'whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm',
+                      'border-lime-500 text-lime-700' => $activeTab === $tabKey,
+                      'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' => $activeTab !== $tabKey,
+                  ])>
+                  {{ $tab['label'] }}
+                  <span @class([
+                      'ml-2 py-0.5 px-2.5 text-xs font-medium rounded-full',
+                      'bg-lime-100 text-lime-800' => $activeTab === $tabKey,
+                      'bg-gray-100 text-gray-700' => $activeTab !== $tabKey,
+                  ])>{{ number_format($tabCounts[$tabKey], 0, '.', ' ') }}</span>
+                </a>
+              @endforeach
+            </nav>
           </div>
+          <p class="mt-2 text-sm text-gray-600">{{ $tabs[$activeTab]['description'] }}</p>
 
           <!-- Results Table -->
           {{-- Single Unified Table --}}
@@ -145,149 +116,147 @@
             };
           @endphp
           <div class="mt-4">
-            <table class="table-standard">
-              <thead>
-                <tr class="bg-gray-600 text-white">
-                  <th>
-                    <a href="{{ $sortLink('ecotox_id') }}" class="inline-flex items-center gap-1 hover:underline">
-                      Biotest ID
-                      @if ($sortColumn === 'ecotox_id')
-                        <i class="fas fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                      @else
-                        <i class="fas fa-sort text-gray-400"></i>
-                      @endif
-                    </a>
-                  </th>
-                  <th>Taxonomic group</th>
-                  <th>
-                    <a href="{{ $sortLink('scientific_name') }}" class="inline-flex items-center gap-1 hover:underline">
-                      Scientific name
-                      @if ($sortColumn === 'scientific_name')
-                        <i class="fas fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                      @else
-                        <i class="fas fa-sort text-gray-400"></i>
-                      @endif
-                    </a>
-                  </th>
-                  <th>Endpoint</th>
-                  <th>Duration</th>
-                  <th>Effect measurement</th>
-                  <th>Test type</th>
-                  <th>Standard test</th>
-                  <th>Effect based on</th>
-                  <th>pH</th>
-                  <th>Exposure regime</th>
-                  <th>Purity [%]</th>
-                  <th></th>
-                  <th>
-                    <a href="{{ $sortLink('concentration_value') }}" class="inline-flex items-center gap-1 hover:underline">
-                      Effect value [µg/L]
-                      @if ($sortColumn === 'concentration_value')
-                        <i class="fas fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
-                      @else
-                        <i class="fas fa-sort text-gray-400"></i>
-                      @endif
-                    </a>
-                  </th>
-                  <th>Measured or nominal</th>
-                  <th>Reference</th>
-                  @if (auth()->check() &&
-                          (auth()->user()->hasRole('super_admin') ||
-                              auth()->user()->hasRole('admin') ||
-                              auth()->user()->hasRole('ecotox')))
-                    <th>Reliability score</th>
-                    <th>Use of study</th>
-                    <th>Editor</th>
-                  @endif
-                </tr>
-              </thead>
-              <tbody id="ecotox-table-body">
-                @foreach ($resultsObjects as $e)
-                  <tr class="ecotox-row @if ($loop->odd) bg-slate-100 @else bg-slate-200 @endif"
-                    data-matrix="{{ $e->matrix_habitat }}" data-acute="{{ $e->acute_or_chronic }}">
-                    <td class="p-1 text-center">
-                      @if (auth()->check() &&
-                              (auth()->user()->hasRole('super_admin') ||
-                                  auth()->user()->hasRole('admin') ||
-                                  auth()->user()->hasRole('ecotox')))
-                        <div class="flex space-x-2">
-                          <a href="#" class="link-lime-text" title="Click to view details"
-                            x-on:click.prevent="openModal('{{ $e->ecotox_id }}')">
-                            {{-- <i class="fas fa-search"></i> --}}
-                            {{ $e->ecotox_id ?? 'N/A' }}
-                          </a>
-                          <a href="{{ route('ecotox.data.form', $e->ecotox_id) }}" 
-                             class="link-lime-text text-xs" 
-                             title="View full form">
-                            <i class="fas fa-external-link-alt"></i>
-                          </a>
-                        </div>
-                      @else
-                        {{ $e->ecotox_id ?? 'N/A' }}
-                      @endif
-                    </td>
-                    <td class="p-1 text-center">{{ $e->taxonomic_group ?? 'N/A' }}</td>
-                    <td class="p-1">
-                      <div class="italic">{{ $e->scientific_name ?? 'N/A' }}</div>
-                      @if ($e->common_name)
-                        <div class="text-xs text-gray-500">{{ $e->common_name }}</div>
-                      @endif
-                    </td>
-                    <td class="p-1 text-center">{{ $e->endpoint ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->duration ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->effect_measurement ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->test_type ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->standard_test ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->effect ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->ph ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->exposure_regime ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->purity ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">{{ $e->concentration_qualifier ?? '' }}</td>
-                    <td class="p-1 text-center">
-                      @if ($e->concentration_value)
-                        <div> {{ number_format($e->concentration_value, 4) }}
-                        </div>
-                        @if ($e->unit_concentration)
-                          <div class="text-xs text-gray-500">{{ $e->unit_concentration }}</div>
+            @if ($resultsObjects->isNotEmpty())
+              <table class="table-standard">
+                <thead>
+                  <tr class="bg-gray-600 text-white">
+                    <th>
+                      <a href="{{ $sortLink('ecotox_id') }}" class="inline-flex items-center gap-1 hover:underline">
+                        Biotest ID
+                        @if ($sortColumn === 'ecotox_id')
+                          <i class="fas fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                        @else
+                          <i class="fas fa-sort text-gray-400"></i>
                         @endif
-                      @else
-                        <span class="text-gray-400">N/A</span>
-                      @endif
-                    </td>
-                    <td class="p-1 text-center">{{ $e->measured_or_nominal ?? 'N/A' }}</td>
-                    <td class="p-1 text-center">
-                      @if ($e->bibliographic_source)
-                        <div>{{ $e->bibliographic_source }}</div>
-                        @if ($e->year_publication)
-                          <div class="text-xs text-gray-500">{{ $e->year_publication }}</div>
+                      </a>
+                    </th>
+                    <th>Taxonomic group</th>
+                    <th>
+                      <a href="{{ $sortLink('scientific_name') }}" class="inline-flex items-center gap-1 hover:underline">
+                        Scientific name
+                        @if ($sortColumn === 'scientific_name')
+                          <i class="fas fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                        @else
+                          <i class="fas fa-sort text-gray-400"></i>
                         @endif
-                      @else
-                        <span class="text-gray-400">N/A</span>
-                      @endif
-                    </td>
+                      </a>
+                    </th>
+                    <th>Endpoint</th>
+                    <th>Duration</th>
+                    <th>Effect measurement</th>
+                    <th>Test type</th>
+                    <th>Standard test</th>
+                    <th>Effect based on</th>
+                    <th>pH</th>
+                    <th>Exposure regime</th>
+                    <th>Purity [%]</th>
+                    <th></th>
+                    <th>
+                      <a href="{{ $sortLink('concentration_value') }}" class="inline-flex items-center gap-1 hover:underline">
+                        Effect value [µg/L]
+                        @if ($sortColumn === 'concentration_value')
+                          <i class="fas fa-sort-{{ $sortDirection === 'asc' ? 'up' : 'down' }}"></i>
+                        @else
+                          <i class="fas fa-sort text-gray-400"></i>
+                        @endif
+                      </a>
+                    </th>
+                    <th>Measured or nominal</th>
+                    <th>Reference</th>
                     @if (auth()->check() &&
                             (auth()->user()->hasRole('super_admin') ||
                                 auth()->user()->hasRole('admin') ||
                                 auth()->user()->hasRole('ecotox')))
-                      <td class="p-1 text-center">{{ $e->reliability_study ?? 'N/A' }}</td>
-                      <td class="p-1 text-center">{{ $e->use_study ?? 'N/A' }}</td>
-                      <td class="p-1 text-center">
-                        @if ($e->editorUser)
-                          {{ $e->editorUser->name ?? 'N/A' }}
-                        @else
-                          N/A
-                        @endif
-                      </td>
+                      <th>Reliability score</th>
+                      <th>Use of study</th>
+                      <th>Editor</th>
                     @endif
                   </tr>
-                @endforeach
-              </tbody>
-            </table>
-
-            {{-- No results message (hidden by default) --}}
-            <div id="no-results-message" class="hidden text-center py-8 text-gray-500">
-              No results found for the selected filter.
-            </div>
+                </thead>
+                <tbody>
+                  @foreach ($resultsObjects as $e)
+                    <tr class="@if ($loop->odd) bg-slate-100 @else bg-slate-200 @endif">
+                      <td class="p-1 text-center">
+                        @if (auth()->check() &&
+                                (auth()->user()->hasRole('super_admin') ||
+                                    auth()->user()->hasRole('admin') ||
+                                    auth()->user()->hasRole('ecotox')))
+                          <div class="flex space-x-2">
+                            <a href="#" class="link-lime-text" title="Click to view details"
+                              x-on:click.prevent="openModal('{{ $e->ecotox_id }}')">
+                              {{-- <i class="fas fa-search"></i> --}}
+                              {{ $e->ecotox_id ?? 'N/A' }}
+                            </a>
+                            <a href="{{ route('ecotox.data.form', $e->ecotox_id) }}" 
+                               class="link-lime-text text-xs" 
+                               title="View full form">
+                              <i class="fas fa-external-link-alt"></i>
+                            </a>
+                          </div>
+                        @else
+                          {{ $e->ecotox_id ?? 'N/A' }}
+                        @endif
+                      </td>
+                      <td class="p-1 text-center">{{ $e->taxonomic_group ?? 'N/A' }}</td>
+                      <td class="p-1">
+                        <div class="italic">{{ $e->scientific_name ?? 'N/A' }}</div>
+                        @if ($e->common_name)
+                          <div class="text-xs text-gray-500">{{ $e->common_name }}</div>
+                        @endif
+                      </td>
+                      <td class="p-1 text-center">{{ $e->endpoint ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->duration ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->effect_measurement ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->test_type ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->standard_test ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->effect ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->ph ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->exposure_regime ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->purity ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">{{ $e->concentration_qualifier ?? '' }}</td>
+                      <td class="p-1 text-center">
+                        @if ($e->concentration_value)
+                          <div> {{ number_format($e->concentration_value, 4) }}
+                          </div>
+                          @if ($e->unit_concentration)
+                            <div class="text-xs text-gray-500">{{ $e->unit_concentration }}</div>
+                          @endif
+                        @else
+                          <span class="text-gray-400">N/A</span>
+                        @endif
+                      </td>
+                      <td class="p-1 text-center">{{ $e->measured_or_nominal ?? 'N/A' }}</td>
+                      <td class="p-1 text-center">
+                        @if ($e->bibliographic_source)
+                          <div>{{ $e->bibliographic_source }}</div>
+                          @if ($e->year_publication)
+                            <div class="text-xs text-gray-500">{{ $e->year_publication }}</div>
+                          @endif
+                        @else
+                          <span class="text-gray-400">N/A</span>
+                        @endif
+                      </td>
+                      @if (auth()->check() &&
+                              (auth()->user()->hasRole('super_admin') ||
+                                  auth()->user()->hasRole('admin') ||
+                                  auth()->user()->hasRole('ecotox')))
+                        <td class="p-1 text-center">{{ $e->reliability_study ?? 'N/A' }}</td>
+                        <td class="p-1 text-center">{{ $e->use_study ?? 'N/A' }}</td>
+                        <td class="p-1 text-center">
+                          @if ($e->editorUser)
+                            {{ $e->editorUser->name ?? 'N/A' }}
+                          @else
+                            N/A
+                          @endif
+                        </td>
+                      @endif
+                    </tr>
+                  @endforeach
+                </tbody>
+              </table>
+            @else
+              <div class="text-center py-8 text-gray-500">{{ $activeTab === 'all' ? 'No records match this search.' : 'No records of this search are in this tab.' }}</div>
+            @endif
           </div>
 
           @if (isset($request->displayOption) && $request->displayOption == 1)
@@ -327,84 +296,4 @@
       </div>
     </div>
   </div>
-
-  @push('scripts')
-    <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        const tabButtons = document.querySelectorAll('.tab-button');
-        const tableRows = document.querySelectorAll('.ecotox-row');
-        const noResultsMessage = document.getElementById('no-results-message');
-        const tableBody = document.getElementById('ecotox-table-body');
-
-        // Function to filter table rows based on selected tab
-        function filterTable(matrixFilter, acuteFilter) {
-          let visibleCount = 0;
-
-          tableRows.forEach(row => {
-            const rowMatrix = row.dataset.matrix;
-            const rowAcute = row.dataset.acute;
-
-            // Show row if it matches the filters (or if "All" is selected)
-            if (matrixFilter === '' && acuteFilter === '') {
-              // Show all rows
-              row.style.display = '';
-              visibleCount++;
-            } else if (rowMatrix === matrixFilter && rowAcute === acuteFilter) {
-              row.style.display = '';
-              visibleCount++;
-            } else {
-              row.style.display = 'none';
-            }
-          });
-
-          // Show/hide no results message
-          if (visibleCount === 0) {
-            noResultsMessage.classList.remove('hidden');
-            tableBody.parentElement.style.display = 'none';
-          } else {
-            noResultsMessage.classList.add('hidden');
-            tableBody.parentElement.style.display = '';
-          }
-        }
-
-        // Function to activate tab
-        function activateTab(button) {
-          const tabId = button.dataset.tab;
-          const matrixFilter = button.dataset.filterMatrix;
-          const acuteFilter = button.dataset.filterAcute;
-
-          // Update button styles
-          tabButtons.forEach(btn => {
-            btn.classList.remove('border-sky-500', 'text-sky-600');
-            btn.classList.add('border-transparent', 'text-gray-500');
-          });
-
-          button.classList.remove('border-transparent', 'text-gray-500');
-          button.classList.add('border-sky-500', 'text-sky-600');
-
-          // Filter table rows
-          filterTable(matrixFilter, acuteFilter);
-
-          // Save active tab to localStorage
-          localStorage.setItem('activeEcotoxTab', tabId);
-        }
-
-        // Add click event to tab buttons
-        tabButtons.forEach(button => {
-          button.addEventListener('click', function() {
-            activateTab(this);
-          });
-        });
-
-        // Check for saved tab in localStorage and activate it
-        const savedTab = localStorage.getItem('activeEcotoxTab');
-        if (savedTab) {
-          const savedButton = document.querySelector(`[data-tab="${savedTab}"]`);
-          if (savedButton) {
-            activateTab(savedButton);
-          }
-        }
-      });
-    </script>
-  @endpush
 </x-app-layout>

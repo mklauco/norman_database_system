@@ -12,11 +12,54 @@ use App\Models\Ecotox\EcotoxHarmonised;
 use App\Models\Ecotox\EcotoxMainFinalChange;
 use App\Models\Ecotox\EcotoxOriginal;
 use App\Models\Susdat\Substance;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class EcotoxController extends Controller
 {
+    /**
+     * The four result tables of the legacy Ecotox data search (legacy `ecotoxShow.php`, rows chosen by
+     * `getEcotoxDataType()` in `inc/functions.php`). Records of any other category or habitat are only
+     * under "All Results".
+     *
+     * @var array<string, array{label: string, description: string, matrix_habitat: list<string>, acute_or_chronic: list<string>}>
+     */
+    private const RESULT_TABS = [
+        'freshwater-acute' => [
+            'label' => 'Freshwater - Acute',
+            'description' => 'Tests marked acute or sub-acute, in freshwater or other habitats.',
+            'matrix_habitat' => ['freshwater', 'other'],
+            'acute_or_chronic' => ['acute', 'sub-acute'],
+        ],
+        'freshwater-chronic' => [
+            'label' => 'Freshwater - Chronic',
+            'description' => 'Tests marked chronic, sub-chronic or not reported, in freshwater or other habitats.',
+            'matrix_habitat' => ['freshwater', 'other'],
+            'acute_or_chronic' => ['chronic', 'sub-chronic', 'not reported'],
+        ],
+        'marine-acute' => [
+            'label' => 'Marine Water - Acute',
+            'description' => 'Tests marked acute or sub-acute, in marine water.',
+            'matrix_habitat' => ['marine water'],
+            'acute_or_chronic' => ['acute', 'sub-acute'],
+        ],
+        'marine-chronic' => [
+            'label' => 'Marine Water - Chronic',
+            'description' => 'Tests marked chronic, sub-chronic or not reported, in marine water.',
+            'matrix_habitat' => ['marine water'],
+            'acute_or_chronic' => ['chronic', 'sub-chronic', 'not reported'],
+        ],
+    ];
+
+    /**
+     * The tab that lists every record of the search (an NDS 2.0 addition to the legacy tables).
+     */
+    private const ALL_RESULTS_TAB = [
+        'label' => 'All Results',
+        'description' => 'Every record of this search, including those that fit none of the four compartment tabs.',
+    ];
+
     /**
      * Display a listing of the resource.
      */
@@ -335,20 +378,17 @@ class EcotoxController extends Controller
         // Get the full request data for logging
         $main_request = $request->all();
 
+        $tabCounts = $this->countResultTabs($resultsObjects);
+
         // Get total count from database entity
         $database_key = 'ecotox.ecotox';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
-        // Log the query if this is the first page request
-        if (! $request->has('page')) {
+        // Log the search once, on its first request; pages, tabs and sorting are the same search
+        if (! $request->hasAny(['page', 'tab', 'sort'])) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
             $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
-
-            // Try to find the same SQL query in the QueryLog table
-            $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))
-                ->where('total_count', $resultsObjectsCount)
-                ->value('actual_count');
 
             try {
                 QueryLog::insert([
@@ -356,7 +396,7 @@ class EcotoxController extends Controller
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
                     'total_count' => $resultsObjectsCount,
-                    'actual_count' => is_null($actual_count) ? $resultsObjects->count() : $actual_count,
+                    'actual_count' => $tabCounts['all'],
                     'database_key' => $database_key,
                     'query_hash' => hash('sha256', $sql),
                     'created_at' => $now,
@@ -369,6 +409,16 @@ class EcotoxController extends Controller
                     session()->flash('error', 'An error occurred while processing your request.');
                 }
             }
+        }
+
+        // Apply the compartment tab (legacy grouping); the counts above cover the whole search
+        $requestedTab = $request->input('tab');
+        $activeTab = is_string($requestedTab) && array_key_exists($requestedTab, self::RESULT_TABS) ? $requestedTab : 'all';
+
+        if ($activeTab !== 'all') {
+            $resultsObjects = $resultsObjects
+                ->whereIn('matrix_habitat', self::RESULT_TABS[$activeTab]['matrix_habitat'])
+                ->whereIn('acute_or_chronic', self::RESULT_TABS[$activeTab]['acute_or_chronic']);
         }
 
         // Apply sorting (#41). Only the columns listed here can be sorted on;
@@ -414,7 +464,45 @@ class EcotoxController extends Controller
             'searchParameters' => $searchParameters,
             'sortColumn' => $sortColumn,
             'sortDirection' => $sortDirection,
+            'tabs' => ['all' => self::ALL_RESULTS_TAB] + array_map(
+                fn (array $tab): array => ['label' => $tab['label'], 'description' => $tab['description']],
+                self::RESULT_TABS
+            ),
+            'tabCounts' => $tabCounts,
+            'activeTab' => $activeTab,
         ], $main_request);
+    }
+
+    /**
+     * Counts the whole search (not only the current page) for "All Results" and each result tab, in one query.
+     *
+     * @param  Builder<EcotoxFinal>  $query
+     * @return array<string, int> keys: 'all' and the keys of RESULT_TABS
+     */
+    private function countResultTabs(Builder $query): array
+    {
+        $selects = ['COUNT(*) AS "all"'];
+        $bindings = [];
+
+        foreach (self::RESULT_TABS as $key => $tab) {
+            $selects[] = sprintf(
+                'COUNT(*) FILTER (WHERE matrix_habitat IN (%s) AND acute_or_chronic IN (%s)) AS "%s"',
+                implode(', ', array_fill(0, count($tab['matrix_habitat']), '?')),
+                implode(', ', array_fill(0, count($tab['acute_or_chronic']), '?')),
+                $key
+            );
+            array_push($bindings, ...$tab['matrix_habitat'], ...$tab['acute_or_chronic']);
+        }
+
+        $row = (clone $query)->toBase()->reorder()->selectRaw(implode(', ', $selects), $bindings)->first();
+
+        $counts = ['all' => (int) $row->all];
+
+        foreach (array_keys(self::RESULT_TABS) as $key) {
+            $counts[$key] = (int) $row->{$key};
+        }
+
+        return $counts;
     }
 
     public function countAll()
