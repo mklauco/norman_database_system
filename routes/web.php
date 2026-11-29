@@ -29,9 +29,10 @@ use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationHomeController;
 use App\Http\Controllers\Ecotox\EcotoxCredEvaluationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxHomeController;
+use App\Http\Controllers\Ecotox\EcotoxPnecDerivationController;
+use App\Http\Controllers\Ecotox\EcotoxPnecDerivationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxQualityController;
 use App\Http\Controllers\Ecotox\LowestPNECController;
-use App\Http\Controllers\Ecotox\PNECDerivationController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\Empodat\DataCollectionTemplateFileController;
 use App\Http\Controllers\Empodat\EmpodatController;
@@ -437,11 +438,12 @@ Route::prefix('ecotox')->group(function () {
 
     // PNEC Derivation routes
     Route::prefix('pnecderivation')->group(function () {
-        Route::get('/', [PNECDerivationController::class, 'index'])->name('ecotox.pnecderivation.index');
-        Route::get('search/filter/', [PNECDerivationController::class, 'filter'])->name('ecotox.pnecderivation.search.filter');
-        Route::get('search/search/', [PNECDerivationController::class, 'search'])->name('ecotox.pnecderivation.search.search');
-        Route::get('countAll', [PNECDerivationController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.pnecderivation.countAll');
-        Route::post('save-quality-votes', [PNECDerivationController::class, 'saveQualityVotes'])->middleware('auth')->name('ecotox.pnecderivation.saveQualityVotes');
+        Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
+            Route::get('/', [EcotoxPnecDerivationController::class, 'index'])->name('ecotox.pnecderivation.index');
+            Route::get('substance/{substanceId}', [EcotoxPnecDerivationController::class, 'show'])->whereNumber('substanceId')->name('ecotox.pnecderivation.show');
+        });
+        Route::get('countAll', [EcotoxPnecDerivationController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.pnecderivation.countAll');
+        Route::get('pdf/{derId}', EcotoxPnecDerivationPdfController::class)->whereNumber('derId')->name('ecotox.pnecderivation.pdf');
     });
 
 });
