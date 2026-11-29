@@ -7,15 +7,22 @@ use App\Actions\RefreshDatabaseEntityCountsAction;
 use App\Http\Controllers\Controller;
 use App\Models\Ecotox\EcotoxSubstanceDistinct;
 use App\Models\Ecotox\EcotoxSubstanceDistinctPnec3;
+use App\Models\Statistic;
 use Illuminate\Http\Request;
 use Throwable;
 
 class EcotoxHomeController extends Controller
 {
+    /**
+     * The Ecotox home page; the four totals come from the nightly statistics row (legacy index.php counted them live).
+     */
     public function index()
     {
-        //
-        return view('ecotox.home.index');
+        $totals = Statistic::query()
+            ->where('key', GenerateEcotoxStatisticsAction::STATISTIC_KEY)
+            ->value('meta_data') ?? [];
+
+        return view('ecotox.home.index', ['totals' => $totals]);
     }
 
     public function create()

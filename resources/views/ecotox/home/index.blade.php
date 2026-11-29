@@ -20,7 +20,7 @@
           </p>
           
           <!-- Subheading -->
-          <h2 class="text-lg font-bold text-gray-800 mb-2">The EMPODAT Database consists of:</h2>
+          <h2 class="text-lg font-bold text-gray-800 mb-2">The Ecotoxicology Database</h2>
           
           <p class="text-gray-700 leading-relaxed mb-4">
             The term Lowest PNECs refers to quality targets which are suggested by experts for prioritisation purposes. They are obtained experimentally or predicted by QSAR models. The Ecotoxicology Database provides a transparent tool to help experts in:
@@ -39,10 +39,10 @@
             No. of substances in the database:
           </p>
           <ul class="list-disc list-inside text-gray-700 mb-4">
-            <li>No. of substances with Lowest PNEC: <strong>93 579</strong></li>
-            <li>No. of substances with verified(*) Lowest PNEC: <strong>3 290</strong></li>
-            <li>No. of experimental endpoint values: <strong>81 430</strong></li> 
-            <li>No. of substances with experimental data: <strong>2 197</strong></li>
+            <li>No. of substances with Lowest PNEC: <strong>{{ isset($totals['substances_with_lowest_pnec']) ? number_format((int) $totals['substances_with_lowest_pnec'], 0, '.', ' ') : 'n/a' }}</strong></li>
+            <li>No. of substances with verified(*) Lowest PNEC: <strong>{{ isset($totals['substances_with_verified_lowest_pnec']) ? number_format((int) $totals['substances_with_verified_lowest_pnec'], 0, '.', ' ') : 'n/a' }}</strong></li>
+            <li>No. of experimental endpoint values: <strong>{{ isset($totals['experimental_endpoint_values']) ? number_format((int) $totals['experimental_endpoint_values'], 0, '.', ' ') : 'n/a' }}</strong></li> 
+            <li>No. of substances with experimental data: <strong>{{ isset($totals['substances_with_experimental_data']) ? number_format((int) $totals['substances_with_experimental_data'], 0, '.', ' ') : 'n/a' }}</strong></li>
           </ul>
           <p class="text-gray-700 leading-relaxed mb-4">
             (*) Experimental and predicted Lowest PNECs, which were voted by NORMAN ecotoxicology experts are addressed as 'verified'.

@@ -553,10 +553,17 @@ class LowestPNECController extends Controller
 
     public function countAll()
     {
-        DatabaseEntity::where('code', 'ecotox.pnec')->update([
+        $updated = DatabaseEntity::where('code', 'ecotox.pnec')->update([
             'last_update' => LowestPNEC::max('updated_at'),
             'number_of_records' => LowestPNEC::count(),
         ]);
+
+        if ($updated === 0) {
+            session()->flash('failure', 'The counter "ecotox.pnec" does not exist; nothing was updated.');
+
+            return redirect()->back();
+        }
+
         session()->flash('success', 'Database counts updated successfully');
 
         return redirect()->back();
