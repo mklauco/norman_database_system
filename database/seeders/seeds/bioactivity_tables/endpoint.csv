@@ -1,0 +1,10 @@
+id,name,endpoint_order
+1,EC10,0
+2,EC50,0
+3,IC50,0
+4,AC50,0
+5,NOEC,0
+6,LOEC,0
+7,Other,1
+8,Not applicable,2
+9,Unknown,3

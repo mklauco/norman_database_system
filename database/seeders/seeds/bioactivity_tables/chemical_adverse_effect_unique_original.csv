@@ -1,0 +1,1562 @@
+sus_id,chemical_adverse_effect_endpoint
+29,Liver toxicity
+30,Neurotoxin
+32,Neurotoxin
+40,Kidney toxicity
+63,Endocrine disruptor
+64,Neurotoxin
+65,Neurotoxin
+66,Neurotoxin
+67,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Hematotoxicity, Kidney toxicity, Liver toxicity, Neurotoxin"
+68,Developmental_Reproductive toxicity
+74,Carcinogenic
+77,Endocrine disruptor
+83,Neurotoxin
+84,Neurotoxin
+92,Developmental_Reproductive toxicity
+94,Neurotoxin
+106,Hematotoxicity
+123,Neurotoxin
+130,Neurotoxin
+134,Neurotoxin
+135,Endocrine disruptor
+137,Developmental_Reproductive toxicity
+140,Neurotoxin
+143,"Developmental_Reproductive toxicity, Kidney toxicity"
+145,Carcinogenic
+147,Carcinogenic
+151,"Endocrine disruptor, Hematotoxicity"
+154,"Developmental_Reproductive toxicity, Liver toxicity"
+167,Neurotoxin
+179,Kidney toxicity
+184,"Developmental_Reproductive toxicity, Liver toxicity"
+203,Liver toxicity
+207,Liver toxicity
+210,Neurotoxin
+211,Kidney toxicity
+212,Liver toxicity
+214,Liver toxicity
+222,Endocrine disruptor
+229,Kidney toxicity
+231,Kidney toxicity
+236,Hematotoxicity
+239,"Developmental_Reproductive toxicity, Neurotoxin"
+243,"Kidney toxicity, Liver toxicity"
+244,Hematotoxicity
+247,"Hematotoxicity, Kidney toxicity, Liver toxicity, Neurotoxin"
+248,Developmental_Reproductive toxicity
+252,"Endocrine disruptor, Hematotoxicity, Kidney toxicity, Liver toxicity"
+253,Developmental_Reproductive toxicity
+262,"Cardiotoxicity, Developmental_Reproductive toxicity, Endocrine disruptor"
+265,"Carcinogenic, Hematotoxicity"
+268,Kidney toxicity
+276,"Endocrine disruptor, Hematotoxicity"
+277,Kidney toxicity
+280,Endocrine disruptor
+296,"Developmental_Reproductive toxicity, Hematotoxicity"
+323,"Carcinogenic, Liver toxicity"
+337,Neurotoxin
+339,Kidney toxicity
+340,Kidney toxicity
+342,"Kidney toxicity, Neurotoxin"
+349,Neurotoxin
+354,Kidney toxicity
+356,"Kidney toxicity, Neurotoxin"
+362,Carcinogenic
+364,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+366,Developmental_Reproductive toxicity
+383,"Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity"
+384,Neurotoxin
+393,Neurotoxin
+403,Kidney toxicity
+406,"Kidney toxicity, Neurotoxin"
+409,Neurotoxin
+412,"Kidney toxicity, Neurotoxin"
+435,Carcinogenic
+436,Neurotoxin
+439,Carcinogenic
+445,Neurotoxin
+451,Developmental_Reproductive toxicity
+454,Endocrine disruptor
+470,Kidney toxicity
+481,Liver toxicity
+484,"Endocrine disruptor, Kidney toxicity, Liver toxicity, Neurotoxin"
+485,Neurotoxin
+487,"Carcinogenic, Endocrine disruptor, Hematotoxicity, Neurotoxin"
+494,"Carcinogenic, Developmental_Reproductive toxicity, Hematotoxicity"
+496,Carcinogenic
+500,"Kidney toxicity, Neurotoxin"
+502,Liver toxicity
+512,Developmental_Reproductive toxicity
+514,"Carcinogenic, Endocrine disruptor"
+515,"Carcinogenic, Endocrine disruptor, Kidney toxicity, Liver toxicity"
+517,"Liver toxicity, Neurotoxin"
+518,"Carcinogenic, Endocrine disruptor"
+521,Kidney toxicity
+527,Neurotoxin
+528,Neurotoxin
+529,Liver toxicity
+531,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Kidney toxicity"
+541,"Liver toxicity, Neurotoxin"
+543,Neurotoxin
+559,Liver toxicity
+560,Carcinogenic
+577,Kidney toxicity
+590,Kidney toxicity
+604,Liver toxicity
+618,"Kidney toxicity, Neurotoxin"
+623,Carcinogenic
+636,"Carcinogenic, Immunotoxicity, Liver toxicity"
+637,"Carcinogenic, Liver toxicity"
+638,"Carcinogenic, Liver toxicity"
+639,Carcinogenic
+640,"Carcinogenic, Liver toxicity"
+642,Carcinogenic
+652,Carcinogenic
+671,"Cardiotoxicity, Kidney toxicity, Liver toxicity"
+683,Neurotoxin
+685,"Carcinogenic, Neurotoxin"
+701,"Endocrine disruptor, Kidney toxicity, Liver toxicity, Thyroid toxicity"
+706,Developmental_Reproductive toxicity
+710,Liver toxicity
+1022,Endocrine disruptor
+1047,"Liver toxicity, Thyroid toxicity"
+1132,Endocrine disruptor
+1141,Developmental_Reproductive toxicity
+1146,Developmental_Reproductive toxicity
+1147,Developmental_Reproductive toxicity
+1148,"Carcinogenic, Neurotoxin"
+1162,Kidney toxicity
+1196,Developmental_Reproductive toxicity
+1210,Neurotoxin
+1212,Endocrine disruptor
+1236,Neurotoxin
+1272,Developmental_Reproductive toxicity
+1276,Hematotoxicity
+1317,Endocrine disruptor
+1340,"Carcinogenic, Neurotoxin"
+1349,"Developmental_Reproductive toxicity, Kidney toxicity"
+1356,Neurotoxin
+1388,Carcinogenic
+1389,Kidney toxicity
+1402,Liver toxicity
+1430,Neurotoxin
+1471,Kidney toxicity
+1472,Neurotoxin
+1485,"Carcinogenic, Developmental_Reproductive toxicity, Liver toxicity, Neurotoxin"
+1507,Carcinogenic
+1523,"Carcinogenic, Kidney toxicity"
+1531,Carcinogenic
+1536,Hematotoxicity
+1540,Neurotoxin
+1544,Kidney toxicity
+1548,"Carcinogenic, Developmental_Reproductive toxicity"
+1555,Carcinogenic
+1568,Endocrine disruptor
+1590,"Developmental_Reproductive toxicity, Neurotoxin, Thyroid toxicity"
+1618,"Carcinogenic, Liver toxicity, Neurotoxin"
+1636,"Kidney toxicity, Liver toxicity"
+1649,Neurotoxin
+1665,Carcinogenic
+1673,"Carcinogenic, Neurotoxin"
+1683,"Carcinogenic, Developmental_Reproductive toxicity, Hematotoxicity, Neurotoxin"
+1689,Carcinogenic
+1691,"Liver toxicity, Neurotoxin"
+1715,Carcinogenic
+1732,Neurotoxin
+1740,Neurotoxin
+1750,Neurotoxin
+1759,Liver toxicity
+1818,Endocrine disruptor
+1849,Endocrine disruptor
+1853,Developmental_Reproductive toxicity
+1857,Neurotoxin
+1861,Endocrine disruptor
+1876,"Developmental_Reproductive toxicity, Neurotoxin"
+1879,Carcinogenic
+1949,"Developmental_Reproductive toxicity, Endocrine disruptor"
+1956,Endocrine disruptor
+1962,Endocrine disruptor
+1970,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity, Neurotoxin"
+1985,Carcinogenic
+1997,"Developmental_Reproductive toxicity, Kidney toxicity"
+2016,"Hematotoxicity, Spleen toxicity"
+2049,Developmental_Reproductive toxicity
+2059,Developmental_Reproductive toxicity
+2108,"Kidney toxicity, Liver toxicity"
+2119,Neurotoxin
+2126,Endocrine disruptor
+2130,Carcinogenic
+2140,Developmental_Reproductive toxicity
+2157,Developmental_Reproductive toxicity
+2181,"Carcinogenic, Kidney toxicity, Liver toxicity"
+2187,Neurotoxin
+2189,Neurotoxin
+2210,Neurotoxin
+2214,Liver toxicity
+2225,Kidney toxicity
+2247,Carcinogenic
+2258,Carcinogenic
+2264,"Carcinogenic, Liver toxicity"
+2299,"Carcinogenic, Liver toxicity"
+2312,Endocrine disruptor
+2327,"Carcinogenic, Endocrine disruptor, Kidney toxicity, Liver toxicity, Neurotoxin"
+2329,Carcinogenic
+2349,Neurotoxin
+2351,"Carcinogenic, Liver toxicity"
+2353,Neurotoxin
+2384,"Kidney toxicity, Neurotoxin"
+2399,"Kidney toxicity, Liver toxicity"
+2420,Endocrine disruptor
+2426,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor"
+2473,"Kidney toxicity, Neurotoxin"
+2478,Liver toxicity
+2486,Liver toxicity
+2496,"Developmental_Reproductive toxicity, Endocrine disruptor"
+2507,Neurotoxin
+2538,Liver toxicity
+2542,Neurotoxin
+2582,Neurotoxin
+2611,Carcinogenic
+2644,"Developmental_Reproductive toxicity, Immunotoxicity, Liver toxicity"
+2649,"Carcinogenic, Kidney toxicity, Liver toxicity"
+2675,Liver toxicity
+2680,"Carcinogenic, Endocrine disruptor, Liver toxicity, Neurotoxin, Thyroid toxicity"
+2688,Developmental_Reproductive toxicity
+2700,"Developmental_Reproductive toxicity, Liver toxicity"
+2718,"Kidney toxicity, Neurotoxin"
+2760,"Carcinogenic, Endocrine disruptor, Neurotoxin"
+2777,Carcinogenic
+2781,Carcinogenic
+2875,Endocrine disruptor
+2886,Neurotoxin
+2911,"Carcinogenic, Liver toxicity"
+2915,Carcinogenic
+2929,Kidney toxicity
+2956,Developmental_Reproductive toxicity
+2962,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity, Neurotoxin, Thyroid toxicity"
+2972,Endocrine disruptor
+2973,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity"
+2978,Kidney toxicity
+3045,Neurotoxin
+3093,Kidney toxicity
+3112,"Cardiotoxicity, Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity"
+3129,Hematotoxicity
+3131,Kidney toxicity
+3133,Developmental_Reproductive toxicity
+3136,"Carcinogenic, Endocrine disruptor"
+3137,"Cardiotoxicity, Hematotoxicity, Immunotoxicity, Kidney toxicity, Liver toxicity, Spleen toxicity"
+3145,"Hematotoxicity, Neurotoxin"
+3159,"Carcinogenic, Liver toxicity"
+3196,"Kidney toxicity, Neurotoxin"
+3203,Neurotoxin
+3255,"Endocrine disruptor, Neurotoxin"
+3316,Liver toxicity
+3356,"Carcinogenic, Liver toxicity"
+3381,"Carcinogenic, Kidney toxicity"
+3426,Hematotoxicity
+3429,Endocrine disruptor
+3433,Endocrine disruptor
+3435,Endocrine disruptor
+3450,Neurotoxin
+3488,Carcinogenic
+3496,Carcinogenic
+3515,Carcinogenic
+3530,Neurotoxin
+3545,Neurotoxin
+3550,Neurotoxin
+3552,"Developmental_Reproductive toxicity, Kidney toxicity, Neurotoxin"
+3579,Kidney toxicity
+3614,Neurotoxin
+3717,"Endocrine disruptor, Thyroid toxicity"
+3718,Neurotoxin
+3725,Neurotoxin
+3734,"Kidney toxicity, Neurotoxin"
+3754,"Kidney toxicity, Liver toxicity"
+3760,Liver toxicity
+3777,Carcinogenic
+3781,"Kidney toxicity, Spleen toxicity"
+3782,Liver toxicity
+3792,Carcinogenic
+3800,Neurotoxin
+3806,"Kidney toxicity, Neurotoxin"
+3822,"Kidney toxicity, Neurotoxin"
+3828,Endocrine disruptor
+3847,Carcinogenic
+3860,Liver toxicity
+3861,"Developmental_Reproductive toxicity, Endocrine disruptor"
+3864,Liver toxicity
+3885,"Developmental_Reproductive toxicity, Neurotoxin"
+3886,Hematotoxicity
+3887,"Carcinogenic, Neurotoxin"
+3922,Kidney toxicity
+3950,Carcinogenic
+3967,Neurotoxin
+3990,"Carcinogenic, Kidney toxicity, Liver toxicity"
+4032,Neurotoxin
+4045,Hematotoxicity
+4064,Endocrine disruptor
+4103,Carcinogenic
+4107,Endocrine disruptor
+4111,Neurotoxin
+4122,Neurotoxin
+4126,"Carcinogenic, Liver toxicity"
+4130,"Hematotoxicity, Kidney toxicity"
+4151,"Carcinogenic, Liver toxicity, Neurotoxin"
+4161,Carcinogenic
+4165,Kidney toxicity
+4187,Neurotoxin
+4196,Carcinogenic
+4207,Neurotoxin
+4213,Carcinogenic
+4224,Neurotoxin
+4257,Endocrine disruptor
+4265,Endocrine disruptor
+4266,Carcinogenic
+4310,"Immunotoxicity, Kidney toxicity, Liver toxicity, Spleen toxicity"
+4332,Kidney toxicity
+4354,Endocrine disruptor
+4395,"Endocrine disruptor, Kidney toxicity"
+4421,Neurotoxin
+4441,"Immunotoxicity, Neurotoxin, Spleen toxicity"
+4478,Endocrine disruptor
+4483,Neurotoxin
+4500,Kidney toxicity
+4509,Carcinogenic
+4542,Developmental_Reproductive toxicity
+4566,Endocrine disruptor
+4600,"Endocrine disruptor, Liver toxicity, Thyroid toxicity"
+4607,Carcinogenic
+4630,Liver toxicity
+4642,Liver toxicity
+4661,Kidney toxicity
+4674,"Carcinogenic, Endocrine disruptor, Liver toxicity, Neurotoxin"
+4680,Kidney toxicity
+4690,Endocrine disruptor
+4708,Kidney toxicity
+4716,Carcinogenic
+4724,Neurotoxin
+4728,Neurotoxin
+4729,Kidney toxicity
+4736,Endocrine disruptor
+4774,Endocrine disruptor
+4779,Neurotoxin
+4799,"Carcinogenic, Hematotoxicity, Immunotoxicity, Liver toxicity"
+4831,"Kidney toxicity, Liver toxicity"
+4841,Endocrine disruptor
+4869,Developmental_Reproductive toxicity
+4887,Neurotoxin
+4894,Neurotoxin
+4912,Immunotoxicity
+4916,"Developmental_Reproductive toxicity, Liver toxicity, Spleen toxicity, Thyroid toxicity"
+4932,"Developmental_Reproductive toxicity, Endocrine disruptor, Thyroid toxicity"
+4945,Liver toxicity
+4959,Liver toxicity
+5032,"Carcinogenic, Developmental_Reproductive toxicity, Neurotoxin"
+5035,Neurotoxin
+5053,Carcinogenic
+5060,Endocrine disruptor
+5072,Endocrine disruptor
+5110,Cardiotoxicity
+5117,"Liver toxicity, Neurotoxin"
+5138,"Liver toxicity, Neurotoxin"
+5161,Hematotoxicity
+5170,Neurotoxin
+5197,Endocrine disruptor
+5221,"Carcinogenic, Cardiotoxicity"
+5274,Endocrine disruptor
+5294,Endocrine disruptor
+5295,Carcinogenic
+5379,Endocrine disruptor
+5418,Endocrine disruptor
+5442,Endocrine disruptor
+5450,"Carcinogenic, Developmental_Reproductive toxicity"
+5473,"Carcinogenic, Kidney toxicity"
+5486,Endocrine disruptor
+5505,Hematotoxicity
+5534,"Carcinogenic, Developmental_Reproductive toxicity"
+5543,Neurotoxin
+5566,Carcinogenic
+5572,"Developmental_Reproductive toxicity, Neurotoxin"
+5589,Carcinogenic
+5606,Hematotoxicity
+5620,"Carcinogenic, Kidney toxicity, Liver toxicity"
+5630,Neurotoxin
+5631,Kidney toxicity
+5639,Liver toxicity
+5646,Neurotoxin
+5656,Carcinogenic
+5664,Neurotoxin
+5686,Endocrine disruptor
+5694,Carcinogenic
+5725,"Carcinogenic, Kidney toxicity"
+5729,Carcinogenic
+5731,"Developmental_Reproductive toxicity, Hematotoxicity, Neurotoxin"
+5734,"Cardiotoxicity, Liver toxicity"
+5736,"Carcinogenic, Kidney toxicity, Neurotoxin"
+5755,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity, Neurotoxin"
+5760,"Hematotoxicity, Spleen toxicity"
+5778,Endocrine disruptor
+5804,Carcinogenic
+5820,Liver toxicity
+5836,"Endocrine disruptor, Liver toxicity"
+5883,Carcinogenic
+5908,Kidney toxicity
+5935,"Carcinogenic, Liver toxicity"
+5937,"Kidney toxicity, Liver toxicity"
+5946,Kidney toxicity
+5949,Neurotoxin
+5987,Carcinogenic
+6026,Neurotoxin
+6036,"Developmental_Reproductive toxicity, Liver toxicity"
+6086,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor"
+6128,Endocrine disruptor
+6134,"Carcinogenic, Developmental_Reproductive toxicity, Hematotoxicity, Immunotoxicity, Kidney toxicity, Liver toxicity, Neurotoxin"
+6146,Neurotoxin
+6160,"Carcinogenic, Endocrine disruptor"
+6165,Endocrine disruptor
+6180,Neurotoxin
+6181,Kidney toxicity
+6188,"Developmental_Reproductive toxicity, Kidney toxicity"
+6195,Endocrine disruptor
+6197,Neurotoxin
+6200,"Developmental_Reproductive toxicity, Liver toxicity"
+6257,"Carcinogenic, Neurotoxin"
+6285,Neurotoxin
+6286,Neurotoxin
+6310,Neurotoxin
+6314,Carcinogenic
+6321,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Immunotoxicity"
+6325,"Carcinogenic, Neurotoxin"
+6349,"Developmental_Reproductive toxicity, Kidney toxicity"
+6354,Endocrine disruptor
+6359,"Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+6373,Kidney toxicity
+6376,Carcinogenic
+6387,Kidney toxicity
+6429,"Developmental_Reproductive toxicity, Endocrine disruptor"
+6463,"Developmental_Reproductive toxicity, Neurotoxin"
+6467,Neurotoxin
+6469,"Carcinogenic, Liver toxicity"
+6498,Developmental_Reproductive toxicity
+6515,"Endocrine disruptor, Liver toxicity"
+6526,Carcinogenic
+6541,Carcinogenic
+6559,Neurotoxin
+6596,Carcinogenic
+6598,"Liver toxicity, Neurotoxin"
+6613,"Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity"
+6625,Liver toxicity
+6664,"Developmental_Reproductive toxicity, Liver toxicity"
+6684,Developmental_Reproductive toxicity
+6711,Liver toxicity
+6722,"Carcinogenic, Liver toxicity, Neurotoxin"
+6725,Liver toxicity
+6730,Kidney toxicity
+6744,Carcinogenic
+6746,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Kidney toxicity"
+6748,Liver toxicity
+6773,Developmental_Reproductive toxicity
+6778,Kidney toxicity
+6783,"Carcinogenic, Developmental_Reproductive toxicity"
+6830,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity"
+6849,Neurotoxin
+6853,"Kidney toxicity, Liver toxicity"
+6868,Kidney toxicity
+6885,"Developmental_Reproductive toxicity, Liver toxicity"
+6888,Carcinogenic
+6901,Liver toxicity
+6903,Liver toxicity
+6908,Endocrine disruptor
+6936,Neurotoxin
+6946,Carcinogenic
+6974,Kidney toxicity
+6989,Carcinogenic
+6999,Neurotoxin
+7013,Endocrine disruptor
+7051,"Carcinogenic, Endocrine disruptor, Liver toxicity"
+7073,Carcinogenic
+7077,Endocrine disruptor
+7110,Carcinogenic
+7111,Carcinogenic
+7117,"Developmental_Reproductive toxicity, Neurotoxin"
+7120,Liver toxicity
+7130,Carcinogenic
+7158,Kidney toxicity
+7179,Neurotoxin
+7208,Developmental_Reproductive toxicity
+7210,Carcinogenic
+7241,Endocrine disruptor
+7245,Endocrine disruptor
+7256,Endocrine disruptor
+7262,Carcinogenic
+7272,Developmental_Reproductive toxicity
+7310,Endocrine disruptor
+7329,Carcinogenic
+7346,"Carcinogenic, Developmental_Reproductive toxicity, Immunotoxicity, Kidney toxicity, Liver toxicity, Neurotoxin"
+7385,Kidney toxicity
+7433,"Carcinogenic, Liver toxicity"
+7469,Developmental_Reproductive toxicity
+7484,Liver toxicity
+7515,Carcinogenic
+7527,"Liver toxicity, Neurotoxin"
+7529,"Kidney toxicity, Liver toxicity"
+7535,"Carcinogenic, Kidney toxicity"
+7558,"Carcinogenic, Developmental_Reproductive toxicity"
+7574,Kidney toxicity
+7583,Endocrine disruptor
+7585,Endocrine disruptor
+7599,Neurotoxin
+7621,Carcinogenic
+7641,Liver toxicity
+7681,Developmental_Reproductive toxicity
+7685,Carcinogenic
+7694,"Liver toxicity, Neurotoxin"
+7710,Neurotoxin
+7724,Liver toxicity
+7746,Neurotoxin
+7769,"Carcinogenic, Hematotoxicity"
+7855,Neurotoxin
+7857,Endocrine disruptor
+7880,Developmental_Reproductive toxicity
+7904,Liver toxicity
+7908,"Carcinogenic, Kidney toxicity, Liver toxicity, Neurotoxin"
+7910,"Carcinogenic, Developmental_Reproductive toxicity, Neurotoxin"
+7919,Carcinogenic
+7935,Endocrine disruptor
+7952,"Carcinogenic, Endocrine disruptor, Thyroid toxicity"
+8009,Carcinogenic
+8027,Liver toxicity
+8031,Kidney toxicity
+8096,"Developmental_Reproductive toxicity, Immunotoxicity, Kidney toxicity, Neurotoxin"
+8116,Neurotoxin
+8122,Endocrine disruptor
+8125,"Developmental_Reproductive toxicity, Neurotoxin"
+8134,"Carcinogenic, Kidney toxicity"
+8168,"Carcinogenic, Developmental_Reproductive toxicity, Liver toxicity, Neurotoxin"
+8169,"Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity"
+8193,Developmental_Reproductive toxicity
+8229,Carcinogenic
+8234,"Carcinogenic, Neurotoxin"
+8235,Kidney toxicity
+8243,"Liver toxicity, Neurotoxin"
+8259,"Carcinogenic, Developmental_Reproductive toxicity"
+8265,Carcinogenic
+8266,Neurotoxin
+8268,"Kidney toxicity, Neurotoxin"
+8271,"Immunotoxicity, Kidney toxicity, Neurotoxin, Spleen toxicity"
+8275,Carcinogenic
+8276,"Carcinogenic, Liver toxicity, Neurotoxin"
+8277,Carcinogenic
+8281,Neurotoxin
+8287,Endocrine disruptor
+8290,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Thyroid toxicity"
+8307,Endocrine disruptor
+8316,Endocrine disruptor
+8329,"Carcinogenic, Liver toxicity"
+8350,Neurotoxin
+8355,Carcinogenic
+8365,Liver toxicity
+8368,Carcinogenic
+8374,"Hematotoxicity, Spleen toxicity"
+8377,Carcinogenic
+8378,"Developmental_Reproductive toxicity, Hematotoxicity, Neurotoxin"
+8385,Neurotoxin
+8394,Carcinogenic
+8407,Carcinogenic
+8410,Endocrine disruptor
+8419,Carcinogenic
+8424,"Carcinogenic, Developmental_Reproductive toxicity, Liver toxicity"
+8445,Neurotoxin
+8448,"Carcinogenic, Developmental_Reproductive toxicity, Hematotoxicity, Liver toxicity"
+8451,Carcinogenic
+8482,"Hematotoxicity, Spleen toxicity"
+8496,Kidney toxicity
+8510,Kidney toxicity
+8514,Carcinogenic
+8523,Carcinogenic
+8541,"Developmental_Reproductive toxicity, Hematotoxicity"
+8552,Developmental_Reproductive toxicity
+8569,Neurotoxin
+8575,Carcinogenic
+8592,Carcinogenic
+8593,Developmental_Reproductive toxicity
+8599,Neurotoxin
+8605,Carcinogenic
+8611,Neurotoxin
+8649,Endocrine disruptor
+8650,Developmental_Reproductive toxicity
+8665,"Kidney toxicity, Neurotoxin"
+8669,Carcinogenic
+8686,Carcinogenic
+8693,Neurotoxin
+8708,"Kidney toxicity, Neurotoxin"
+8725,Neurotoxin
+8731,"Hematotoxicity, Liver toxicity"
+8732,Neurotoxin
+8744,"Carcinogenic, Developmental_Reproductive toxicity"
+8748,Endocrine disruptor
+8782,Liver toxicity
+8836,"Developmental_Reproductive toxicity, Neurotoxin"
+8841,Kidney toxicity
+8865,"Developmental_Reproductive toxicity, Endocrine disruptor"
+8889,Endocrine disruptor
+8890,"Carcinogenic, Liver toxicity"
+8896,Carcinogenic
+8924,"Developmental_Reproductive toxicity, Neurotoxin"
+8928,Immunotoxicity
+8941,Kidney toxicity
+8955,Neurotoxin
+8970,"Carcinogenic, Endocrine disruptor, Liver toxicity, Neurotoxin"
+8982,"Carcinogenic, Endocrine disruptor, Hematotoxicity, Kidney toxicity, Liver toxicity, Thyroid toxicity"
+9000,Kidney toxicity
+9030,Neurotoxin
+9038,Liver toxicity
+9054,Liver toxicity
+9093,Neurotoxin
+9113,Neurotoxin
+9114,Carcinogenic
+9121,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor"
+9135,Neurotoxin
+9145,"Carcinogenic, Developmental_Reproductive toxicity, Liver toxicity"
+9151,Developmental_Reproductive toxicity
+9159,Kidney toxicity
+9163,Neurotoxin
+9164,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity"
+9178,Developmental_Reproductive toxicity
+9182,Neurotoxin
+9187,Carcinogenic
+9227,Neurotoxin
+9238,Neurotoxin
+9239,"Carcinogenic, Neurotoxin"
+9240,Carcinogenic
+9245,"Developmental_Reproductive toxicity, Liver toxicity"
+9250,"Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity, Thyroid toxicity"
+9255,Carcinogenic
+9261,"Carcinogenic, Developmental_Reproductive toxicity, Hematotoxicity, Liver toxicity, Neurotoxin"
+9273,"Immunotoxicity, Spleen toxicity"
+9274,"Carcinogenic, Neurotoxin"
+9283,Carcinogenic
+9293,"Carcinogenic, Neurotoxin"
+9299,"Kidney toxicity, Neurotoxin"
+9300,Neurotoxin
+9302,Neurotoxin
+9318,Liver toxicity
+9346,"Developmental_Reproductive toxicity, Neurotoxin"
+9355,"Hematotoxicity, Kidney toxicity, Liver toxicity"
+9357,Endocrine disruptor
+9366,Neurotoxin
+9389,"Developmental_Reproductive toxicity, Immunotoxicity, Liver toxicity"
+9398,"Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity, Neurotoxin"
+9404,Neurotoxin
+9412,Endocrine disruptor
+9417,Neurotoxin
+9427,Carcinogenic
+9434,"Carcinogenic, Neurotoxin"
+9436,"Carcinogenic, Liver toxicity"
+9440,"Developmental_Reproductive toxicity, Hematotoxicity"
+9444,Liver toxicity
+9449,"Carcinogenic, Endocrine disruptor, Kidney toxicity, Liver toxicity, Neurotoxin"
+9451,"Developmental_Reproductive toxicity, Endocrine disruptor"
+9485,Kidney toxicity
+9501,"Kidney toxicity, Liver toxicity"
+9539,"Developmental_Reproductive toxicity, Neurotoxin"
+9540,Hematotoxicity
+9554,Neurotoxin
+9564,Developmental_Reproductive toxicity
+9569,"Kidney toxicity, Liver toxicity"
+9572,"Carcinogenic, Developmental_Reproductive toxicity"
+9585,Neurotoxin
+9590,Neurotoxin
+9602,"Developmental_Reproductive toxicity, Neurotoxin"
+9623,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+9629,"Developmental_Reproductive toxicity, Liver toxicity"
+9638,Neurotoxin
+9646,Neurotoxin
+9680,Carcinogenic
+9682,Kidney toxicity
+9683,"Hematotoxicity, Immunotoxicity, Liver toxicity"
+9734,"Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity"
+9735,"Developmental_Reproductive toxicity, Neurotoxin"
+9736,Endocrine disruptor
+9775,Neurotoxin
+9783,"Carcinogenic, Developmental_Reproductive toxicity, Hematotoxicity, Immunotoxicity, Neurotoxin"
+9786,Developmental_Reproductive toxicity
+9789,"Carcinogenic, Liver toxicity"
+9797,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity, Liver toxicity"
+9821,Neurotoxin
+9842,Carcinogenic
+9868,Endocrine disruptor
+9881,"Carcinogenic, Liver toxicity"
+9893,"Endocrine disruptor, Neurotoxin"
+9904,Neurotoxin
+9963,Liver toxicity
+9969,"Carcinogenic, Liver toxicity"
+9991,Kidney toxicity
+9992,Liver toxicity
+10000,Neurotoxin
+10008,Liver toxicity
+10013,"Developmental_Reproductive toxicity, Neurotoxin"
+10021,"Hematotoxicity, Immunotoxicity, Kidney toxicity, Liver toxicity, Spleen toxicity"
+10045,"Developmental_Reproductive toxicity, Neurotoxin"
+10054,Endocrine disruptor
+10070,Carcinogenic
+10075,Neurotoxin
+10085,"Developmental_Reproductive toxicity, Hematotoxicity"
+10095,"Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin"
+10096,"Liver toxicity, Neurotoxin"
+10113,"Carcinogenic, Liver toxicity, Neurotoxin"
+10142,Liver toxicity
+10164,Carcinogenic
+10183,Endocrine disruptor
+10188,Neurotoxin
+10201,Liver toxicity
+10206,Liver toxicity
+10239,Liver toxicity
+10251,"Carcinogenic, Kidney toxicity, Liver toxicity"
+10253,Neurotoxin
+10254,Carcinogenic
+10255,Neurotoxin
+10262,Carcinogenic
+10266,Neurotoxin
+10268,Kidney toxicity
+10269,"Hematotoxicity, Immunotoxicity, Kidney toxicity, Liver toxicity"
+10271,"Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin"
+10274,Endocrine disruptor
+10276,"Hematotoxicity, Kidney toxicity, Liver toxicity"
+10279,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+10280,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+10282,Endocrine disruptor
+10283,Endocrine disruptor
+10284,"Carcinogenic, Liver toxicity"
+10290,"Kidney toxicity, Liver toxicity, Neurotoxin"
+10302,Endocrine disruptor
+10303,Endocrine disruptor
+10306,"Kidney toxicity, Liver toxicity"
+10312,"Developmental_Reproductive toxicity, Endocrine disruptor"
+10313,Carcinogenic
+10366,"Kidney toxicity, Liver toxicity"
+10387,"Carcinogenic, Developmental_Reproductive toxicity"
+10388,"Carcinogenic, Kidney toxicity, Liver toxicity"
+10400,Neurotoxin
+10421,Kidney toxicity
+10434,Neurotoxin
+10441,"Kidney toxicity, Neurotoxin"
+10445,Neurotoxin
+10453,"Liver toxicity, Neurotoxin"
+10461,"Endocrine disruptor, Hematotoxicity"
+10483,Kidney toxicity
+10495,Endocrine disruptor
+10511,Developmental_Reproductive toxicity
+10576,Endocrine disruptor
+10600,"Carcinogenic, Neurotoxin"
+10602,"Developmental_Reproductive toxicity, Hematotoxicity, Neurotoxin"
+10605,"Developmental_Reproductive toxicity, Endocrine disruptor"
+10610,"Developmental_Reproductive toxicity, Endocrine disruptor"
+10616,Neurotoxin
+10632,"Kidney toxicity, Liver toxicity"
+10633,Developmental_Reproductive toxicity
+10637,Endocrine disruptor
+10638,Carcinogenic
+10656,"Carcinogenic, Immunotoxicity, Neurotoxin, Spleen toxicity"
+10658,Neurotoxin
+10660,Developmental_Reproductive toxicity
+10698,Hematotoxicity
+10700,"Kidney toxicity, Liver toxicity"
+10701,Kidney toxicity
+10702,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Immunotoxicity, Liver toxicity, Neurotoxin"
+10703,"Endocrine disruptor, Kidney toxicity, Liver toxicity"
+10709,Neurotoxin
+10720,Carcinogenic
+10721,Carcinogenic
+10722,"Carcinogenic, Endocrine disruptor, Thyroid toxicity"
+10737,Developmental_Reproductive toxicity
+10740,"Endocrine disruptor, Liver toxicity, Thyroid toxicity"
+10810,Carcinogenic
+10820,"Carcinogenic, Endocrine disruptor, Hematotoxicity, Liver toxicity, Neurotoxin"
+10821,"Hematotoxicity, Neurotoxin"
+10822,"Carcinogenic, Kidney toxicity, Liver toxicity"
+10824,Neurotoxin
+10827,"Carcinogenic, Liver toxicity"
+10831,"Developmental_Reproductive toxicity, Liver toxicity"
+10833,"Hematotoxicity, Immunotoxicity, Spleen toxicity"
+10844,Carcinogenic
+10845,Carcinogenic
+10846,Neurotoxin
+10850,"Carcinogenic, Liver toxicity"
+10852,Carcinogenic
+10861,"Carcinogenic, Immunotoxicity, Spleen toxicity"
+10863,"Carcinogenic, Immunotoxicity, Liver toxicity, Neurotoxin"
+10864,Neurotoxin
+10871,Kidney toxicity
+10882,Neurotoxin
+10883,Neurotoxin
+10884,"Developmental_Reproductive toxicity, Endocrine disruptor, Hematotoxicity"
+10885,"Carcinogenic, Endocrine disruptor, Liver toxicity"
+10890,Liver toxicity
+10895,Carcinogenic
+10896,Carcinogenic
+10897,Carcinogenic
+10901,Carcinogenic
+10902,Immunotoxicity
+10909,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity"
+11104,Carcinogenic
+11105,Kidney toxicity
+11127,"Developmental_Reproductive toxicity, Immunotoxicity, Liver toxicity"
+11437,Endocrine disruptor
+11442,Carcinogenic
+11462,Developmental_Reproductive toxicity
+11470,Endocrine disruptor
+11491,"Developmental_Reproductive toxicity, Neurotoxin"
+11513,"Kidney toxicity, Liver toxicity"
+11534,Kidney toxicity
+11535,Kidney toxicity
+11698,"Kidney toxicity, Liver toxicity"
+11725,Neurotoxin
+11729,Kidney toxicity
+11872,"Kidney toxicity, Liver toxicity"
+11933,Neurotoxin
+11937,Carcinogenic
+13356,Neurotoxin
+13411,"Developmental_Reproductive toxicity, Endocrine disruptor"
+13675,Endocrine disruptor
+13746,Neurotoxin
+13894,"Developmental_Reproductive toxicity, Neurotoxin"
+13900,Endocrine disruptor
+14058,Carcinogenic
+14227,"Carcinogenic, Endocrine disruptor"
+14228,Carcinogenic
+14234,"Carcinogenic, Liver toxicity, Neurotoxin"
+14275,Developmental_Reproductive toxicity
+14340,Kidney toxicity
+14353,Kidney toxicity
+14404,Carcinogenic
+14407,Carcinogenic
+14412,Carcinogenic
+14413,Carcinogenic
+14583,Carcinogenic
+14585,Carcinogenic
+14601,"Developmental_Reproductive toxicity, Immunotoxicity, Neurotoxin, Spleen toxicity"
+14910,Neurotoxin
+14919,Neurotoxin
+15076,Liver toxicity
+15173,Neurotoxin
+15281,Hematotoxicity
+15285,Neurotoxin
+15291,Carcinogenic
+15336,Neurotoxin
+15359,Carcinogenic
+15384,Neurotoxin
+15389,Neurotoxin
+15456,Neurotoxin
+15576,Developmental_Reproductive toxicity
+15578,Endocrine disruptor
+15591,Kidney toxicity
+15600,Carcinogenic
+15603,Carcinogenic
+15628,Endocrine disruptor
+15698,Carcinogenic
+15707,Carcinogenic
+15832,Carcinogenic
+17237,Kidney toxicity
+17606,Carcinogenic
+17733,Neurotoxin
+17907,Neurotoxin
+18311,Kidney toxicity
+18426,Neurotoxin
+18428,Neurotoxin
+18429,Neurotoxin
+18632,Neurotoxin
+19422,Neurotoxin
+19443,"Hematotoxicity, Liver toxicity"
+19447,"Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin"
+19473,"Developmental_Reproductive toxicity, Neurotoxin"
+19504,Neurotoxin
+19532,"Cardiotoxicity, Kidney toxicity, Liver toxicity"
+19596,Carcinogenic
+19597,Carcinogenic
+19598,Carcinogenic
+19620,Carcinogenic
+19722,Neurotoxin
+19800,Carcinogenic
+20025,"Hematotoxicity, Spleen toxicity"
+20069,Carcinogenic
+20099,Kidney toxicity
+20126,Carcinogenic
+20131,Developmental_Reproductive toxicity
+20313,"Carcinogenic, Developmental_Reproductive toxicity"
+20363,Carcinogenic
+20519,Neurotoxin
+20609,Carcinogenic
+20681,Carcinogenic
+20706,Carcinogenic
+20724,"Carcinogenic, Developmental_Reproductive toxicity"
+20751,Carcinogenic
+20755,"Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+20763,Carcinogenic
+20775,Carcinogenic
+20776,Carcinogenic
+20784,Carcinogenic
+20802,Carcinogenic
+20843,Carcinogenic
+20923,Carcinogenic
+21203,Carcinogenic
+21214,Liver toxicity
+21273,Neurotoxin
+21362,"Carcinogenic, Endocrine disruptor, Liver toxicity, Neurotoxin"
+21370,Carcinogenic
+21392,Carcinogenic
+21429,Carcinogenic
+21657,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Kidney toxicity, Liver toxicity, Neurotoxin"
+21824,Developmental_Reproductive toxicity
+22007,Neurotoxin
+22032,Carcinogenic
+22251,Neurotoxin
+22360,"Developmental_Reproductive toxicity, Liver toxicity"
+22385,Carcinogenic
+22435,Neurotoxin
+22483,Carcinogenic
+22504,Carcinogenic
+22542,Developmental_Reproductive toxicity
+22545,Carcinogenic
+22666,Carcinogenic
+22760,Carcinogenic
+22854,Carcinogenic
+23408,Liver toxicity
+23856,Neurotoxin
+23890,Neurotoxin
+23998,"Carcinogenic, Liver toxicity"
+24068,Carcinogenic
+24421,Carcinogenic
+24749,Neurotoxin
+24792,Carcinogenic
+24998,Carcinogenic
+25270,Carcinogenic
+27124,Developmental_Reproductive toxicity
+27133,Liver toxicity
+27641,Endocrine disruptor
+27780,Endocrine disruptor
+28366,Neurotoxin
+28389,Endocrine disruptor
+28451,Neurotoxin
+28760,Carcinogenic
+28965,Endocrine disruptor
+29068,Neurotoxin
+30168,Neurotoxin
+31807,Neurotoxin
+32068,Neurotoxin
+32257,Carcinogenic
+32365,Kidney toxicity
+32432,Kidney toxicity
+33426,Neurotoxin
+34121,Carcinogenic
+34261,"Endocrine disruptor, Kidney toxicity, Liver toxicity, Thyroid toxicity"
+34326,Carcinogenic
+34647,Carcinogenic
+34725,Liver toxicity
+35581,Developmental_Reproductive toxicity
+35657,Neurotoxin
+37030,Carcinogenic
+37181,Carcinogenic
+37806,"Carcinogenic, Endocrine disruptor, Hematotoxicity, Kidney toxicity"
+38007,Neurotoxin
+38034,Liver toxicity
+38127,Carcinogenic
+39402,Liver toxicity
+40573,"Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin"
+41058,"Carcinogenic, Developmental_Reproductive toxicity"
+41170,Carcinogenic
+41301,Carcinogenic
+41304,Carcinogenic
+41358,"Endocrine disruptor, Immunotoxicity"
+41393,Neurotoxin
+41599,Carcinogenic
+41814,Carcinogenic
+41902,Carcinogenic
+41915,"Carcinogenic, Neurotoxin"
+42402,Endocrine disruptor
+42440,Developmental_Reproductive toxicity
+42507,Neurotoxin
+43152,Neurotoxin
+43162,Endocrine disruptor
+43588,"Neurotoxin, Thyroid toxicity"
+43628,Endocrine disruptor
+43954,"Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+44159,Endocrine disruptor
+45347,Liver toxicity
+45364,Liver toxicity
+45365,Liver toxicity
+45820,Endocrine disruptor
+45926,Neurotoxin
+46022,Carcinogenic
+46133,Carcinogenic
+46460,Endocrine disruptor
+46520,Neurotoxin
+46818,Carcinogenic
+46997,Endocrine disruptor
+48378,Immunotoxicity
+48567,"Developmental_Reproductive toxicity, Endocrine disruptor"
+48746,Carcinogenic
+48855,Carcinogenic
+49855,Neurotoxin
+50645,Neurotoxin
+50646,Neurotoxin
+51347,Endocrine disruptor
+51487,Developmental_Reproductive toxicity
+51563,Endocrine disruptor
+52038,Carcinogenic
+53408,Neurotoxin
+53924,Neurotoxin
+54660,Carcinogenic
+55182,Neurotoxin
+55678,Neurotoxin
+56015,Neurotoxin
+58979,Endocrine disruptor
+60331,Hematotoxicity
+60392,Endocrine disruptor
+63384,Developmental_Reproductive toxicity
+66797,"Endocrine disruptor, Neurotoxin"
+66816,Neurotoxin
+66826,"Carcinogenic, Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+66921,"Carcinogenic, Liver toxicity"
+66928,"Carcinogenic, Endocrine disruptor, Liver toxicity"
+66941,"Developmental_Reproductive toxicity, Liver toxicity, Neurotoxin"
+66989,Carcinogenic
+68280,Neurotoxin
+68395,Neurotoxin
+68403,Neurotoxin
+68416,Neurotoxin
+68417,Neurotoxin
+68756,Neurotoxin
+68958,Neurotoxin
+69131,Kidney toxicity
+72944,Kidney toxicity
+73037,Neurotoxin
+73846,Endocrine disruptor
+73882,Carcinogenic
+73885,Carcinogenic
+73891,Carcinogenic
+73911,Developmental_Reproductive toxicity
+73926,Endocrine disruptor
+73944,Developmental_Reproductive toxicity
+74021,Endocrine disruptor
+74077,Carcinogenic
+74338,Developmental_Reproductive toxicity
+74339,Developmental_Reproductive toxicity
+74340,Developmental_Reproductive toxicity
+74342,Developmental_Reproductive toxicity
+74343,Developmental_Reproductive toxicity
+74374,Carcinogenic
+74381,"Carcinogenic, Developmental_Reproductive toxicity"
+74399,"Carcinogenic, Developmental_Reproductive toxicity"
+74444,Developmental_Reproductive toxicity
+74457,Carcinogenic
+74469,Endocrine disruptor
+74536,"Developmental_Reproductive toxicity, Endocrine disruptor"
+75361,"Carcinogenic, Developmental_Reproductive toxicity, Neurotoxin"
+75362,"Developmental_Reproductive toxicity, Neurotoxin, Thyroid toxicity"
+75363,Neurotoxin
+75364,Neurotoxin
+75365,"Carcinogenic, Neurotoxin"
+75366,Neurotoxin
+75367,Neurotoxin
+75368,Neurotoxin
+75369,Neurotoxin
+75370,Neurotoxin
+75371,Neurotoxin
+75372,Neurotoxin
+75373,Neurotoxin
+75374,Neurotoxin
+75375,Neurotoxin
+75376,Neurotoxin
+75377,Neurotoxin
+75378,Neurotoxin
+75379,Neurotoxin
+75380,"Carcinogenic, Developmental_Reproductive toxicity, Neurotoxin"
+75381,Neurotoxin
+75382,"Developmental_Reproductive toxicity, Neurotoxin"
+75383,Neurotoxin
+75384,"Carcinogenic, Developmental_Reproductive toxicity, Neurotoxin"
+75385,Neurotoxin
+75386,Neurotoxin
+75387,Neurotoxin
+75388,Neurotoxin
+75389,Neurotoxin
+75390,Neurotoxin
+75391,Neurotoxin
+75392,Neurotoxin
+75393,Neurotoxin
+75394,Neurotoxin
+75395,Neurotoxin
+75396,Neurotoxin
+75397,Neurotoxin
+75398,Neurotoxin
+75399,Neurotoxin
+75400,Neurotoxin
+75401,Neurotoxin
+75402,"Immunotoxicity, Neurotoxin"
+75403,Neurotoxin
+75404,Neurotoxin
+75405,Neurotoxin
+75406,Neurotoxin
+75407,Neurotoxin
+75408,Neurotoxin
+75409,Neurotoxin
+75410,Neurotoxin
+75411,Neurotoxin
+75412,"Kidney toxicity, Neurotoxin"
+75413,Neurotoxin
+75414,Neurotoxin
+75415,Neurotoxin
+75416,Neurotoxin
+75417,Neurotoxin
+75418,Neurotoxin
+75419,Neurotoxin
+75420,Neurotoxin
+75421,Neurotoxin
+75422,Neurotoxin
+75423,Neurotoxin
+75424,Neurotoxin
+75425,Neurotoxin
+75426,Neurotoxin
+75427,Neurotoxin
+75428,Neurotoxin
+75429,Neurotoxin
+75430,Neurotoxin
+75431,Neurotoxin
+75432,Neurotoxin
+75433,"Kidney toxicity, Neurotoxin"
+75434,Neurotoxin
+75435,Neurotoxin
+75436,Neurotoxin
+75437,Neurotoxin
+75438,Neurotoxin
+75439,Neurotoxin
+75440,Neurotoxin
+75441,Neurotoxin
+75442,Neurotoxin
+75443,Neurotoxin
+75444,Neurotoxin
+75445,Neurotoxin
+75446,Neurotoxin
+75447,Neurotoxin
+75448,Neurotoxin
+75449,Neurotoxin
+75450,Neurotoxin
+75451,Neurotoxin
+75452,Neurotoxin
+75453,"Endocrine disruptor, Immunotoxicity, Neurotoxin"
+75454,Neurotoxin
+75455,Neurotoxin
+75456,"Immunotoxicity, Neurotoxin"
+75457,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Immunotoxicity, Liver toxicity, Neurotoxin"
+75458,"Developmental_Reproductive toxicity, Hematotoxicity, Neurotoxin"
+75459,"Liver toxicity, Neurotoxin"
+75460,Neurotoxin
+75461,Neurotoxin
+75462,Neurotoxin
+75463,Neurotoxin
+75464,Neurotoxin
+75465,Neurotoxin
+75466,Neurotoxin
+75467,Neurotoxin
+75468,Neurotoxin
+75469,Neurotoxin
+75470,Neurotoxin
+75471,Neurotoxin
+75472,Neurotoxin
+75473,Neurotoxin
+75474,Neurotoxin
+75475,Neurotoxin
+75476,Neurotoxin
+75477,Neurotoxin
+75478,Neurotoxin
+75479,Neurotoxin
+75480,Neurotoxin
+75481,Neurotoxin
+75482,Neurotoxin
+75483,Neurotoxin
+75484,Neurotoxin
+75485,Neurotoxin
+75486,Neurotoxin
+75487,Neurotoxin
+75488,Neurotoxin
+75489,Neurotoxin
+75490,Neurotoxin
+75491,Neurotoxin
+75492,Neurotoxin
+75493,Neurotoxin
+75494,Neurotoxin
+75495,Neurotoxin
+75496,Neurotoxin
+75497,Neurotoxin
+75498,Neurotoxin
+75499,Neurotoxin
+75500,Neurotoxin
+75501,Neurotoxin
+75502,Neurotoxin
+75503,Neurotoxin
+75504,Neurotoxin
+75505,Neurotoxin
+75506,Neurotoxin
+75507,Neurotoxin
+75508,Neurotoxin
+75509,Neurotoxin
+75510,Neurotoxin
+75511,Neurotoxin
+75512,Neurotoxin
+75513,Neurotoxin
+75514,Neurotoxin
+75515,Neurotoxin
+75516,Neurotoxin
+75517,Neurotoxin
+75518,Neurotoxin
+75519,Neurotoxin
+75520,Neurotoxin
+75521,Neurotoxin
+75522,Neurotoxin
+75523,Neurotoxin
+75524,Neurotoxin
+75525,Neurotoxin
+75526,Neurotoxin
+75527,Neurotoxin
+75528,Neurotoxin
+75529,Neurotoxin
+75530,Neurotoxin
+75531,Neurotoxin
+75532,Neurotoxin
+75533,Neurotoxin
+75534,Neurotoxin
+75535,Neurotoxin
+75536,Neurotoxin
+75537,Neurotoxin
+75538,Neurotoxin
+75539,Neurotoxin
+75540,Neurotoxin
+75541,Neurotoxin
+75542,"Developmental_Reproductive toxicity, Neurotoxin"
+75543,Neurotoxin
+75544,"Liver toxicity, Neurotoxin"
+75545,Neurotoxin
+75546,Neurotoxin
+75547,Neurotoxin
+75548,Neurotoxin
+75549,Neurotoxin
+75550,Neurotoxin
+75551,Neurotoxin
+75552,Neurotoxin
+75553,Neurotoxin
+75554,Neurotoxin
+75555,Neurotoxin
+75556,Neurotoxin
+75557,Neurotoxin
+75558,Neurotoxin
+75559,Neurotoxin
+75560,Neurotoxin
+75561,Neurotoxin
+75562,Neurotoxin
+75581,Carcinogenic
+75582,Endocrine disruptor
+75584,Kidney toxicity
+75585,Neurotoxin
+75633,"Cardiotoxicity, Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+75652,Carcinogenic
+75689,"Developmental_Reproductive toxicity, Neurotoxin"
+75701,Carcinogenic
+75709,Carcinogenic
+75720,"Hematotoxicity, Kidney toxicity, Neurotoxin"
+75746,"Liver toxicity, Neurotoxin"
+75763,Endocrine disruptor
+75776,Carcinogenic
+75780,Developmental_Reproductive toxicity
+75810,Endocrine disruptor
+75817,Carcinogenic
+75820,Developmental_Reproductive toxicity
+75851,Endocrine disruptor
+75859,Carcinogenic
+76003,Kidney toxicity
+76079,Carcinogenic
+76140,Carcinogenic
+76141,Immunotoxicity
+76164,Carcinogenic
+76179,"Developmental_Reproductive toxicity, Kidney toxicity, Neurotoxin"
+76184,Carcinogenic
+76227,Neurotoxin
+76281,Kidney toxicity
+76285,Kidney toxicity
+76321,"Immunotoxicity, Kidney toxicity"
+76330,Kidney toxicity
+76351,Carcinogenic
+76377,Immunotoxicity
+76453,Developmental_Reproductive toxicity
+76458,Carcinogenic
+77083,Endocrine disruptor
+77168,Endocrine disruptor
+77192,Developmental_Reproductive toxicity
+77208,"Carcinogenic, Endocrine disruptor"
+77216,Carcinogenic
+77222,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity"
+78378,Carcinogenic
+78439,Cardiotoxicity
+78696,Kidney toxicity
+78841,"Cardiotoxicity, Developmental_Reproductive toxicity"
+78902,Carcinogenic
+78917,Developmental_Reproductive toxicity
+78927,Kidney toxicity
+79053,Developmental_Reproductive toxicity
+79162,Carcinogenic
+79283,"Hematotoxicity, Kidney toxicity"
+79293,Carcinogenic
+79352,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor"
+79386,Carcinogenic
+79490,"Developmental_Reproductive toxicity, Immunotoxicity, Liver toxicity"
+79504,"Immunotoxicity, Liver toxicity"
+79604,Carcinogenic
+79767,Carcinogenic
+79853,Carcinogenic
+80200,"Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+80284,"Kidney toxicity, Liver toxicity"
+80361,"Endocrine disruptor, Neurotoxin, Thyroid toxicity"
+80430,Developmental_Reproductive toxicity
+80507,"Developmental_Reproductive toxicity, Neurotoxin, Thyroid toxicity"
+80620,Carcinogenic
+80655,Developmental_Reproductive toxicity
+80673,"Developmental_Reproductive toxicity, Neurotoxin, Thyroid toxicity"
+80793,Hematotoxicity
+80941,"Hematotoxicity, Neurotoxin"
+80964,Carcinogenic
+80992,Developmental_Reproductive toxicity
+81140,Liver toxicity
+81217,Carcinogenic
+81268,Carcinogenic
+81390,Carcinogenic
+81413,Developmental_Reproductive toxicity
+81633,Carcinogenic
+81776,Carcinogenic
+81828,Carcinogenic
+81891,Kidney toxicity
+82068,Developmental_Reproductive toxicity
+82531,Developmental_Reproductive toxicity
+82583,Carcinogenic
+82610,Developmental_Reproductive toxicity
+82613,Developmental_Reproductive toxicity
+82688,"Endocrine disruptor, Thyroid toxicity"
+82851,"Developmental_Reproductive toxicity, Neurotoxin"
+82938,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+83124,Carcinogenic
+83712,Carcinogenic
+83793,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+83869,Endocrine disruptor
+84053,Carcinogenic
+84292,"Hematotoxicity, Neurotoxin"
+84437,Carcinogenic
+84662,Carcinogenic
+84705,Carcinogenic
+85446,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+85458,Neurotoxin
+85671,Carcinogenic
+85738,Developmental_Reproductive toxicity
+85881,Carcinogenic
+85970,Developmental_Reproductive toxicity
+86010,Carcinogenic
+86145,Kidney toxicity
+86206,Developmental_Reproductive toxicity
+86787,Developmental_Reproductive toxicity
+86901,Developmental_Reproductive toxicity
+88804,Developmental_Reproductive toxicity
+89009,Carcinogenic
+89480,Kidney toxicity
+89790,Developmental_Reproductive toxicity
+93467,Carcinogenic
+93472,Carcinogenic
+93474,Carcinogenic
+93476,Carcinogenic
+93478,Carcinogenic
+93483,Developmental_Reproductive toxicity
+93579,Endocrine disruptor
+93586,Carcinogenic
+94687,Neurotoxin
+94970,Neurotoxin
+94971,Neurotoxin
+94972,Neurotoxin
+94973,Neurotoxin
+96376,"Liver toxicity, Thyroid toxicity"
+96378,Kidney toxicity
+98478,"Hematotoxicity, Liver toxicity"
+98479,Liver toxicity
+98491,"Carcinogenic, Liver toxicity"
+98497,Endocrine disruptor
+98500,"Carcinogenic, Liver toxicity, Neurotoxin"
+98501,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Liver toxicity, Neurotoxin"
+98531,"Endocrine disruptor, Thyroid toxicity"
+98547,"Cardiotoxicity, Endocrine disruptor, Kidney toxicity, Neurotoxin"
+98627,Kidney toxicity
+98698,Neurotoxin
+98764,"Kidney toxicity, Liver toxicity"
+98766,Neurotoxin
+98768,Liver toxicity
+98990,Kidney toxicity
+99248,Developmental_Reproductive toxicity
+99445,Neurotoxin
+99448,"Developmental_Reproductive toxicity, Endocrine disruptor, Neurotoxin"
+99460,Endocrine disruptor
+99524,Endocrine disruptor
+99539,Neurotoxin
+99540,"Carcinogenic, Developmental_Reproductive toxicity, Immunotoxicity, Kidney toxicity, Neurotoxin"
+99541,"Developmental_Reproductive toxicity, Kidney toxicity, Neurotoxin"
+99542,"Immunotoxicity, Neurotoxin"
+99543,Neurotoxin
+99561,Neurotoxin
+99570,Carcinogenic
+99572,Neurotoxin
+99582,"Carcinogenic, Cardiotoxicity, Kidney toxicity"
+99583,"Carcinogenic, Developmental_Reproductive toxicity, Kidney toxicity"
+99584,"Hematotoxicity, Immunotoxicity"
+99585,"Carcinogenic, Developmental_Reproductive toxicity, Immunotoxicity, Kidney toxicity"
+99589,Developmental_Reproductive toxicity
+99721,Carcinogenic
+99723,"Hematotoxicity, Neurotoxin"
+99724,Neurotoxin
+99725,Hematotoxicity
+99726,"Cardiotoxicity, Kidney toxicity, Neurotoxin"
+99728,Liver toxicity
+99729,Kidney toxicity
+99808,Endocrine disruptor
+100140,"Carcinogenic, Endocrine disruptor, Neurotoxin"
+100166,Carcinogenic
+100167,"Developmental_Reproductive toxicity, Hematotoxicity, Immunotoxicity, Kidney toxicity"
+101307,Endocrine disruptor
+105747,Neurotoxin
+107594,Endocrine disruptor
+107935,Liver toxicity
+108173,Neurotoxin
+108210,"Endocrine disruptor, Neurotoxin"
+108253,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor"
+108463,Endocrine disruptor
+108471,"Carcinogenic, Liver toxicity"
+108473,Endocrine disruptor
+108851,"Developmental_Reproductive toxicity, Immunotoxicity, Liver toxicity"
+108852,"Developmental_Reproductive toxicity, Immunotoxicity, Liver toxicity"
+109549,"Developmental_Reproductive toxicity, Liver toxicity, Thyroid toxicity"
+111620,"Liver toxicity, Thyroid toxicity"
+112438,Endocrine disruptor
+112443,Endocrine disruptor
+112444,Endocrine disruptor
+112462,Carcinogenic
+112464,Carcinogenic
+112474,Developmental_Reproductive toxicity
+112483,Carcinogenic
+112500,Endocrine disruptor
+112596,Developmental_Reproductive toxicity
+112607,Developmental_Reproductive toxicity
+112609,Carcinogenic
+112610,"Carcinogenic, Developmental_Reproductive toxicity"
+112611,"Carcinogenic, Developmental_Reproductive toxicity"
+112634,Endocrine disruptor
+113008,Kidney toxicity
+113151,Carcinogenic
+113201,Developmental_Reproductive toxicity
+113205,Carcinogenic
+113206,Carcinogenic
+113207,Carcinogenic
+113208,Carcinogenic
+113209,Carcinogenic
+113211,Developmental_Reproductive toxicity
+113212,Carcinogenic
+113214,"Carcinogenic, Developmental_Reproductive toxicity"
+113215,"Carcinogenic, Developmental_Reproductive toxicity"
+113216,Carcinogenic
+113217,Developmental_Reproductive toxicity
+113224,Carcinogenic
+113225,Carcinogenic
+113226,Carcinogenic
+113227,Carcinogenic
+113237,Endocrine disruptor
+113238,Endocrine disruptor
+113426,Endocrine disruptor
+113427,"Developmental_Reproductive toxicity, Endocrine disruptor"
+113684,Liver toxicity
+113686,Endocrine disruptor
+113691,Carcinogenic
+113694,Developmental_Reproductive toxicity
+113702,Carcinogenic
+114022,Carcinogenic
+114034,Carcinogenic
+114091,Carcinogenic
+114142,"Kidney toxicity, Liver toxicity, Neurotoxin"
+114161,Endocrine disruptor
+114177,Endocrine disruptor
+114192,"Developmental_Reproductive toxicity, Hematotoxicity"
+114193,Hematotoxicity
+122107,Neurotoxin
+122601,Endocrine disruptor
+123399,Endocrine disruptor
+124956,Neurotoxin
+125098,Endocrine disruptor
+126917,Endocrine disruptor
+127444,Carcinogenic
+127452,Endocrine disruptor
+134365,Endocrine disruptor
+134371,Carcinogenic
+134377,Endocrine disruptor
+134387,Endocrine disruptor
+134393,Carcinogenic
+134412,Carcinogenic
+134418,Endocrine disruptor
+134424,Developmental_Reproductive toxicity
+134426,Endocrine disruptor
+134431,Carcinogenic
+134433,Endocrine disruptor
+134435,Endocrine disruptor
+134445,Endocrine disruptor
+134446,Endocrine disruptor
+134447,Endocrine disruptor
+134449,Endocrine disruptor
+134451,Endocrine disruptor
+134459,Endocrine disruptor
+134460,Endocrine disruptor
+134466,Carcinogenic
+134467,Carcinogenic
+134468,Carcinogenic
+134507,Carcinogenic
+134511,Carcinogenic
+134517,Carcinogenic
+134525,Carcinogenic
+134527,Carcinogenic
+134531,Carcinogenic
+134532,Carcinogenic
+134533,Carcinogenic
+134534,Carcinogenic
+134535,Carcinogenic
+134536,Carcinogenic
+134539,Carcinogenic
+134542,Carcinogenic
+134550,Carcinogenic
+134554,Carcinogenic
+134557,Endocrine disruptor
+134558,Carcinogenic
+134561,Carcinogenic
+134563,Developmental_Reproductive toxicity
+134564,Carcinogenic
+134566,Carcinogenic
+134573,Carcinogenic
+134578,Endocrine disruptor
+134581,Endocrine disruptor
+134588,Carcinogenic
+134589,Carcinogenic
+134606,Endocrine disruptor
+134607,Endocrine disruptor
+134613,Endocrine disruptor
+134614,Endocrine disruptor
+134615,Endocrine disruptor
+134616,Carcinogenic
+134622,Endocrine disruptor
+134623,Endocrine disruptor
+134624,Endocrine disruptor
+134636,Carcinogenic
+134648,Carcinogenic
+400908,Developmental_Reproductive toxicity
+400922,Developmental_Reproductive toxicity
+500037,"Immunotoxicity, Liver toxicity"
+502216,"Carcinogenic, Developmental_Reproductive toxicity, Endocrine disruptor, Kidney toxicity, Thyroid toxicity"
+502217,Endocrine disruptor
