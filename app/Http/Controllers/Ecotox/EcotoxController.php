@@ -17,6 +17,7 @@ use App\Support\EcotoxNumberFormat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class EcotoxController extends Controller
 {
@@ -435,25 +436,9 @@ class EcotoxController extends Controller
         // Initialize search parameters array to track what filters were applied
         $searchParameters = [];
 
-        // Start with a base query with necessary relationships
-        $resultsObjects = EcotoxFinal::with([
-            'substance',
-        ])->orderBy('ecotox_id', 'asc');
+        $substances = $this->requestedSubstances($request);
 
-        // Apply substance filter (this is the primary filter)
-        if (! empty($request->input('substances'))) {
-            $substances = $request->input('substances');
-            // Handle case when substances is a string (JSON)
-            if (is_string($substances)) {
-                $substances = json_decode($substances, true);
-            }
-            // Ensure substances is always an array
-            if (! is_array($substances)) {
-                $substances = [$substances];
-            }
-            $resultsObjects = $resultsObjects->whereIn('substance_id', $substances);
-            $searchParameters['substances'] = Substance::whereIn('id', $substances)->pluck('name');
-        } else {
+        if ($substances === []) {
             // If no substances specified, merge empty array to avoid errors
             $request->merge(['substances' => []]);
             // Return early as we require at least one substance
@@ -461,6 +446,10 @@ class EcotoxController extends Controller
 
             return redirect()->route('ecotox.data.search.filter');
         }
+
+        // Start with a base query with necessary relationships
+        $resultsObjects = $this->substanceQuery($substances);
+        $searchParameters['substances'] = Substance::whereIn('id', $substances)->pluck('name');
 
         // Get the full request data for logging
         $main_request = $request->all();
@@ -498,40 +487,22 @@ class EcotoxController extends Controller
             }
         }
 
-        // Apply the compartment tab (legacy grouping); the counts above cover the whole search
-        $requestedTab = $request->input('tab');
-        $activeTab = is_string($requestedTab) && array_key_exists($requestedTab, self::RESULT_TABS) ? $requestedTab : 'all';
-
-        if ($activeTab !== 'all') {
-            $resultsObjects = $resultsObjects
-                ->whereIn('matrix_habitat', self::RESULT_TABS[$activeTab]['matrix_habitat'])
-                ->whereIn('acute_or_chronic', self::RESULT_TABS[$activeTab]['acute_or_chronic']);
-        }
-
-        $tabTotal = $tabCounts[$activeTab];
         $isEditor = Auth::check() && Auth::user()->hasAnyRole(['super_admin', 'admin', 'ecotox']);
-        $filterColumns = self::FILTER_COLUMNS + ($isEditor ? self::EDITOR_FILTER_COLUMNS : []);
-        $activeFilters = $this->validatedFilters($request, $filterColumns);
-        $searchText = $this->validatedSearchText($request);
-        $words = $searchText === '' ? [] : array_slice(preg_split('/\s+/u', $searchText) ?: [], 0, 10);
+        $query = $this->resultsQuery($request, $resultsObjects, $isEditor);
+        $activeTab = $query['activeTab'];
+        $filterColumns = $query['filterColumns'];
+        $activeFilters = $query['activeFilters'];
+        $searchText = $query['searchText'];
+        $sortColumn = $query['sortColumn'];
+        $sortDirection = $query['sortDirection'];
+        $tabTotal = $tabCounts[$activeTab];
 
-        // Search words and column filters run in SQL over the whole tab (legacy `functionsForm.php`)
-        $tabQuery = $resultsObjects;
-        $searchQuery = $this->applySearch(clone $tabQuery, $words, $isEditor);
-        $resultsObjects = $this->applyFilters(clone $searchQuery, $activeFilters);
-
-        $filteredTotal = $words !== [] || $activeFilters !== []
-            ? (int) (clone $resultsObjects)->toBase()->reorder()->count()
+        $filteredTotal = $query['words'] !== [] || $activeFilters !== []
+            ? (int) (clone $query['filtered'])->toBase()->reorder()->count()
             : $tabTotal;
 
-        $filterOptions = $this->filterOptions($searchQuery, $filterColumns, $activeFilters);
-
-        // Sorting: default is the first column, as in legacy. reorder() is required because the base query sets an order.
-        $sortColumn = $this->validatedSortColumn($request, $isEditor);
-        $sortDirection = $request->input('direction') === 'desc' ? 'desc' : 'asc';
-
-        $resultsObjects = $resultsObjects->reorder()->with(['substance', 'editorUser']);
-        $resultsObjects = $this->applySort($resultsObjects, $sortColumn, $sortDirection);
+        $filterOptions = $this->filterOptions($query['searchQuery'], $filterColumns, $activeFilters);
+        $resultsObjects = $query['ordered'];
 
         // Apply pagination based on display option
         if ($request->input('displayOption') == 1) {
@@ -571,6 +542,156 @@ class EcotoxController extends Controller
             'tabTotal' => $tabTotal,
             'references' => $references,
         ], $main_request);
+    }
+
+    /**
+     * The substance ids of the request (array, or a JSON string of an array), [] when none.
+     *
+     * @return array<int, mixed>
+     */
+    private function requestedSubstances(Request $request): array
+    {
+        $substances = $request->input('substances');
+
+        if (empty($substances)) {
+            return [];
+        }
+
+        // Handle case when substances is a string (JSON)
+        if (is_string($substances)) {
+            $substances = json_decode($substances, true);
+        }
+
+        // Ensure substances is always an array
+        return is_array($substances) ? $substances : [$substances];
+    }
+
+    /**
+     * @param  array<int, mixed>  $substances
+     * @return Builder<EcotoxFinal>
+     */
+    private function substanceQuery(array $substances): Builder
+    {
+        return EcotoxFinal::with(['substance'])->orderBy('ecotox_id', 'asc')->whereIn('substance_id', $substances);
+    }
+
+    /**
+     * The results of one search: tab, search words, column filters and sorting, shared by the page and the CSV
+     * so both have the same rows in the same order.
+     *
+     * @param  Builder<EcotoxFinal>  $base  the substance query
+     * @return array{activeTab: string, filterColumns: array<string, string>, activeFilters: array<string, string>, searchText: string, words: list<string>, sortColumn: string, sortDirection: string, searchQuery: Builder<EcotoxFinal>, filtered: Builder<EcotoxFinal>, ordered: Builder<EcotoxFinal>}
+     */
+    private function resultsQuery(Request $request, Builder $base, bool $isEditor): array
+    {
+        // Apply the compartment tab (legacy grouping); the counts cover the whole search
+        $requestedTab = $request->input('tab');
+        $activeTab = is_string($requestedTab) && array_key_exists($requestedTab, self::RESULT_TABS) ? $requestedTab : 'all';
+
+        if ($activeTab !== 'all') {
+            $base = $base
+                ->whereIn('matrix_habitat', self::RESULT_TABS[$activeTab]['matrix_habitat'])
+                ->whereIn('acute_or_chronic', self::RESULT_TABS[$activeTab]['acute_or_chronic']);
+        }
+
+        $filterColumns = self::FILTER_COLUMNS + ($isEditor ? self::EDITOR_FILTER_COLUMNS : []);
+        $activeFilters = $this->validatedFilters($request, $filterColumns);
+        $searchText = $this->validatedSearchText($request);
+        $words = $searchText === '' ? [] : array_slice(preg_split('/\s+/u', $searchText) ?: [], 0, 10);
+
+        // Search words and column filters run in SQL over the whole tab (legacy `functionsForm.php`)
+        $searchQuery = $this->applySearch(clone $base, $words, $isEditor);
+        $filtered = $this->applyFilters(clone $searchQuery, $activeFilters);
+
+        // Sorting: default is the first column, as in legacy. reorder() is required because the base query sets an order.
+        $sortColumn = $this->validatedSortColumn($request, $isEditor);
+        $sortDirection = $request->input('direction') === 'desc' ? 'desc' : 'asc';
+
+        $ordered = $this->applySort(
+            (clone $filtered)->reorder()->with(['substance', 'editorUser']),
+            $sortColumn,
+            $sortDirection
+        );
+
+        return [
+            'activeTab' => $activeTab,
+            'filterColumns' => $filterColumns,
+            'activeFilters' => $activeFilters,
+            'searchText' => $searchText,
+            'words' => $words,
+            'sortColumn' => $sortColumn,
+            'sortDirection' => $sortDirection,
+            'searchQuery' => $searchQuery,
+            'filtered' => $filtered,
+            'ordered' => $ordered,
+        ];
+    }
+
+    /**
+     * CSV of every row of the current tab, as filtered and sorted on the results page.
+     */
+    public function exportCsv(EcotoxSubstanceSearchRequest $request)
+    {
+        // Disable debugbar and query log to prevent memory issues
+        if (app()->bound('debugbar')) {
+            app('debugbar')->disable();
+        }
+        DB::disableQueryLog();
+
+        $substances = $this->requestedSubstances($request);
+
+        if ($substances === []) {
+            $request->merge(['substances' => []]);
+            session()->flash('info', 'Please select at least one substance to search.');
+
+            return redirect()->route('ecotox.data.search.filter');
+        }
+
+        $isEditor = Auth::check() && Auth::user()->hasAnyRole(['super_admin', 'admin', 'ecotox']);
+        $query = $this->resultsQuery($request, $this->substanceQuery($substances), $isEditor);
+        $activeTab = $query['activeTab'];
+
+        $headers = [
+            'Biotest ID', 'Taxonomic group', 'Scientific name', 'Endpoint', 'Duration', 'Effect measurement',
+            'Test type', 'Standard test', 'Effect based on', 'pH', 'Exposure regime', 'Purity [%]', 'Qualifier',
+            'Effect value [µg/L]', 'Unit', 'Measured or nominal',
+        ];
+        if ($isEditor) {
+            $headers[] = 'Reliability score';
+        }
+        $headers[] = 'Reference';
+        if ($isEditor) {
+            array_push($headers, 'Use of study', 'Editor');
+        }
+
+        $prefix = count($substances) === 1 && ($substance = Substance::find($substances[0])) !== null
+            ? 'ecotox_data_'.$substance->prefixed_code.'_'
+            : 'ecotox_data_';
+        $filename = $prefix.$activeTab.'_'.now()->format('Ymd').'.csv';
+
+        return response()->streamDownload(function () use ($query, $headers, $isEditor): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, $headers);
+
+            foreach ($query['ordered']->lazy(500) as $e) {
+                $row = [
+                    $e->ecotox_id, $e->taxonomic_group, $e->scientific_name, $e->endpoint, $e->duration,
+                    $e->effect_measurement, $e->test_type, $e->standard_test, $e->test_item, $e->ph,
+                    $e->exposure_regime, $e->purity, $e->concentration_qualifier,
+                    EcotoxNumberFormat::csv($e->concentration_value), $e->unit_concentration, $e->measured_or_nominal,
+                ];
+                if ($isEditor) {
+                    $row[] = $e->reliability_study;
+                }
+                $row[] = $e->reference_id;
+                if ($isEditor) {
+                    array_push($row, $e->use_study, $e->editorUser?->full_name);
+                }
+                fputcsv($handle, array_map(fn ($v) => $v === null ? '' : (string) $v, $row));
+            }
+
+            fclose($handle);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     /**

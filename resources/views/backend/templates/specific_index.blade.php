@@ -48,6 +48,10 @@
             </a>
           </div>
           
+          @if($databaseEntity->code === 'ecotox')
+            @include('ecotox.dct-instructions')
+          @endif
+
           <!-- Templates Section -->
           <div class="overflow-x-auto">
             @if($templates->count() > 0)

@@ -106,8 +106,9 @@ Route::prefix('backend')->middleware('auth')->group(function () {
 
     Route::resource('projects', ProjectController::class)->middleware('role:super_admin|admin|project_manager');
 
-    // Template management. `templates.download` stays outside this group (below) so every
-    // logged-in user can still download an active DCT template (archived ones: admins only); `templates.specific.index` (the
+    // Template management. `templates.download` stays outside this group (it is in the public
+    // `backend` group below): every logged-in user can download an active DCT template (archived
+    // ones: admins only), guests only an active Ecotox one, as in legacy; `templates.specific.index` (the
     // per-entity template list linked from every module header) is defined separately further
     // down and is intentionally not role-gated here.
     // Templates are never deleted, only archived.
@@ -119,8 +120,6 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('templates/{template}/restore', [TemplateController::class, 'confirmRestore'])->name('templates.restore.confirm');
         Route::patch('templates/{template}/restore', [TemplateController::class, 'restore'])->name('templates.restore');
     });
-    Route::get('templates/{template}/download', [TemplateController::class, 'download'])->name('templates.download');
-
     // File management. None of these are linked from outside the admin Files pages.
     Route::middleware('role:super_admin|admin')->group(function () {
         Route::get('files/export-csv', [FileController::class, 'exportCsv'])->name('files.export.csv');
@@ -232,6 +231,7 @@ Route::prefix('backend')->group(function () {
         ->middleware(['auth', 'role:super_admin'])
         ->name('files.refresh_prioritisation');
     Route::get('templates/entity/{code}', [TemplateController::class, 'specificIndex'])->name('templates.specific.index');
+    Route::get('templates/{template}/download', [TemplateController::class, 'download'])->name('templates.download');
 });
 
 Route::middleware('auth')->group(function () {
@@ -403,6 +403,7 @@ Route::prefix('ecotox')->group(function () {
     Route::prefix('data')->group(function () {
         Route::get('search/filter/', [EcotoxController::class, 'filter'])->name('ecotox.data.search.filter');
         Route::get('search/search/', [EcotoxController::class, 'search'])->name('ecotox.data.search.search');
+        Route::get('search/export/', [EcotoxController::class, 'exportCsv'])->name('ecotox.data.search.export');
         Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
             Route::get('show/{id}', [EcotoxController::class, 'show'])->name('ecotox.data.show');
             Route::get('form/{id}', [EcotoxController::class, 'showForm'])->name('ecotox.data.form');

@@ -55,11 +55,7 @@
               </div>
             @endif
 
-            @auth
-              {{-- <div class="py-2 px-2"><a href="{{ route('ecotox.search.download', ['query_log_id' => $query_log_id]) }}" class="btn-download">Download</a></div> --}}
-            @else
-              <div class="py-2 px-2 text-gray-400">Downloads are available for registered users only</div>
-            @endauth
+            <div class="py-2 px-2"><a href="{{ route('ecotox.data.search.export', request()->except('page')) }}" class="btn-download">Download CSV</a></div>
           </div>
 
           <div class="text-gray-600 flex border-l-2 border-white">
