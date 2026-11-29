@@ -12,6 +12,7 @@ use App\Models\Ecotox\EcotoxHarmonised;
 use App\Models\Ecotox\EcotoxMainFinalChange;
 use App\Models\Ecotox\EcotoxOriginal;
 use App\Models\Susdat\Substance;
+use App\Support\EcotoxNumberFormat;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -108,11 +109,12 @@ class EcotoxController extends Controller
         }
 
         // Helper function to get value from models
-        $getValue = function ($field) use ($ecotoxOriginal, $ecotoxHarmonised, $ecotoxFinal) {
+        $display = fn (mixed $value): mixed => is_float($value) ? EcotoxNumberFormat::stored($value) : ($value ?? 'N/A');
+        $getValue = function ($field) use ($ecotoxOriginal, $ecotoxHarmonised, $ecotoxFinal, $display) {
             return [
-                'original' => $ecotoxOriginal?->$field ?? 'N/A',
-                'harmonised' => $ecotoxHarmonised?->$field ?? 'N/A',
-                'final' => $ecotoxFinal?->$field ?? 'N/A',
+                'original' => $display($ecotoxOriginal?->$field),
+                'harmonised' => $display($ecotoxHarmonised?->$field),
+                'final' => $display($ecotoxFinal?->$field),
             ];
         };
 
@@ -176,11 +178,13 @@ class EcotoxController extends Controller
         }
 
         // Helper function to get value from models
-        $getValue = function ($field) use ($ecotoxOriginal, $ecotoxHarmonised, $ecotoxFinal) {
+        $display = fn (mixed $value): mixed => is_float($value) ? EcotoxNumberFormat::stored($value) : ($value ?? 'N/A');
+        $getValue = function ($field) use ($ecotoxOriginal, $ecotoxHarmonised, $ecotoxFinal, $display) {
             return [
-                'original' => $ecotoxOriginal?->$field ?? 'N/A',
-                'harmonised' => $ecotoxHarmonised?->$field ?? 'N/A',
-                'final' => $ecotoxFinal?->$field ?? 'N/A',
+                'original' => $display($ecotoxOriginal?->$field),
+                'harmonised' => $display($ecotoxHarmonised?->$field),
+                'final' => $display($ecotoxFinal?->$field),
+                'final_input' => is_float($ecotoxFinal?->$field) ? EcotoxNumberFormat::csv($ecotoxFinal->$field) : ($ecotoxFinal?->$field ?? ''),
             ];
         };
 
@@ -262,6 +266,7 @@ class EcotoxController extends Controller
                         'original' => $value['data']['original'] ?? '',
                         'harmonised' => $value['data']['harmonised'] ?? '',
                         'final' => $value['data']['final'] ?? '',
+                        'finalInput' => $value['data']['final_input'] ?? '',
                         'isEditable' => $value['is_editable'] ?? false,
                         'inputType' => $value['input_type'] ?? 'text',
                         'dropdownOptions' => ! empty($value['input_values']) ? $value['input_values'] : ['Yes', 'No', 'Unknown', 'Not applicable'],

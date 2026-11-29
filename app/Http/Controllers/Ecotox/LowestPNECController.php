@@ -9,6 +9,7 @@ use App\Models\Ecotox\LowestPNEC;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
 use App\Models\Susdat\Substance;
+use App\Support\EcotoxNumberFormat;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -65,7 +66,14 @@ class LowestPNECController extends Controller
             $query->orderBy('id', 'asc');
         }
 
-        $results = $query->paginate($perPage);
+        $results = $query->paginate($perPage)->through(function (LowestPNEC $record): array {
+            $row = $record->toArray();
+            for ($n = 1; $n <= 13; $n++) {
+                $row["lowest_pnec_value_{$n}_display"] = EcotoxNumberFormat::stored($record->{"lowest_pnec_value_{$n}"});
+            }
+
+            return $row;
+        });
 
         return response()->json($results);
     }
@@ -235,14 +243,14 @@ class LowestPNECController extends Controller
                         $record->id,
                         $record->substance ? $record->substance->prefixed_code : 'Unknown',
                         $record->substance ? $record->substance->name : 'Unknown',
-                        $record->lowest_pnec_value_1,
-                        $record->lowest_pnec_value_2,
-                        $record->lowest_pnec_value_3,
-                        $record->lowest_pnec_value_4,
-                        $record->lowest_pnec_value_5,
-                        $record->lowest_pnec_value_6,
-                        $record->lowest_pnec_value_7,
-                        $record->lowest_pnec_value_8,
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_1),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_2),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_3),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_4),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_5),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_6),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_7),
+                        EcotoxNumberFormat::csv($record->lowest_pnec_value_8),
                         $record->lowest_exp_pred == 1 ? 'Experimental' : 'Predicted',
                         $exportDate,
                     ];

@@ -189,28 +189,28 @@
                       @endrole
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_1 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_1_display"></span>
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_2 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_2_display"></span>
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_3 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_3_display"></span>
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_4 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_4_display"></span>
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_5 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_5_display"></span>
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_6 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_6_display"></span>
                     </td>
                     <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_7 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_7_display"></span>
                     </td>
                     {{-- <td class="p-1 text-center text-xs">
-                      <span class="font-medium" x-text="pnec.lowest_pnec_value_8 || ''"></span>
+                      <span class="font-medium" x-text="pnec.lowest_pnec_value_8_display"></span>
                     </td> --}}
                     <td class="p-1 text-center">
                       <span class="px-2 py-1 rounded-sm text-xs font-medium" 
@@ -235,7 +235,7 @@
           <!-- Pagination -->
           <div class="mt-4 flex justify-between items-center">
             <div class="text-sm text-gray-700" x-show="totalPnecs > 0">
-              Showing <span x-text="(currentPage - 1) * perPage + 1"></span> to <span x-text="Math.min(currentPage * perPage, totalPnecs)"></span> of <span x-text="totalPnecs"></span> records
+              Showing <span x-text="formatCount((currentPage - 1) * perPage + 1)"></span> to <span x-text="formatCount(Math.min(currentPage * perPage, totalPnecs))"></span> of <span x-text="formatCount(totalPnecs)"></span> records
             </div>
             <div class="flex space-x-1" x-show="totalPages > 1">
               <button @click="changePage(currentPage - 1)" :disabled="currentPage === 1" :class="currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''" class="px-3 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
@@ -335,6 +335,10 @@
           });
         },
         
+        formatCount(n) {
+          return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+        },
+
         debounceSearch() {
           clearTimeout(this.searchTimeout);
           this.searchTimeout = setTimeout(() => {

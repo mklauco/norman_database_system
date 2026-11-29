@@ -161,8 +161,8 @@
                       <td class="p-1 text-center">{{ $pnec->AF ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $pnec->justification ?? 'N/A' }}</td>
                       <td class="p-1 text-center">
-                        @if ($pnec->value)
-                          <div class="font-medium">{{ number_format($pnec->value, 4) }}</div>
+                        @if ($pnec->value !== null && $pnec->value !== '')
+                          <div class="font-medium">{{ \App\Support\EcotoxNumberFormat::legacyRound($pnec->value) }}</div>
                           @if ($pnec->concentration_specification)
                             <div class="text-xs text-gray-500">{{ $pnec->concentration_specification }}</div>
                           @endif
@@ -214,8 +214,15 @@
                       <td class="p-1 text-center">{{ $derivation->AF ?? 'N/A' }}</td>
                       <td class="p-1 text-center">{{ $derivation->justification ?? 'N/A' }}</td>
                       <td class="p-1 text-center">
-                        @if ($derivation->concentration_value)
-                          <div class="font-medium">{{ $derivation->concentration_value }}</div>
+                        @php
+                          $derivationConcentration = $derivation->getRawOriginal('concentration_value');
+                          $derivationAf = $derivation->getRawOriginal('AF');
+                          $derivationPnec = is_numeric($derivationAf) && (float) $derivationAf != 0 && is_numeric($derivationConcentration)
+                            ? (float) $derivationConcentration / (float) $derivationAf
+                            : 0;
+                        @endphp
+                        @if ($derivationConcentration !== null && $derivationConcentration !== '')
+                          <div class="font-medium">{{ \App\Support\EcotoxNumberFormat::legacyRound($derivationPnec) }}</div>
                           @if ($derivation->concentration_qualifier)
                             <div class="text-xs text-gray-500">{{ $derivation->concentration_qualifier }}</div>
                           @endif
@@ -336,8 +343,8 @@
                         </td>
                         <td class="p-1 text-center">{{ $pnec->lowest_AF ?? 'N/A' }}</td>
                         <td class="p-1 text-center">
-                          @if ($pnec->lowest_pnec_value)
-                            <div class="font-medium">{{ number_format($pnec->lowest_pnec_value, 4) }}</div>
+                          @if ($pnec->lowest_pnec_value !== null && $pnec->lowest_pnec_value !== '')
+                            <div class="font-medium">{{ \App\Support\EcotoxNumberFormat::legacyRound($pnec->lowest_pnec_value) }}</div>
                           @else
                             <span class="text-gray-400">N/A</span>
                           @endif

@@ -91,66 +91,66 @@
                 </td>
               </tr>
               
-              @if($lowestPnecMain && $lowestPnecMain->lowest_pnec_value)
+              @if($lowestPnecMain && $lowestPnecMain->lowest_pnec_value !== null && $lowestPnecMain->lowest_pnec_value !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Lowest PNECfw [µg/l]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnecMain->lowest_pnec_value }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnecMain->lowest_pnec_value) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_1)
+              @if($lowestPnec->lowest_pnec_value_1 !== null && $lowestPnec->lowest_pnec_value_1 !== '')
               <tr class="bg-gray-50">
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Freshwater PNECfw [µg/l]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_1 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_1) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_2)
+              @if($lowestPnec->lowest_pnec_value_2 !== null && $lowestPnec->lowest_pnec_value_2 !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Marine water PNECmarine [µg/l]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_2 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_2) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_3)
+              @if($lowestPnec->lowest_pnec_value_3 !== null && $lowestPnec->lowest_pnec_value_3 !== '')
               <tr class="bg-gray-50">
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Sediments [µg/kg dw]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_3 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_3) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_4)
+              @if($lowestPnec->lowest_pnec_value_4 !== null && $lowestPnec->lowest_pnec_value_4 !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Biota (fish) [µg/kg ww]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_4 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_4) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_5)
+              @if($lowestPnec->lowest_pnec_value_5 !== null && $lowestPnec->lowest_pnec_value_5 !== '')
               <tr class="bg-gray-50">
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Marine biota (fish) [µg/kg ww]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_5 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_5) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_6)
+              @if($lowestPnec->lowest_pnec_value_6 !== null && $lowestPnec->lowest_pnec_value_6 !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Biota (mollusc) [µg/kg ww]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_6 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_6) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_7)
+              @if($lowestPnec->lowest_pnec_value_7 !== null && $lowestPnec->lowest_pnec_value_7 !== '')
               <tr class="bg-gray-50">
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Marine biota (mollusc) [µg/kg ww]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_7 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_7) }}</td>
               </tr>
               @endif
               
-              @if($lowestPnec->lowest_pnec_value_8)
+              @if($lowestPnec->lowest_pnec_value_8 !== null && $lowestPnec->lowest_pnec_value_8 !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Biota (WFD) [µg/kg ww]</td>
-                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ $lowestPnec->lowest_pnec_value_8 }}</td>
+                <td class="border border-gray-300 px-3 py-2 font-semibold">{{ \App\Support\EcotoxNumberFormat::legacyRound($lowestPnec->lowest_pnec_value_8) }}</td>
               </tr>
               @endif
 
@@ -293,7 +293,7 @@
               </tr>
               @endif
 
-              @if($lowestPnecMain && $lowestPnecMain->lowest_AF)
+              @if($lowestPnecMain && $lowestPnecMain->lowest_AF !== null && $lowestPnecMain->lowest_AF !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Applied AF</td>
                 <td class="border border-gray-300 px-3 py-2">{{ $lowestPnecMain->lowest_AF }}</td>
@@ -335,7 +335,7 @@
               </tr>
               @endif
 
-              @if($pnec3 && $pnec3->reliability_score)
+              @if($pnec3 && $pnec3->reliability_score !== null && $pnec3->reliability_score !== '')
               <tr>
                 <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Reliability score system used</td>
                 <td class="border border-gray-300 px-3 py-2">{{ $pnec3->reliability_score }}</td>

@@ -193,13 +193,13 @@
                           <div>
                             @if ($row['inputType'] === 'text')
                               <input type="text" 
-                                     value="{{ $row['final'] ?? '' }}"
+                                     value="{{ $row['finalInput'] ?? '' }}"
                                      class="w-full px-2 py-1 border border-gray-300 rounded-sm focus:outline-hidden focus:ring-2 focus:ring-slate-500"
                                      placeholder="Enter text">
                             @elseif ($row['inputType'] === 'numeric')
                               <input type="number" 
                                      step="any"
-                                     value="{{ $row['final'] ?? '' }}"
+                                     value="{{ $row['finalInput'] ?? '' }}"
                                      class="w-full px-2 py-1 border border-gray-300 rounded-sm focus:outline-hidden focus:ring-2 focus:ring-slate-500"
                                      placeholder="Enter number">
                             @elseif ($row['inputType'] === 'dropdown')
