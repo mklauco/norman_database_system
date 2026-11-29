@@ -317,6 +317,8 @@ class EcotoxQualityController extends Controller
 
             $rows[] = $this->row([
                 'pnec_id' => 'NORMAN PNEC '.$d->der_id,
+                'pnec_link' => $ecotoxId !== '' ? 'biotest' : null,
+                'pnec_link_id' => $ecotoxId,
                 'pnec_type' => $d->pnec_type,
                 'institution' => $d->institution,
                 'species' => $d->scientific_name,
@@ -340,6 +342,7 @@ class EcotoxQualityController extends Controller
             $rows[] = $this->row([
                 'pnec_id' => $p->norman_pnec_id,
                 'pnec_link' => 'pnec',
+                'pnec_link_id' => $p->norman_pnec_id,
                 'pnec_type' => $p->pnec_type,
                 'pnec_type_country' => $p->pnec_type_country,
                 'institution' => $p->institution,
@@ -371,7 +374,6 @@ class EcotoxQualityController extends Controller
                 'remarks' => null,
                 'editor' => $editors[$c->lowesta_editor] ?? null,
                 'biotest_id' => $base,
-                'biotest_link' => $base !== '' ? 'biotest' : null,
             ]);
         }
 
@@ -387,6 +389,7 @@ class EcotoxQualityController extends Controller
         return $values + [
             'pnec_id' => '',
             'pnec_link' => null,
+            'pnec_link_id' => null,
             'pnec_type' => null,
             'pnec_type_country' => null,
             'institution' => null,

@@ -106,7 +106,7 @@
                 </nav>
               </div>
 
-              <form method="GET" action="{{ route('ecotox.quality.search.search') }}" class="mt-4 flex flex-wrap items-center gap-2">
+              <form method="GET" onsubmit="for (const el of this.elements) { if (el.name && el.value === '') { el.disabled = true; } }" x-on:pageshow.window="for (const el of $el.elements) { el.disabled = false; }" action="{{ route('ecotox.quality.search.search') }}" class="mt-4 flex flex-wrap items-center gap-2">
                 @foreach ((array) $request->input('substances') as $substanceId)
                   @if (is_scalar($substanceId))
                     <input type="hidden" name="substances[]" value="{{ $substanceId }}">
@@ -154,7 +154,7 @@
                         <td class="p-1 font-mono">
                           @if ($row['pnec_link'])
                             <a href="#" class="link-lime-text font-mono"
-                              x-on:click.prevent="$dispatch('quality-record', { type: 'pnec', id: @js($row['pnec_id']) })">{{ $row['pnec_id'] }}</a>
+                              x-on:click.prevent="$dispatch('quality-record', { type: @js($row['pnec_link']), id: @js($row['pnec_link_id']) })">{{ $row['pnec_id'] }}</a>
                           @else
                             {{ $row['pnec_id'] }}
                           @endif

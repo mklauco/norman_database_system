@@ -141,7 +141,7 @@
 
             $isFiltered = $activeFilters !== [] || $searchText !== '';
           @endphp
-          <form id="ecotox-results-filter" method="GET" action="{{ route('ecotox.data.search.search') }}">
+          <form id="ecotox-results-filter" method="GET" onsubmit="for (const el of this.elements) { if (el.name && el.value === '') { el.disabled = true; } }" x-on:pageshow.window="for (const el of $el.elements) { el.disabled = false; }" action="{{ route('ecotox.data.search.search') }}">
             @foreach ((array) $request->input('substances') as $substanceId)
               @if (is_scalar($substanceId))
                 <input type="hidden" name="substances[]" value="{{ $substanceId }}">
@@ -189,7 +189,7 @@
                             $activeValue = $activeFilters[$key] ?? null;
                           @endphp
                           <th class="p-1">
-                            <select name="filter[{{ $key }}]" onchange="this.form.submit()"
+                            <select name="filter[{{ $key }}]" onchange="this.form.requestSubmit()"
                               class="w-full max-w-32 rounded-md border-gray-300 py-1 text-xs text-gray-900 focus:border-lime-500 focus:ring-lime-500">
                               <option value="">All</option>
                               @foreach ($filterOptions[$key] ?? [] as $option)
