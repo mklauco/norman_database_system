@@ -27,6 +27,7 @@ use App\Http\Controllers\DatabaseDirectoryController;
 use App\Http\Controllers\Ecotox\EcotoxController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationHomeController;
+use App\Http\Controllers\Ecotox\EcotoxCredEvaluationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxHomeController;
 use App\Http\Controllers\Ecotox\EcotoxQualityController;
 use App\Http\Controllers\Ecotox\LowestPNECController;
@@ -422,13 +423,7 @@ Route::prefix('ecotox')->group(function () {
 
         // CRED Evaluation Form Routes
         Route::get('form/{recordId}', [EcotoxCREDEvaluationController::class, 'showForm'])->name('ecotox.credevaluation.form');
-        Route::get('demo', [EcotoxCREDEvaluationController::class, 'showDemoForm'])->name('ecotox.credevaluation.demo');
-
-        // CRED Evaluation Modal Routes
-        Route::get('data/{recordId}', [EcotoxCREDEvaluationController::class, 'getModalData'])->name('ecotox.credevaluation.modal.data');
-        Route::get('history/{recordId}', [EcotoxCREDEvaluationController::class, 'getEvaluationHistory'])->name('ecotox.credevaluation.modal.history');
-        Route::get('changes/{ecotoxId}/{columnName}', [EcotoxCREDEvaluationController::class, 'getChanges'])->name('ecotox.credevaluation.changes');
-        Route::post('save', [EcotoxCREDEvaluationController::class, 'saveEvaluation'])->name('ecotox.credevaluation.modal.save');
+        Route::get('form/{recordId}/pdf/{userId}', EcotoxCredEvaluationPdfController::class)->whereNumber('userId')->name('ecotox.credevaluation.pdf');
     });
 
     // Quality Target routes
