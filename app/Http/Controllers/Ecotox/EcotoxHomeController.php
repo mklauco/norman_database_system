@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Ecotox;
 
+use App\Actions\Ecotox\GenerateEcotoxStatisticsAction;
 use App\Actions\RefreshDatabaseEntityCountsAction;
 use App\Http\Controllers\Controller;
 use App\Models\Ecotox\EcotoxSubstanceDistinct;
 use App\Models\Ecotox\EcotoxSubstanceDistinctPnec3;
 use Illuminate\Http\Request;
+use Throwable;
 
 class EcotoxHomeController extends Controller
 {
@@ -86,9 +88,15 @@ class EcotoxHomeController extends Controller
 
     public function countAll()
     {
-        app(RefreshDatabaseEntityCountsAction::class)->handle(['ecotox', 'ecotox.ecotox', 'ecotox.pnec']);
+        app(RefreshDatabaseEntityCountsAction::class)->handle(['ecotox', 'ecotox.ecotox', 'ecotox.pnec', 'ecotox.pnec3']);
 
-        session()->flash('success', 'Database counts updated successfully');
+        try {
+            app(GenerateEcotoxStatisticsAction::class)->handle();
+
+            session()->flash('success', 'Database counts updated successfully');
+        } catch (Throwable $exception) {
+            session()->flash('failure', $exception->getMessage());
+        }
 
         return redirect()->back();
     }
