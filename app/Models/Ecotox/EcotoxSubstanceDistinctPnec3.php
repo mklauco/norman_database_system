@@ -60,55 +60,63 @@ class EcotoxSubstanceDistinctPnec3 extends Model
     }
 
     /**
-     * Refresh the record counts from the PNEC3 table
-     * Optimized version using a single update query
+     * Refresh record_count and sus_id of every distinct row from ecotox_pnec3.
      */
-    public static function refreshRecordCounts()
+    public static function refreshRecordCounts(): int
     {
-        // Use raw SQL for better performance with large datasets
-        $affectedRows = DB::update('
-            UPDATE ecotox_pnec3_substance_distinct AS epsd
-            INNER JOIN (
-                SELECT substance_id, COUNT(*) as count
-                FROM pnec3
+        return DB::affectingStatement('
+            UPDATE ecotox_pnec3_substance_distinct d
+            SET record_count = c.cnt,
+                sus_id = c.sus_id,
+                updated_at = ?
+            FROM (
+                SELECT substance_id, MIN(sus_id) AS sus_id, COUNT(*) AS cnt
+                FROM ecotox_pnec3
                 WHERE substance_id IS NOT NULL
                 GROUP BY substance_id
-            ) AS counts ON epsd.substance_id = counts.substance_id
-            SET epsd.record_count = counts.count,
-                epsd.updated_at = ?
-        ', [Carbon::now()]);
-
-        return $affectedRows;
+            ) c
+            WHERE d.substance_id = c.substance_id
+        ', [Carbon::now()->toDateTimeString()]);
     }
 
     /**
-     * Check for new substances in the PNEC3 table and add them
-     * OPTIMIZED VERSION - Uses bulk insert instead of individual creates
+     * Add a distinct row for every substance that has PNEC3 records and none yet.
+     * Grouped by substance_id only, so one substance is never inserted twice.
      */
-    public static function syncNewSubstances()
+    public static function syncNewSubstances(): int
     {
-        $now = Carbon::now();
+        $now = Carbon::now()->toDateTimeString();
 
-        // Option 1: Single INSERT INTO ... SELECT query (fastest)
-        $insertedRows = DB::insert('
+        return DB::affectingStatement('
             INSERT INTO ecotox_pnec3_substance_distinct (substance_id, sus_id, record_count, created_at, updated_at)
-            SELECT 
+            SELECT
                 p.substance_id,
-                p.sus_id,
-                COUNT(*) as record_count,
-                ? as created_at,
-                ? as updated_at
+                MIN(p.sus_id),
+                COUNT(*),
+                ?,
+                ?
             FROM ecotox_pnec3 p
             WHERE p.substance_id IS NOT NULL
                 AND NOT EXISTS (
-                    SELECT 1 
-                    FROM ecotox_pnec3_substance_distinct epsd 
+                    SELECT 1
+                    FROM ecotox_pnec3_substance_distinct epsd
                     WHERE epsd.substance_id = p.substance_id
                 )
-            GROUP BY p.substance_id, p.sus_id
+            GROUP BY p.substance_id
         ', [$now, $now]);
+    }
 
-        return $insertedRows;
+    /**
+     * Delete distinct rows whose substance has no ecotox_pnec3 row any more.
+     */
+    public static function removeSubstancesWithoutRecords(): int
+    {
+        return DB::affectingStatement('
+            DELETE FROM ecotox_pnec3_substance_distinct d
+            WHERE NOT EXISTS (
+                SELECT 1 FROM ecotox_pnec3 p WHERE p.substance_id = d.substance_id
+            )
+        ');
     }
 
     /**
@@ -169,7 +177,7 @@ class EcotoxSubstanceDistinctPnec3 extends Model
             // Also update counts for substances that might have been deleted from PNEC3
             static::whereNotIn('substance_id', function ($query) {
                 $query->select('substance_id')
-                    ->from('pnec3')
+                    ->from('ecotox_pnec3')
                     ->whereNotNull('substance_id');
             })->update(['record_count' => 0]);
 
@@ -200,7 +208,7 @@ class EcotoxSubstanceDistinctPnec3 extends Model
     {
         return static::whereNotIn('substance_id', function ($query) {
             $query->select('substance_id')
-                ->from('pnec3')
+                ->from('ecotox_pnec3')
                 ->whereNotNull('substance_id');
         })->delete();
     }

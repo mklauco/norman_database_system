@@ -9,7 +9,7 @@
         <div class="p-6 text-gray-900">
           <h1 class="text-2xl font-bold text-gray-900 mb-4">Ecotox CRED Evaluation</h1>
           
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-6">
               <h2 class="text-lg font-semibold text-slate-800 mb-3">CRED Evaluation Search</h2>
               <p class="text-slate-700 mb-4">
@@ -17,16 +17,6 @@
               </p>
               <a href="{{ route('ecotox.credevaluation.search.filter') }}" class="btn-submit">
                 Start CRED Evaluation
-              </a>
-            </div>
-            
-            <div class="bg-slate-50 border border-slate-200 rounded-lg p-6">
-              <h2 class="text-lg font-semibold text-slate-800 mb-3">Demo CRED Form</h2>
-              <p class="text-slate-700 mb-4">
-                View and test the CRED evaluation form with sample questions and scoring system. This is useful for understanding the evaluation process.
-              </p>
-              <a href="{{ route('ecotox.credevaluation.demo') }}" class="btn-submit">
-                View Demo Form
               </a>
             </div>
             

@@ -94,6 +94,16 @@ class RefreshDatabaseEntityCountsAction
     }
 
     /**
+     * Newest of the given timestamps, ignoring NULLs; NULL when all are NULL.
+     */
+    private function newestNonNull(mixed ...$timestamps): mixed
+    {
+        $present = array_filter($timestamps, fn (mixed $timestamp): bool => $timestamp !== null);
+
+        return $present === [] ? null : max($present);
+    }
+
+    /**
      * @return array<string, callable(): array{0: int, 1: mixed}>
      */
     private function definitions(): array
@@ -103,7 +113,7 @@ class RefreshDatabaseEntityCountsAction
             'factsheets' => fn (): array => [Substance::count(), Substance::max('updated_at')],
             'ecotox' => fn (): array => [
                 LowestPNEC::count() + EcotoxFinal::count(),
-                LowestPNEC::max('updated_at'),
+                $this->newestNonNull(LowestPNEC::max('updated_at'), EcotoxFinal::max('updated_at')),
             ],
             'ecotox.ecotox' => fn (): array => [EcotoxFinal::count(), EcotoxFinal::max('updated_at')],
             'ecotox.pnec' => fn (): array => [LowestPNEC::count(), LowestPNEC::max('updated_at')],
