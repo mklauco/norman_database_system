@@ -7,6 +7,10 @@
         </div>
       @endif
       <div class="pb-4 sm:p-8 bg-white shadow-sm sm:rounded-lg">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-4 pb-6 px-2">
+          <img src="{{ asset('images/norman-logo.png') }}" alt="NORMAN logo" class="h-12 sm:h-14 w-auto">
+          <h1 class="text-3xl md:text-4xl font-bold text-lime-700 text-center">NORMAN Database System</h1>
+        </div>
         <div class="text-center border-b-2 border-lime-400 p-2">
           NORMAN organises the development and maintenance of various web-based databases for the collection & evaluation of data / information on emerging substances in the environment
         </div>

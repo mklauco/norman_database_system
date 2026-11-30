@@ -147,6 +147,8 @@
                       $decodedJson = is_string($value) ? json_decode($value, true) : $value;
                       $decodedJson = is_array($decodedJson) ? $decodedJson : [];
                       $formatNumbers = in_array($key, ['metadata_general', 'metadata_ms_ready'], true);
+                      $hiddenMetadataKeys = ['Tetrahymena_pyriformis_toxicity', 'IGC50_48_hr_ug/L', 'Uncertainty_Tetrahymena_pyriformis_toxicity', 'Daphnia_toxicity', 'LC50_48_hr_ug/L', 'Uncertainty_Daphnia_toxicity', 'Algae_toxicity', 'EC50_72_hr_ug/L', 'Uncertainty_Algae_toxicity', 'Pimephales_promelas_toxicity', 'LC50_96_hr_ug/L', 'Uncertainty_Pimephales_promelas_toxicity'];
+                      $decodedJson = array_diff_key($decodedJson, array_flip($hiddenMetadataKeys));
                     @endphp
                     <td class="p-1 break-words">
                       @if (! empty($decodedJson))
