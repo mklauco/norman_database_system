@@ -45,12 +45,12 @@
 
     <input type="text" wire:model.live.debounce.300ms="search" x-on:keydown.enter.prevent autocomplete="off"
         class="w-full px-4 py-2 border border-gray-300 shadow-xs focus:outline-hidden focus:ring-2 focus:ring-lime-500 focus:border-transparent transition duration-200 ease-in-out"
-        placeholder="Search for substances...">
+        placeholder="Search for substances (minimum 3 characters)...">
 
     <div class="mt-4">
         <span class="text-gray-700">Search by:</span>
         <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2">
-            @foreach (['cas_number' => 'CAS', 'name' => 'Name', 'stdinchikey' => 'StdInChIKey', 'code' => 'NORMAN SusDat ID'] as $type => $label)
+            @foreach (['any' => 'Name, CAS or SusDat ID', 'cas_number' => 'CAS', 'name' => 'Name', 'stdinchikey' => 'StdInChIKey', 'code' => 'NORMAN SusDat ID'] as $type => $label)
                 <label class="inline-flex items-center">
                     <input wire:model.live="searchType" x-on:keydown.enter.prevent type="radio" value="{{ $type }}" class="text-lime-600 focus:ring-lime-500">
                     <span class="ml-2">{{ $label }}</span>

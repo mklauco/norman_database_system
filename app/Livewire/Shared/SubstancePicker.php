@@ -23,7 +23,7 @@ class SubstancePicker extends Component
 
     private const SCOPES = ['all', 'ecotox', 'pnec', 'quality', 'hazards'];
 
-    private const SEARCH_TYPES = ['cas_number', 'name', 'stdinchikey', 'code'];
+    private const SEARCH_TYPES = ['any', 'cas_number', 'name', 'stdinchikey', 'code'];
 
     public bool $multiple = true;
 
@@ -31,7 +31,7 @@ class SubstancePicker extends Component
 
     public string $search = '';
 
-    public string $searchType = 'name';
+    public string $searchType = 'any';
 
     /** @var array<int, int> */
     public array $selectedIds = [];
@@ -110,7 +110,7 @@ class SubstancePicker extends Component
     public function updatedSearchType(string $value): void
     {
         if (! in_array($value, self::SEARCH_TYPES, true)) {
-            $this->searchType = 'name';
+            $this->searchType = 'any';
         }
     }
 
@@ -311,9 +311,23 @@ class SubstancePicker extends Component
             );
         }
 
-        $type = in_array($this->searchType, self::SEARCH_TYPES, true) ? $this->searchType : 'name';
+        $type = in_array($this->searchType, self::SEARCH_TYPES, true) ? $this->searchType : 'any';
 
-        if ($type === 'cas_number') {
+        if ($type === 'any') {
+            $like = '%'.$this->escapeLike($term).'%';
+            $dashless = str_replace('-', '', $term);
+            $code = preg_replace('/^NS/i', '', $term) ?? $term;
+            $query->where(function (Builder $q) use ($like, $dashless, $code): void {
+                $q->where('susdat_substances.name', 'ilike', $like)
+                    ->orWhere('susdat_substances.cas_number', 'ilike', $like);
+                if ($dashless !== '') {
+                    $q->orWhereRaw("REPLACE(susdat_substances.cas_number, '-', '') ILIKE ?", ['%'.$this->escapeLike($dashless).'%']);
+                }
+                if ($code !== '') {
+                    $q->orWhere('susdat_substances.code', 'ilike', '%'.$this->escapeLike($code).'%');
+                }
+            });
+        } elseif ($type === 'cas_number') {
             $dashless = str_replace('-', '', $term);
             $query->where(function (Builder $q) use ($term, $dashless): void {
                 $q->where('susdat_substances.cas_number', 'ilike', '%'.$this->escapeLike($term).'%');
