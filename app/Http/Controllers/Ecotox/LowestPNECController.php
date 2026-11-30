@@ -78,26 +78,6 @@ class LowestPNECController extends Controller
     }
 
     /**
-     * The list page with the search fields filled in; the table is filled by getData().
-     */
-    public function search(LowestPnecSearchRequest $request): View
-    {
-        $susId = $request->string('sus_id')->trim()->toString();
-        $substanceName = $request->string('substance_name')->trim()->toString();
-        $casNumber = $request->string('cas_number')->trim()->toString();
-        $expPred = (string) ($request->input('exp_pred') ?? '');
-
-        return view('ecotox.lowestpnec.index', [
-            'initial' => [
-                'susId' => $susId,
-                'substanceName' => $substanceName,
-                'casNumber' => $casNumber,
-                'expPred' => $expPred,
-            ],
-        ]);
-    }
-
-    /**
      * Matrix numbers (value columns) the current user may see: 1-7 for everybody, 8-13 for super_admin and admin.
      *
      * @return list<int>

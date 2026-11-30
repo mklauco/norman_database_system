@@ -140,31 +140,6 @@ class EcotoxController extends Controller
     private const EDITOR_NAME_SQL = "(SELECT CONCAT_WS(' ', users.first_name, users.last_name) FROM users WHERE users.id = ecotox_main_3.editor)";
 
     /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-        return redirect()->route('ecotox.home.index');
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
      * Display the specified resource.
      */
     public function show(string $id)
@@ -400,30 +375,6 @@ class EcotoxController extends Controller
         return response()->json($changes);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
-    }
-
     public function filter(Request $request)
     {
         return view('ecotox.filter', [
@@ -505,14 +456,7 @@ class EcotoxController extends Controller
         $filterOptions = $this->filterOptions($query['searchQuery'], $filterColumns, $activeFilters);
         $resultsObjects = $query['ordered'];
 
-        // Apply pagination based on display option
-        if ($request->input('displayOption') == 1) {
-            // Use simple pagination
-            $resultsObjects = $resultsObjects->simplePaginate(200)->withQueryString();
-        } else {
-            // Use cursor pagination
-            $resultsObjects = $resultsObjects->paginate(200)->withQueryString();
-        }
+        $resultsObjects = $resultsObjects->paginate(200)->withQueryString();
 
         $references = EcotoxHarmonised::query()
             ->whereIn('ecotox_id', $resultsObjects->getCollection()->pluck('ecotox_id')->filter()->unique()->values()->all())

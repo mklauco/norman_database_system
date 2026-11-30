@@ -39,35 +39,27 @@
             @endphp
 
             <div class="text-gray-600 flex border-l-2 border-white">
-              @if (isset($request->displayOption) && $request->displayOption == 1)
-                @livewire('backend.query-counter', [
-                    'queryId' => $query_log_id ?? null,
-                    'resultsCount' => $resultsObjectsCount,
-                    'count_again' => ! request()->hasAny(['page', 'tab', 'sort', 'q']),
-                ])
-              @else
-                <div class="flex flex-wrap items-center bg-gray-50 p-3 rounded-lg shadow-xs border border-gray-200">
-                  <div class="flex items-center mr-4">
-                    <span class="text-gray-700">Number of matched records:</span>
-                    <span class="font-bold text-lg ml-2 text-lime-700">{{ number_format($matched, 0, '.', ' ') }}</span>
-                  </div>
-
-                  <div class="flex items-center">
-                    <span class="text-gray-700">of</span>
-                    <span class="font-medium ml-2 text-gray-800">{{ number_format($resultsObjectsCount, 0, '.', ' ') }}</span>
-
-                    @if ($resultsObjectsCount > 0)
-                      <span class="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
-                        @if (($matched / $resultsObjectsCount) * 100 < 0.01)
-                          &le; 0.01% of total
-                        @else
-                          {{ number_format(($matched / $resultsObjectsCount) * 100, 2, '.', ' ') }}% of total
-                        @endif
-                      </span>
-                    @endif
-                  </div>
+              <div class="flex flex-wrap items-center bg-gray-50 p-3 rounded-lg shadow-xs border border-gray-200">
+                <div class="flex items-center mr-4">
+                  <span class="text-gray-700">Number of matched records:</span>
+                  <span class="font-bold text-lg ml-2 text-lime-700">{{ number_format($matched, 0, '.', ' ') }}</span>
                 </div>
-              @endif
+
+                <div class="flex items-center">
+                  <span class="text-gray-700">of</span>
+                  <span class="font-medium ml-2 text-gray-800">{{ number_format($resultsObjectsCount, 0, '.', ' ') }}</span>
+
+                  @if ($resultsObjectsCount > 0)
+                    <span class="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+                      @if (($matched / $resultsObjectsCount) * 100 < 0.01)
+                        &le; 0.01% of total
+                      @else
+                        {{ number_format(($matched / $resultsObjectsCount) * 100, 2, '.', ' ') }}% of total
+                      @endif
+                    </span>
+                  @endif
+                </div>
+              </div>
 
               <div class="py-2 px-2">
                 @auth
@@ -121,9 +113,6 @@
                 <input type="hidden" name="tab" value="{{ $activeTab }}">
                 <input type="hidden" name="sort" value="{{ $sortColumn }}">
                 <input type="hidden" name="direction" value="{{ $sortDirection }}">
-                @if ($request->has('displayOption') && is_scalar($request->input('displayOption')))
-                  <input type="hidden" name="displayOption" value="{{ $request->input('displayOption') }}">
-                @endif
                 <input type="search" name="q" value="{{ $searchText }}" placeholder="Search in results" maxlength="255"
                   class="w-64 rounded-md border-gray-300 text-sm shadow-xs focus:border-lime-500 focus:ring-lime-500">
                 <button type="submit" class="btn-submit">Search</button>

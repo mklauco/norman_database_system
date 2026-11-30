@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 /**
- * Fields of the Lowest PNEC search page (`ecotox.lowestpnec.search`): three plain-text fields and the data type.
+ * Search fields of the Lowest PNEC CSV export (`ecotox.lowestpnec.csv.export`): three plain-text fields and the data type.
  * Bad input goes back to the list with a message instead of a server error (W8).
  */
 class LowestPnecSearchRequest extends FormRequest

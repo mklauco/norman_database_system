@@ -394,7 +394,6 @@ Route::prefix('ecotox')->group(function () {
     Route::prefix('lowestpnec')->group(function () {
         Route::get('index', [LowestPNECController::class, 'index'])->name('ecotox.lowestpnec.index');
         Route::get('data', [LowestPNECController::class, 'getData'])->name('ecotox.lowestpnec.data');
-        Route::get('search/', [LowestPNECController::class, 'search'])->name('ecotox.lowestpnec.search');
         Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->where('sus_id', '[0-9]{1,9}')->name('ecotox.lowestpnec.show');
         Route::get('countAll', [LowestPNECController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.lowestpnec.countAll');
         Route::post('csv/export', [LowestPNECController::class, 'startDownloadJob'])->middleware('auth')->name('ecotox.lowestpnec.csv.export');

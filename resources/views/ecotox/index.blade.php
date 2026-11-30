@@ -18,42 +18,32 @@
           </a>
 
           <div class="text-gray-600 flex border-l-2 border-white">
-            @if (isset($request->displayOption) && $request->displayOption == 1)
-              {{-- Simple output --}}
-              @livewire('backend.query-counter', [
-                  'queryId' => $query_log_id ?? null,
-                  'resultsCount' => $resultsObjectsCount,
-                  'count_again' => ! request()->hasAny(['page', 'tab', 'sort', 'filter', 'q']),
-              ])
-            @else
-              {{-- Advanced output with better styling --}}
-              <div class="flex flex-wrap items-center bg-gray-50 p-3 rounded-lg shadow-xs border border-gray-200">
-                <div class="flex items-center mr-4">
-                  <span class="text-gray-700">Number of matched records:</span>
-                  <span class="font-bold text-lg ml-2 text-lime-700">
-                    {{ number_format($tabCounts['all'], 0, '.', ' ') }}
-                  </span>
-                </div>
-
-                <div class="flex items-center">
-                  <span class="text-gray-700">of</span>
-                  <span class="font-medium ml-2 text-gray-800">
-                    {{ number_format($resultsObjectsCount, 0, '.', ' ') }}
-                  </span>
-
-                  @if (is_numeric($tabCounts['all']) && $resultsObjectsCount > 0)
-                    <span class="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
-                      @if (($tabCounts['all'] / $resultsObjectsCount) * 100 < 0.01)
-                        &le; 0.01% of total
-                      @else
-                        {{ number_format(($tabCounts['all'] / $resultsObjectsCount) * 100, 2, '.', ' ') }}% of
-                        total
-                      @endif
-                    </span>
-                  @endif
-                </div>
+            <div class="flex flex-wrap items-center bg-gray-50 p-3 rounded-lg shadow-xs border border-gray-200">
+              <div class="flex items-center mr-4">
+                <span class="text-gray-700">Number of matched records:</span>
+                <span class="font-bold text-lg ml-2 text-lime-700">
+                  {{ number_format($tabCounts['all'], 0, '.', ' ') }}
+                </span>
               </div>
-            @endif
+
+              <div class="flex items-center">
+                <span class="text-gray-700">of</span>
+                <span class="font-medium ml-2 text-gray-800">
+                  {{ number_format($resultsObjectsCount, 0, '.', ' ') }}
+                </span>
+
+                @if (is_numeric($tabCounts['all']) && $resultsObjectsCount > 0)
+                  <span class="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-medium">
+                    @if (($tabCounts['all'] / $resultsObjectsCount) * 100 < 0.01)
+                      &le; 0.01% of total
+                    @else
+                      {{ number_format(($tabCounts['all'] / $resultsObjectsCount) * 100, 2, '.', ' ') }}% of
+                      total
+                    @endif
+                  </span>
+                @endif
+              </div>
+            </div>
 
             <div class="py-2 px-2">
               @auth
@@ -156,9 +146,6 @@
             <input type="hidden" name="tab" value="{{ $activeTab }}">
             <input type="hidden" name="sort" value="{{ $sortColumn }}">
             <input type="hidden" name="direction" value="{{ $sortDirection }}">
-            @if ($request->has('displayOption') && is_scalar($request->input('displayOption')))
-              <input type="hidden" name="displayOption" value="{{ $request->input('displayOption') }}">
-            @endif
 
             <div class="mt-4 flex flex-wrap items-center gap-2">
               <input type="search" name="q" value="{{ $searchText }}" placeholder="Search in results" maxlength="255"
@@ -331,35 +318,7 @@
             </div>
           </form>
 
-          @if (isset($request->displayOption) && $request->displayOption == 1)
-            {{-- use simple output --}}
-            <div class="flex justify-center space-x-4 mt-4">
-              @if ($resultsObjects->onFirstPage())
-                <span class="w-32 px-4 py-2 text-center text-gray-400 bg-gray-200 rounded-sm cursor-not-allowed">
-                  Previous
-                </span>
-              @else
-                <a href="{{ $resultsObjects->previousPageUrl() }}"
-                  class="w-32 px-4 py-2 text-center text-white bg-stone-500 rounded-sm hover:bg-stone-600">
-                  Previous
-                </a>
-              @endif
-
-              @if ($resultsObjects->hasMorePages())
-                <a href="{{ $resultsObjects->nextPageUrl() }}"
-                  class="w-32 px-4 py-2 text-center text-white bg-stone-500 rounded-sm hover:bg-stone-600">
-                  Next
-                </a>
-              @else
-                <span class="w-32 px-4 py-2 text-center text-gray-400 bg-gray-200 rounded-sm cursor-not-allowed">
-                  Next
-                </span>
-              @endif
-            </div>
-          @else
-            {{-- use advanced output --}}
-            {{ $resultsObjects->links('pagination::tailwind') }}
-          @endif
+          {{ $resultsObjects->links('pagination::tailwind') }}
 
           <!-- Include the modal component -->
           <x-ecotox-modal :auth-check="auth()->check()" :is-super-admin="auth()->check() && auth()->user()->hasRole('super_admin')" />
