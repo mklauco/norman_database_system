@@ -10,13 +10,13 @@
         <div class="p-6 text-gray-900">
           
           <!-- Title -->
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             Literature Chemical Exposure Database
-          </h1>
+          </x-module-title>
           
           <!-- Description -->
           <p class="text-gray-700 leading-relaxed mb-4">
-            Welcome to the Literature Chemical Exposure database module. Content will be added soon.
+            This module serves as a centralised repository of peer-reviewed chemical occurrence and exposure data extracted from scientific literature. It enables researchers and risk assessors to search and filter environmental concentrations, matrices, geographical locations, and analytical metadata across published studies. By systematically capturing literature-derived records alongside direct monitoring datasets, the module expands the chemical exposure evidence base and integrates with NORMAN Substance Database (SusDat) and other NORMAN prioritisation and risk assessment tools.
           </p>
           
         </div>

@@ -20,9 +20,9 @@
           </div>
           
           <!-- Title -->
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             NORMAN Ecotoxicology Database
-          </h1>
+          </x-module-title>
           
           <!-- Description -->
           <p class="text-gray-700 leading-relaxed mb-4">

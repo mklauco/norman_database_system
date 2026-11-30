@@ -7,9 +7,9 @@
     <div class="max-w-6xl mx-auto sm:px-6 lg:px-8">
       <div class="bg-white shadow-lg sm:rounded-lg">
         <div class="p-6 text-gray-900">
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             NORMAN Bioactivity Database
-          </h1>
+          </x-module-title>
 
           <p class="text-gray-700 leading-relaxed mb-4">
             The NORMAN Bioactivity Database provides experimental data on the biological activity and toxicity of individual chemicals relevant to water quality, supporting mixture modelling, the selection of appropriate bioassays, chemical risk assessment, and the prioritisation of substances for environmental monitoring and suspects for confirmation.
