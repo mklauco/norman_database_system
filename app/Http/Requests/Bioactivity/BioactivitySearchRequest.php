@@ -15,6 +15,32 @@ class BioactivitySearchRequest extends FormRequest
     }
 
     /**
+     * Accepts the JSON arrays sent by the multiselect component and the `substances` field of the substance picker.
+     */
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+
+        foreach (['endpoints', 'adverse_effects', 'effect_types', 'assays'] as $field) {
+            $value = $this->input($field);
+
+            if (is_string($value)) {
+                $decoded = json_decode($value, true);
+                $merge[$field] = is_array($decoded) ? $decoded : [];
+            }
+        }
+
+        $substances = $this->input('substances');
+
+        if (is_array($substances) && $substances !== []) {
+            $compounds = $this->input('compounds', []);
+            $merge['compounds'] = array_values(array_unique(array_merge(is_array($compounds) ? $compounds : [], $substances)));
+        }
+
+        $this->merge($merge);
+    }
+
+    /**
      * @return array<string, array<mixed>>
      */
     public function rules(): array

@@ -8,9 +8,9 @@
       <div class="bg-white shadow-lg sm:rounded-lg">
         <div class="p-6 text-gray-900">
 
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             NORMAN Microplastics Database
-          </h1>
+          </x-module-title>
 
           <p class="text-gray-700 leading-relaxed mb-4">
             Microplastics Database is a specialised platform for storing and sharing microplastics (MPs) analytical data across various environmental matrices. Within the module, microplastics are defined as synthetic polymer particles smaller than 5 mm. Analytical results can be searched and filtered based on the methodology applied:

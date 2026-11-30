@@ -10,13 +10,13 @@
         <div class="p-6 text-gray-900">
 
           <!-- Title -->
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             NORMAN Bioassays Monitoring Data Database
-          </h1>
+          </x-module-title>
 
           <!-- Description -->
           <p class="text-gray-700 leading-relaxed mb-4">
-
+            The module delivers harmonized in vitro and in vivo biological effect data from global environmental monitoring campaigns. It enables users to search and filter toxicological endpoints across various environmental matrices. The platform bridges the gap between traditional chemical analysis and effect-based monitoring, supporting data submission and cross-referencing with other NORMAN modules such as <a href="{{ route('codhome.index') }}" class="link-lime-text">NORMAN EMPODAT Database - Chemical Occurrence Data</a>.
           </p>
 
           <!-- Subheading -->
