@@ -24,6 +24,10 @@ final class LowestPnecVoteService
 {
     public const ROLES = ['super_admin', 'admin', 'ecotox'];
 
+    public const ADMIN_ROLES = ['super_admin', 'admin'];
+
+    public const SUPER_ADMIN_ROLES = ['super_admin'];
+
     public const WINNER = 'winner';
 
     public const TIE = 'tie';
@@ -221,6 +225,120 @@ final class LowestPnecVoteService
         }
 
         return ['values' => $values, 'dates' => $dates, 'flags' => $flags, 'exp_pred' => $expPred];
+    }
+
+    /**
+     * Admin override of the multiple list (legacy ajaxAdminLowestPnecNoActive.php): the chosen row becomes the only
+     * active one of its substance and matrix, nothing is deleted. Matrices 1-7 recompute the slots 1-7, matrices 8-13
+     * write only their own slot.
+     *
+     * @return array{lowest_id: int, matrix: int, sus_id: int, changed: bool}
+     */
+    public function setActive(User $user, int $lowestId): array
+    {
+        if (! $user->hasAnyRole(self::ADMIN_ROLES)) {
+            abort(403, 'Only administrators can change the active Lowest PNEC.');
+        }
+
+        return DB::transaction(function () use ($lowestId): array {
+            DB::statement('SELECT pg_advisory_xact_lock(hashtext(?))', [self::LOCK_NAME]);
+
+            $row = DB::table('ecotox_lowestpnec_main')->whereNull('deleted_at')->where('lowest_id', $lowestId)->first();
+            if ($row === null) {
+                abort(404, 'The Lowest PNEC row does not exist.');
+            }
+
+            $susId = (int) $row->sus_id;
+            $matrix = (int) $row->lowest_matrix;
+            $result = ['lowest_id' => $lowestId, 'matrix' => $matrix, 'sus_id' => $susId, 'changed' => false];
+
+            $others = DB::table('ecotox_lowestpnec_main')
+                ->whereNull('deleted_at')
+                ->where('sus_id', $susId)
+                ->where('lowest_matrix', (string) $row->lowest_matrix)
+                ->where('lowest_id', '<>', $lowestId);
+
+            if ((int) $row->lowest_active === 1 && ! (clone $others)->where('lowest_active', 1)->exists()) {
+                return $result;
+            }
+
+            $now = CarbonImmutable::now();
+            DB::table('ecotox_lowestpnec_main')->whereNull('deleted_at')->where('lowest_id', $lowestId)
+                ->update(['lowest_active' => 1, 'lowest_color' => 1, 'updated_at' => $now]);
+            $others->update(['lowest_active' => 0, 'lowest_color' => 2, 'updated_at' => $now]);
+
+            $substanceId = $row->substance_id !== null ? (int) $row->substance_id : $this->substanceId($susId);
+            if ($matrix >= 1 && $matrix <= 7) {
+                if ($substanceId !== null) {
+                    $this->writeValuesRow($susId, $substanceId, $now);
+                }
+            } elseif ($matrix >= 8 && $matrix <= 13) {
+                $this->writeSingleSlot($susId, $substanceId, $matrix, $row, $now);
+            }
+
+            $result['changed'] = true;
+
+            return $result;
+        });
+    }
+
+    /**
+     * Legacy "Verified Lowest PNEC - Settings" (adminVerified.php): the stored vote total of every active Lowest PNEC
+     * row of the matrices 1-7 that has votes becomes the sum of its visible votes in the same matrix. Rows without votes
+     * stay unchanged. Matrices 8-13 are left out (Martin, 2026-11-30): they are bulk imports whose two default votes of 1
+     * would add up to 2 and make about 3 150 substances "verified" (sum > 1).
+     *
+     * @return array{checked: int, changed: int, examples: list<array{lowest_id: int, before: ?int, after: int}>}
+     */
+    public function recalculateVoteTotals(User $user): array
+    {
+        if (! $user->hasAnyRole(self::SUPER_ADMIN_ROLES)) {
+            abort(403, 'Only a super administrator can recalculate the vote totals.');
+        }
+
+        $totals = <<<'SQL'
+            WITH v AS (
+                SELECT 'pnec:'||norman_pnec_id AS k, type_matrix::text AS m, SUM(key_value)::int AS s
+                FROM ecotox_vote_lowest WHERE deleted_at IS NULL AND COALESCE(norman_pnec_id, '') <> '' GROUP BY 1, 2
+                UNION ALL
+                SELECT 'der:'||der_id, type_matrix::text, SUM(key_value)::int
+                FROM ecotox_vote_lowest WHERE deleted_at IS NULL AND COALESCE(der_id, '') <> '' GROUP BY 1, 2
+                UNION ALL
+                SELECT 'calc:'||lowesta_id, type_matrix::text, SUM(key_value)::int
+                FROM ecotox_vote_lowest WHERE deleted_at IS NULL AND COALESCE(lowesta_id, '') <> '' GROUP BY 1, 2
+            ),
+            t AS (
+                SELECT l.id, l.lowest_id, l.lowest_sum_vote AS before, v.s AS after
+                FROM ecotox_lowestpnec_main l
+                JOIN v ON v.k = 'pnec:'||l.norman_pnec_id AND v.m = l.lowest_matrix
+                WHERE l.deleted_at IS NULL AND l.lowest_active = 1 AND l.lowest_matrix IN ('1', '2', '3', '4', '5', '6', '7') AND COALESCE(l.norman_pnec_id, '') <> ''
+                UNION ALL
+                SELECT l.id, l.lowest_id, l.lowest_sum_vote, v.s
+                FROM ecotox_lowestpnec_main l
+                JOIN v ON v.k = 'der:'||l.der_id AND v.m = l.lowest_matrix
+                WHERE l.deleted_at IS NULL AND l.lowest_active = 1 AND l.lowest_matrix IN ('1', '2', '3', '4', '5', '6', '7') AND COALESCE(l.norman_pnec_id, '') = '' AND COALESCE(l.der_id, '') <> ''
+                UNION ALL
+                SELECT l.id, l.lowest_id, l.lowest_sum_vote, v.s
+                FROM ecotox_lowestpnec_main l
+                JOIN v ON v.k = 'calc:'||l.lowesta_id AND v.m = l.lowest_matrix
+                WHERE l.deleted_at IS NULL AND l.lowest_active = 1 AND l.lowest_matrix IN ('1', '2', '3', '4', '5', '6', '7') AND COALESCE(l.norman_pnec_id, '') = '' AND COALESCE(l.der_id, '') = '' AND COALESCE(l.lowesta_id, '') <> ''
+            )
+            SQL;
+
+        return DB::transaction(function () use ($totals): array {
+            DB::statement('SELECT pg_advisory_xact_lock(hashtext(?))', [self::LOCK_NAME]);
+
+            $checked = (int) DB::selectOne($totals.' SELECT COUNT(*) AS n FROM t')->n;
+            $examples = array_map(
+                fn (object $r): array => ['lowest_id' => (int) $r->lowest_id, 'before' => $r->before === null ? null : (int) $r->before, 'after' => (int) $r->after],
+                DB::select($totals.' SELECT lowest_id, before, after FROM t WHERE before IS DISTINCT FROM after ORDER BY lowest_id LIMIT 20')
+            );
+            $changed = DB::affectingStatement(
+                $totals.' UPDATE ecotox_lowestpnec_main m SET lowest_sum_vote = t.after, updated_at = now() FROM t WHERE m.id = t.id AND t.before IS DISTINCT FROM t.after'
+            );
+
+            return ['checked' => $checked, 'changed' => $changed, 'examples' => array_values($examples)];
+        });
     }
 
     private function assertRole(?User $user): void
@@ -704,6 +822,29 @@ final class LowestPnecVoteService
             DB::table('ecotox_lowest_pnec')->where('sus_id', $susId)->update($columns);
         } else {
             DB::table('ecotox_lowest_pnec')->insert($columns + ['sus_id' => $susId, 'created_at' => $now]);
+        }
+    }
+
+    /**
+     * Matrices 8-13: only the slot of the matrix is written (value, date, flag); the values row is created when missing.
+     */
+    private function writeSingleSlot(int $susId, ?int $substanceId, int $matrix, object $row, CarbonImmutable $now): void
+    {
+        $value = (float) $row->lowest_pnec_value;
+        $rounded = $value == 0.0 ? 0.0 : (float) str_replace(' ', '', EcotoxNumberFormat::legacyRound($value));
+        $predicted = in_array($row->lowest_pnec_type, ['P-PNEC', 'P-PNEC pred'], true);
+
+        $columns = [
+            'lowest_pnec_value_'.$matrix => $rounded,
+            'lowest_date_'.$matrix => $row->lowest_year === null ? null : CarbonImmutable::parse($row->lowest_year)->format('Y-m-d H:i:s'),
+            'lowest_exp_pred_'.$matrix => $value == 0.0 ? 0 : ($predicted ? 2 : 1),
+            'updated_at' => $now,
+        ];
+
+        if (DB::table('ecotox_lowest_pnec')->where('sus_id', $susId)->exists()) {
+            DB::table('ecotox_lowest_pnec')->where('sus_id', $susId)->update($columns);
+        } else {
+            DB::table('ecotox_lowest_pnec')->insert($columns + ['sus_id' => $susId, 'substance_id' => $substanceId, 'created_at' => $now]);
         }
     }
 }

@@ -30,6 +30,7 @@ use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationHomeController;
 use App\Http\Controllers\Ecotox\EcotoxCredEvaluationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxFileController;
 use App\Http\Controllers\Ecotox\EcotoxHomeController;
+use App\Http\Controllers\Ecotox\EcotoxLowestPnecAdminController;
 use App\Http\Controllers\Ecotox\EcotoxPnecDerivationController;
 use App\Http\Controllers\Ecotox\EcotoxPnecDerivationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxQualityController;
@@ -409,6 +410,17 @@ Route::prefix('ecotox')->group(function () {
             Route::get('show/{id}', [EcotoxController::class, 'show'])->name('ecotox.data.show');
             Route::get('form/{id}', [EcotoxController::class, 'showForm'])->name('ecotox.data.form');
             Route::get('changes/{ecotoxId}/{columnName}', [EcotoxController::class, 'getChanges'])->name('ecotox.data.changes');
+        });
+    });
+
+    Route::prefix('admin')->middleware(['auth', 'role:super_admin|admin'])->group(function () {
+        Route::get('multiple', [EcotoxLowestPnecAdminController::class, 'multiple'])->name('ecotox.admin.multiple');
+        Route::get('multiple/export', [EcotoxLowestPnecAdminController::class, 'exportMultiple'])->name('ecotox.admin.multiple.export');
+        Route::post('multiple/active/{lowestId}', [EcotoxLowestPnecAdminController::class, 'setActive'])->whereNumber('lowestId')->name('ecotox.admin.multiple.active');
+        Route::get('summary', [EcotoxLowestPnecAdminController::class, 'summary'])->name('ecotox.admin.summary');
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('verified', [EcotoxLowestPnecAdminController::class, 'verified'])->name('ecotox.admin.verified');
+            Route::post('verified/recalculate', [EcotoxLowestPnecAdminController::class, 'recalculate'])->name('ecotox.admin.verified.recalculate');
         });
     });
 

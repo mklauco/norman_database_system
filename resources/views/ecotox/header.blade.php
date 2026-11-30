@@ -33,6 +33,12 @@
     DCT Download
   </x-nav-link-header>
 
+  @role('super_admin|admin')
+  <x-nav-link-header :href="route('ecotox.admin.multiple')" :active="request()->routeIs('ecotox.admin.*')">
+    Admin
+  </x-nav-link-header>
+  @endrole
+
   @role('super_admin')
   <x-nav-link-header :href="route('querylog.index', ['module' => 'ecotox'])" :active="request()->routeIs('querylog.*')">
     History of search
