@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Empodat;
 
+use App\Actions\Empodat\GenerateEmpodatStatisticsAction;
 use App\Http\Controllers\Controller;
 use App\Jobs\Empodat\EmpodatCsvExportJob;
 use App\Models\Backend\File;
@@ -782,6 +783,14 @@ class EmpodatController extends Controller
      */
     private function getDatabaseEntityCount(string $databaseKey): int
     {
+        if ($databaseKey === 'empodat') {
+            $counts = GenerateEmpodatStatisticsAction::latestRecordCounts();
+
+            if ($counts !== null) {
+                return $counts['public_records'];
+            }
+        }
+
         return DatabaseEntity::where('code', $databaseKey)->value('number_of_records') ?? 0;
     }
 

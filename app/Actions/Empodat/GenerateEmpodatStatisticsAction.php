@@ -12,9 +12,13 @@ use RuntimeException;
 /**
  * Computes and stores every EMPODAT statistic in one run.
  *
- * A record is public when its file is neither protected nor deleted. The admin
- * scope ("all") also includes protected files. Records in deleted files, and
- * records without a file, are in neither scope.
+ * A record is public when it has no file, or its file is neither protected nor
+ * deleted. The admin scope ("all") also includes protected files. Records in
+ * deleted files are in neither scope.
+ *
+ * The module card shows every row of empodat_main (`number_of_records`); the
+ * "record_counts" statistic keeps the total, the public count and the
+ * difference (currently unavailable) for the EMPODAT home page and the search.
  *
  * Each aggregation groups empodat_main by file_id once and PHP sorts the
  * per-file counts into the two scopes, so the table is scanned four times in
@@ -27,6 +31,8 @@ class GenerateEmpodatStatisticsAction
     public const SCOPE_PUBLIC = 'public';
 
     public const SCOPE_ALL = 'all';
+
+    public const RECORD_COUNTS_KEY = 'record_counts';
 
     private const SCOPES = [self::SCOPE_PUBLIC, self::SCOPE_ALL];
 
@@ -42,6 +48,7 @@ class GenerateEmpodatStatisticsAction
         }
 
         $startedAt = microtime(true);
+        $allRecords = 0;
         $generatedAt = now();
 
         DB::statement('SET statement_timeout = 1800000');
@@ -57,6 +64,7 @@ class GenerateEmpodatStatisticsAction
                     ->cursor(),
                 $fileScopes,
                 fn (object $row): string => (string) $row->matrix_id,
+                $allRecords,
             );
 
             $substanceCounts = $this->fold(
@@ -125,8 +133,18 @@ class GenerateEmpodatStatisticsAction
 
         $publicTotal = $summary[self::SCOPE_PUBLIC.'_records'];
 
-        DB::transaction(function () use ($rows, $entity, $generatedAt, $publicTotal): void {
-            $entity->update(['number_of_records' => $publicTotal, 'records_counted_at' => now()]);
+        $rows[self::RECORD_COUNTS_KEY] = [
+            'generated_at' => $generatedAt->toISOString(),
+            'total_records' => $allRecords,
+            'public_records' => $publicTotal,
+            'unavailable_records' => $allRecords - $publicTotal,
+        ];
+
+        $summary['total_records'] = $allRecords;
+        $summary['unavailable_records'] = $allRecords - $publicTotal;
+
+        DB::transaction(function () use ($rows, $entity, $generatedAt, $allRecords): void {
+            $entity->update(['number_of_records' => $allRecords, 'records_counted_at' => now()]);
 
             foreach ($rows as $key => $metaData) {
                 $statistic = new Statistic([
@@ -144,6 +162,40 @@ class GenerateEmpodatStatisticsAction
         $summary['duration_seconds'] = (int) round(microtime(true) - $startedAt);
 
         return $summary;
+    }
+
+    /**
+     * The counts of the latest run: every record, the public ones and the
+     * difference. Null until the statistics have run once.
+     *
+     * @return array{total_records: int, public_records: int, unavailable_records: int}|null
+     */
+    public static function latestRecordCounts(): ?array
+    {
+        $entityId = DatabaseEntity::where('code', 'empodat')->value('id');
+
+        if ($entityId === null) {
+            return null;
+        }
+
+        $metaData = Statistic::where('database_entity_id', $entityId)
+            ->where('key', self::RECORD_COUNTS_KEY)
+            ->latest('created_at')
+            ->value('meta_data');
+
+        if (! is_array($metaData)) {
+            $metaData = is_string($metaData) ? json_decode($metaData, true) : null;
+        }
+
+        if (! is_array($metaData)) {
+            return null;
+        }
+
+        return [
+            'total_records' => (int) ($metaData['total_records'] ?? 0),
+            'public_records' => (int) ($metaData['public_records'] ?? 0),
+            'unavailable_records' => (int) ($metaData['unavailable_records'] ?? 0),
+        ];
     }
 
     /**
@@ -174,14 +226,19 @@ class GenerateEmpodatStatisticsAction
      * @param  iterable<object>  $rows  each with file_id and record_count
      * @param  array<int, list<string>>  $fileScopes
      * @param  callable(object): string  $keyOf
+     * @param  int  $allRecords  increased by every row's count, whatever its scope
      * @return array<string, array<string, int>>
      */
-    private function fold(iterable $rows, array $fileScopes, callable $keyOf): array
+    private function fold(iterable $rows, array $fileScopes, callable $keyOf, int &$allRecords = 0): array
     {
         $result = array_fill_keys(self::SCOPES, []);
 
         foreach ($rows as $row) {
-            $scopes = $row->file_id === null ? [] : ($fileScopes[(int) $row->file_id] ?? []);
+            $allRecords += (int) $row->record_count;
+
+            $scopes = $row->file_id === null
+                ? [self::SCOPE_PUBLIC, self::SCOPE_ALL]
+                : ($fileScopes[(int) $row->file_id] ?? []);
 
             if ($scopes === []) {
                 continue;

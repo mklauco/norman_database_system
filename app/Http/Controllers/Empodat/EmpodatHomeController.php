@@ -2,20 +2,23 @@
 
 namespace App\Http\Controllers\Empodat;
 
+use App\Actions\Empodat\GenerateEmpodatStatisticsAction;
 use App\Http\Controllers\Controller;
 use App\Models\Backend\Template;
 use App\Models\DatabaseEntity;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class EmpodatHomeController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(): View
     {
-        //
-        return view('empodat.codhome.index');
+        return view('empodat.codhome.index', [
+            'recordCounts' => GenerateEmpodatStatisticsAction::latestRecordCounts(),
+        ]);
     }
 
     /**

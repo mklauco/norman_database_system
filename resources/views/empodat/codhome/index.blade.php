@@ -19,6 +19,23 @@
             EMPODAT is a database of geo-referenced monitoring and bio-monitoring data on emerging substances in the following matrices: water, sediments, biota, SPM, soil, sewage sludge, and air.
           </p>
           
+          @if ($recordCounts)
+            <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+              <div class="rounded-md bg-slate-100 px-4 py-3">
+                <dt class="text-sm text-gray-600">Total number of records</dt>
+                <dd class="text-xl font-semibold font-mono text-gray-900">{{ number_format($recordCounts['total_records'], 0, '.', ' ') }}</dd>
+              </div>
+              <div class="rounded-md bg-slate-100 px-4 py-3">
+                <dt class="text-sm text-gray-600">Publicly available</dt>
+                <dd class="text-xl font-semibold font-mono text-lime-700">{{ number_format($recordCounts['public_records'], 0, '.', ' ') }}</dd>
+              </div>
+              <div class="rounded-md bg-slate-100 px-4 py-3">
+                <dt class="text-sm text-gray-600">Currently unavailable</dt>
+                <dd class="text-xl font-semibold font-mono text-gray-900">{{ number_format($recordCounts['unavailable_records'], 0, '.', ' ') }}</dd>
+              </div>
+            </dl>
+          @endif
+
           <!-- Subheading -->
           <h2 class="text-lg font-bold text-gray-800 mb-2">The EMPODAT Database consists of:</h2>
           
