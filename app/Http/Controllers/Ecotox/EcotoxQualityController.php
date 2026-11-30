@@ -8,6 +8,7 @@ use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxDerivation;
+use App\Models\Ecotox\EcotoxFile;
 use App\Models\Ecotox\EcotoxLowestPnecAdd;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
@@ -721,6 +722,8 @@ class EcotoxQualityController extends Controller
                     'columnName' => $fieldName,
                     'pnec2' => $values['pnec2'],
                     'pnec3' => $values['pnec3'],
+                    'pnec2File' => $fieldName === 'dossier_available' ? EcotoxFile::linkFor($values['pnec2'], EcotoxFile::SOURCE_DOSSIER) : null,
+                    'pnec3File' => $fieldName === 'dossier_available' ? EcotoxFile::linkFor($values['pnec3'], EcotoxFile::SOURCE_DOSSIER) : null,
                     'isEditable' => false, // Set to true for fields that should be editable
                     'inputType' => 'text',
                     'dropdownOptions' => ['Yes', 'No', 'Unknown', 'Not applicable'],

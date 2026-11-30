@@ -57,7 +57,7 @@
                       <button type="button" wire:click="toggleFiles" class="{{ $buttonPlain }}">Select file</button>
                       <span wire:loading wire:target="dossierUpload" class="text-xs text-gray-500">Uploading...</span>
                       @if ($dossierName)
-                        <span class="text-sm text-gray-900">{{ $dossierName }}</span>
+                        <a href="{{ $dossierUrl }}" target="_blank" class="link-lime-text text-sm">{{ $dossierName }}</a>
                       @endif
                     </div>
                     @error('dossierUpload') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror

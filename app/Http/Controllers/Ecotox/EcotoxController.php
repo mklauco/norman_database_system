@@ -9,6 +9,7 @@ use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxComparativeTableConfig;
 use App\Models\Ecotox\EcotoxComparativeTableInputValues;
+use App\Models\Ecotox\EcotoxFile;
 use App\Models\Ecotox\EcotoxFinal;
 use App\Models\Ecotox\EcotoxHarmonised;
 use App\Models\Ecotox\EcotoxMainFinalChange;
@@ -171,6 +172,12 @@ class EcotoxController extends Controller
             ];
         };
 
+        $fileLinks = fn (string $field): ?array => $field === 'study_available' ? [
+            'original' => EcotoxFile::linkFor($ecotoxOriginal?->study_available, EcotoxFile::SOURCE_STUDY),
+            'harmonised' => EcotoxFile::linkFor($ecotoxHarmonised?->study_available, EcotoxFile::SOURCE_STUDY),
+            'final' => EcotoxFile::linkFor($ecotoxFinal?->study_available, EcotoxFile::SOURCE_STUDY),
+        ] : null;
+
         // Generate table data dynamically from EcotoxComparativeTableConfig
         $tableConfigs = EcotoxComparativeTableConfig::orderBy('order')->get();
         $tableData = [];
@@ -194,6 +201,7 @@ class EcotoxController extends Controller
             // Add the field to the group using header as parameter name, column_name for data retrieval, and column_id for admin display
             $tableData[$group][$header] = [
                 'data' => $getValue($columnName),
+                'files' => $fileLinks($columnName),
                 'column_id' => $columnId,
                 'is_editable' => $config->is_editable ?? false,
                 'input_type' => $config->input_type ?? 'text',
@@ -247,6 +255,12 @@ class EcotoxController extends Controller
             ];
         };
 
+        $fileLinks = fn (string $field): ?array => $field === 'study_available' ? [
+            'original' => EcotoxFile::linkFor($ecotoxOriginal?->study_available, EcotoxFile::SOURCE_STUDY),
+            'harmonised' => EcotoxFile::linkFor($ecotoxHarmonised?->study_available, EcotoxFile::SOURCE_STUDY),
+            'final' => EcotoxFile::linkFor($ecotoxFinal?->study_available, EcotoxFile::SOURCE_STUDY),
+        ] : null;
+
         // Generate table data dynamically from EcotoxComparativeTableConfig
         $tableConfigs = EcotoxComparativeTableConfig::orderBy('order')->get();
         $tableData = [];
@@ -271,6 +285,7 @@ class EcotoxController extends Controller
             // Add the field to the group using header as parameter name, column_name for data retrieval, and column_id for admin_id for admin display
             $tableData[$group][$header] = [
                 'data' => $getValue($columnName),
+                'files' => $fileLinks($columnName),
                 'column_id' => $columnId,
                 'column_name' => $columnName,
                 'is_editable' => $config->is_editable ?? false,
@@ -325,6 +340,9 @@ class EcotoxController extends Controller
                         'original' => $value['data']['original'] ?? '',
                         'harmonised' => $value['data']['harmonised'] ?? '',
                         'final' => $value['data']['final'] ?? '',
+                        'originalFile' => $value['files']['original'] ?? null,
+                        'harmonisedFile' => $value['files']['harmonised'] ?? null,
+                        'finalFile' => $value['files']['final'] ?? null,
                         'finalInput' => $value['data']['final_input'] ?? '',
                         'isEditable' => $value['is_editable'] ?? false,
                         'inputType' => $value['input_type'] ?? 'text',

@@ -23,7 +23,7 @@ use Illuminate\Http\JsonResponse;
 class EcotoxQualityRecordController extends Controller
 {
     /**
-     * @return JsonResponse {title: string, rows: list<array{parameter: string, description: ?string, original: ?string, group: ?string, final: ?string}>}
+     * @return JsonResponse {title: string, rows: list<array{parameter: string, description: ?string, original: ?string, group: ?string, final: ?string, original_url: ?string, final_url: ?string}>}
      */
     public function pnec(string $normanPnecId): JsonResponse
     {
@@ -52,6 +52,8 @@ class EcotoxQualityRecordController extends Controller
                 'original' => $original === null ? '' : $this->susdatCode($field, $final?->substance?->prefixed_code) ?? $this->pnecValue($field, $originalValues),
                 'group' => $this->blank($header->ptab_group),
                 'final' => $final === null ? '' : $this->susdatCode($field, $final->substance?->prefixed_code) ?? $this->pnecValue($field, $finalValues),
+                'original_url' => $this->fileUrl($field, 'dossier_available', $originalValues, EcotoxFile::SOURCE_DOSSIER),
+                'final_url' => $this->fileUrl($field, 'dossier_available', $finalValues, EcotoxFile::SOURCE_DOSSIER),
             ];
         }
 
@@ -59,7 +61,7 @@ class EcotoxQualityRecordController extends Controller
     }
 
     /**
-     * @return JsonResponse {title: string, rows: list<array{parameter: string, description: ?string, original: ?string, group: ?string, final: ?string}>}
+     * @return JsonResponse {title: string, rows: list<array{parameter: string, description: ?string, original: ?string, group: ?string, final: ?string, original_url: ?string, final_url: ?string}>}
      */
     public function biotest(string $ecotoxId): JsonResponse
     {
@@ -85,9 +87,11 @@ class EcotoxQualityRecordController extends Controller
             $rows[] = [
                 'parameter' => (string) $config->header,
                 'description' => $this->blank($config->description),
-                'original' => $original === null ? '' : $this->susdatCode($field, $original->substance?->prefixed_code) ?? $this->plain($originalValues[$field] ?? null),
+                'original' => $original === null ? '' : $this->susdatCode($field, $original->substance?->prefixed_code) ?? $this->studyValue($field, $originalValues),
                 'group' => $this->blank($config->group),
-                'final' => $final === null ? '' : $this->susdatCode($field, $final->substance?->prefixed_code) ?? $this->plain($finalValues[$field] ?? null),
+                'final' => $final === null ? '' : $this->susdatCode($field, $final->substance?->prefixed_code) ?? $this->studyValue($field, $finalValues),
+                'original_url' => $this->fileUrl($field, 'study_available', $originalValues, EcotoxFile::SOURCE_STUDY),
+                'final_url' => $this->fileUrl($field, 'study_available', $finalValues, EcotoxFile::SOURCE_STUDY),
             ];
         }
 
@@ -109,15 +113,41 @@ class EcotoxQualityRecordController extends Controller
 
         $text = $this->plain($values[$field] ?? null);
 
-        if ($field === 'dossier_available' && $text !== '' && ! in_array($text, ['Yes', 'No'], true)) {
-            $fileName = ctype_digit($text)
-                ? EcotoxFile::query()->with('file:id,original_name')->where('legacy_file_id', (int) $text)->first()?->file?->original_name
-                : null;
-
-            return $fileName ?? $text;
+        if ($field === 'dossier_available') {
+            return EcotoxFile::linkFor($text, EcotoxFile::SOURCE_DOSSIER)['name'] ?? $text;
         }
 
         return $text;
+    }
+
+    /**
+     * One biotest field as text; a study file id is shown as its file name (as legacy).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function studyValue(string $field, array $values): string
+    {
+        $text = $this->plain($values[$field] ?? null);
+
+        if ($field === 'study_available') {
+            return EcotoxFile::linkFor($text, EcotoxFile::SOURCE_STUDY)['name'] ?? $text;
+        }
+
+        return $text;
+    }
+
+    /**
+     * The download address of the file the field holds, for users who may download; null otherwise.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function fileUrl(string $field, string $fileField, array $values, int $source): ?string
+    {
+        if ($field !== $fileField || $values === []) {
+            return null;
+        }
+
+        return EcotoxFile::linkFor($values[$field] ?? null, $source)['url'] ?? null;
     }
 
     /**

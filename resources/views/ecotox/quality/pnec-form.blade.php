@@ -195,8 +195,8 @@
                           <span>{{ $row['key'] }}</span>
                         @endif
                       </td>
-                      <td class="border border-gray-300 px-3 py-2">{{ $row['pnec2'] ?? '' }}</td>
-                      <td class="border border-gray-300 px-3 py-2">{{ $row['pnec3'] ?? '' }}</td>
+                      <td class="border border-gray-300 px-3 py-2">@include('ecotox.partials.file-value', ['file' => $row['pnec2File'] ?? null, 'text' => $row['pnec2'] ?? ''])</td>
+                      <td class="border border-gray-300 px-3 py-2">@include('ecotox.partials.file-value', ['file' => $row['pnec3File'] ?? null, 'text' => $row['pnec3'] ?? ''])</td>
                       <td class="border border-gray-300 px-3 py-2">
                         @if ($row['isEditable'])
                           <div>

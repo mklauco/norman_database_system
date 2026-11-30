@@ -186,8 +186,8 @@
                           <span>{{ $row['key'] }}</span>
                         @endif
                       </td>
-                      <td class="border border-gray-300 px-3 py-2">{{ $row['original'] ?? '' }}</td>
-                      <td class="border border-gray-300 px-3 py-2">{{ $row['harmonised'] ?? '' }}</td>
+                      <td class="border border-gray-300 px-3 py-2">@include('ecotox.partials.file-value', ['file' => $row['originalFile'] ?? null, 'text' => $row['original'] ?? ''])</td>
+                      <td class="border border-gray-300 px-3 py-2">@include('ecotox.partials.file-value', ['file' => $row['harmonisedFile'] ?? null, 'text' => $row['harmonised'] ?? ''])</td>
                       <td class="border border-gray-300 px-3 py-2">
                         @if ($row['isEditable'])
                           <div>
@@ -212,11 +212,11 @@
                                 @endforeach
                               </select>
                             @else
-                              <span>{{ $row['final'] ?? '' }}</span>
+                              <span>@include('ecotox.partials.file-value', ['file' => $row['finalFile'] ?? null, 'text' => $row['final'] ?? ''])</span>
                             @endif
                           </div>
                         @else
-                          <span>{{ $row['final'] ?? '' }}</span>
+                          <span>@include('ecotox.partials.file-value', ['file' => $row['finalFile'] ?? null, 'text' => $row['final'] ?? ''])</span>
                         @endif
                       </td>
                       <td class="border border-gray-300 px-3 py-2 text-center">

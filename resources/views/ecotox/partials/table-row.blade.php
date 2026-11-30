@@ -24,17 +24,33 @@
   </template>
 
   <template x-if="row.type === 'data'">
-      <td class="border border-gray-300 px-3 py-2" x-text="row.original ?? ''"></td>
+      <td class="border border-gray-300 px-3 py-2">
+          <template x-if="row.originalFile">
+              <span>
+                  <template x-if="row.originalFile.url"><a :href="row.originalFile.url" target="_blank" class="link-lime-text" x-text="row.originalFile.name"></a></template>
+                  <template x-if="!row.originalFile.url"><span x-text="row.originalFile.name"></span></template>
+              </span>
+          </template>
+          <template x-if="!row.originalFile"><span x-text="row.original ?? ''"></span></template>
+      </td>
   </template>
 
   <template x-if="row.type === 'data'">
-      <td class="border border-gray-300 px-3 py-2" x-text="row.harmonised ?? ''"></td>
+      <td class="border border-gray-300 px-3 py-2">
+          <template x-if="row.harmonisedFile">
+              <span>
+                  <template x-if="row.harmonisedFile.url"><a :href="row.harmonisedFile.url" target="_blank" class="link-lime-text" x-text="row.harmonisedFile.name"></a></template>
+                  <template x-if="!row.harmonisedFile.url"><span x-text="row.harmonisedFile.name"></span></template>
+              </span>
+          </template>
+          <template x-if="!row.harmonisedFile"><span x-text="row.harmonised ?? ''"></span></template>
+      </td>
   </template>
 
   <template x-if="row.type === 'data'">
       <td class="border border-gray-300 px-3 py-2">
           <!-- Editable Fields -->
-          <template x-if="row.isEditable">
+          <template x-if="row.isEditable && row.inputType !== 'file'">
               <div>
                   <!-- Text Input -->
                   <template x-if="row.inputType === 'text'">
@@ -73,8 +89,12 @@
           </template>
 
           <!-- Non-Editable Fields -->
-          <template x-if="!row.isEditable">
-              <span x-text="row.final ?? ''"></span>
+          <template x-if="!(row.isEditable && row.inputType !== 'file')">
+              <span>
+                  <template x-if="row.finalFile && row.finalFile.url"><a :href="row.finalFile.url" target="_blank" class="link-lime-text" x-text="row.finalFile.name"></a></template>
+                  <template x-if="row.finalFile && !row.finalFile.url"><span x-text="row.finalFile.name"></span></template>
+                  <template x-if="!row.finalFile"><span x-text="row.final ?? ''"></span></template>
+              </span>
           </template>
       </td>
   </template>

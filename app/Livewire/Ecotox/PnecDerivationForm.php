@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Livewire\Ecotox;
 
+use App\Models\Ecotox\EcotoxFile;
 use App\Models\User;
 use App\Services\Ecotox\PnecDerivationFormService;
 use App\Services\Ecotox\PnecDerivationWriteService;
@@ -201,11 +202,13 @@ class PnecDerivationForm extends Component
 
         $files = $this->showFiles ? $this->form()->dossierFiles($this->substanceId) : [];
         $dossierName = null;
+        $dossierUrl = null;
         $dossierId = (int) ($this->values['dossier_available'] ?? 0);
         if ($dossierId > 0) {
             foreach ($this->form()->dossierFiles($this->substanceId) as $file) {
                 if ($file['legacy_file_id'] === $dossierId) {
                     $dossierName = $file['name'];
+                    $dossierUrl = route('ecotox.file.download', ['source' => EcotoxFile::SOURCE_DOSSIER, 'fileId' => $dossierId]);
                 }
             }
         }
@@ -214,6 +217,7 @@ class PnecDerivationForm extends Component
             'groups' => $groups,
             'files' => $files,
             'dossierName' => $dossierName,
+            'dossierUrl' => $dossierUrl,
         ]);
     }
 

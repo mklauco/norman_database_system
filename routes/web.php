@@ -28,6 +28,7 @@ use App\Http\Controllers\Ecotox\EcotoxController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationHomeController;
 use App\Http\Controllers\Ecotox\EcotoxCredEvaluationPdfController;
+use App\Http\Controllers\Ecotox\EcotoxFileController;
 use App\Http\Controllers\Ecotox\EcotoxHomeController;
 use App\Http\Controllers\Ecotox\EcotoxPnecDerivationController;
 use App\Http\Controllers\Ecotox\EcotoxPnecDerivationPdfController;
@@ -410,6 +411,8 @@ Route::prefix('ecotox')->group(function () {
             Route::get('changes/{ecotoxId}/{columnName}', [EcotoxController::class, 'getChanges'])->name('ecotox.data.changes');
         });
     });
+
+    Route::get('file/{source}/{fileId}', [EcotoxFileController::class, 'download'])->whereIn('source', ['1', '2'])->whereNumber('fileId')->middleware(['auth', 'role:super_admin|admin|ecotox'])->name('ecotox.file.download');
 
     Route::get('e/countAll', [EcotoxController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.ecotox.countAll');
     Route::get('ee/countAll', [EcotoxHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.countAll');

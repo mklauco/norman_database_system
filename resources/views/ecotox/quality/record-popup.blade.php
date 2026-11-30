@@ -55,9 +55,15 @@
           <template x-for="(row, index) in rows" :key="index">
             <tr class="odd:bg-gray-100">
               <td class="p-1 font-medium" x-bind:title="row.description" x-text="row.parameter"></td>
-              <td class="p-1 break-words" x-text="row.original"></td>
+              <td class="p-1 break-words">
+                <template x-if="row.original_url"><a :href="row.original_url" target="_blank" class="link-lime-text" x-text="row.original"></a></template>
+                <template x-if="!row.original_url"><span x-text="row.original"></span></template>
+              </td>
               <td class="p-1" x-text="row.group"></td>
-              <td class="p-1 break-words" x-text="row.final"></td>
+              <td class="p-1 break-words">
+                <template x-if="row.final_url"><a :href="row.final_url" target="_blank" class="link-lime-text" x-text="row.final"></a></template>
+                <template x-if="!row.final_url"><span x-text="row.final"></span></template>
+              </td>
             </tr>
           </template>
         </tbody>
