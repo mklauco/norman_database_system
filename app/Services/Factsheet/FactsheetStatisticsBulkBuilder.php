@@ -536,7 +536,7 @@ class FactsheetStatisticsBulkBuilder
      *
      * The PNEC lives in `ecotox_lowest_pnec`, keyed by the numeric part of the
      * SusDat code, so it is joined through `susdat_substances.code` rather than
-     * by id.
+     * by id. Rows hidden by soft delete are skipped.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -547,6 +547,7 @@ class FactsheetStatisticsBulkBuilder
         DB::table('empodat_main as em')
             ->join('susdat_substances as ss', 'ss.id', '=', 'em.substance_id')
             ->join('ecotox_lowest_pnec as p', 'p.sus_id', '=', DB::raw('ss.code::integer'))
+            ->whereNull('p.deleted_at')
             ->whereIn('em.matrix_id', $this->surfaceMatrixIds)
             ->where('em.concentration_indicator_id', self::MEASURED_VALUE_INDICATOR)
             ->whereNotNull('p.lowest_pnec_value_1')

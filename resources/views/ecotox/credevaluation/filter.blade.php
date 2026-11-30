@@ -13,75 +13,31 @@
             loading: false,
             seconds: 0,
             timerInterval: null,
-            controller: null,
-            startTimer() {
-                this.seconds = 0;
-                this.timerInterval = setInterval(() => {
-                    this.seconds++;
-                }, 1000);
-                // Create AbortController for the fetch request
-                this.controller = new AbortController();
-            },
-            stopTimer() {
-                clearInterval(this.timerInterval);
-                this.seconds = 0;
-            },
-            cancelRequest() {
-                // Abort the fetch request if it exists
-                if (this.controller) {
-                    this.controller.abort();
-                }
-                // Stop the timer
-                this.stopTimer();
-                // Reset loading state
-                this.loading = false;
-                // Show feedback to user
-                alert('Search request has been cancelled.');
-            },
-            formatTime(totalSeconds) {
-                const minutes = Math.floor(totalSeconds / 60);
-                const seconds = totalSeconds % 60;
-                return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-            },
-            submitForm(event) {
-                // Prevent default form submission
-                event.preventDefault();
-        
-                // Set loading state and start timer
-                this.loading = true;
-                this.startTimer();
-        
-                // Get form data
-                const form = event.target;
-                const formData = new FormData(form);
-                const queryString = new URLSearchParams(formData).toString();
-                const url = form.action + '?' + queryString;
-        
-                // Use fetch with AbortController
-                fetch(url, {
-                        method: 'GET',
-                        signal: this.controller.signal
-                    })
-                    .then(response => {
-                        // Handle the response
-                        if (response.ok) {
-                            window.location.href = url; // Navigate to results page
-                        } else {
-                            throw new Error('Search failed');
-                        }
-                    })
-                    .catch(error => {
-                        if (error.name === 'AbortError') {
-                            console.log('Search was cancelled');
-                        } else {
-                            console.error('Error:', error);
-                            alert('There was an error processing your search. Please try again.');
-                        }
-                        this.loading = false;
-                        this.stopTimer();
-                    });
-            }
-        }" @submit="submitForm($event)" name="searchEcotox" id="searchEcotox"
+          startTimer() {
+              this.seconds = 0;
+              this.timerInterval = setInterval(() => {
+                  this.seconds++;
+              }, 1000);
+          },
+          stopTimer() {
+              clearInterval(this.timerInterval);
+              this.seconds = 0;
+          },
+          cancelRequest() {
+              window.stop();
+              this.stopTimer();
+              this.loading = false;
+          },
+          formatTime(totalSeconds) {
+              const minutes = Math.floor(totalSeconds / 60);
+              const seconds = totalSeconds % 60;
+              return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+          },
+          submitForm() {
+              this.loading = true;
+              this.startTimer();
+          }
+      }" @pageshow.window="loading = false; stopTimer()" @submit="submitForm()" name="searchEcotox" id="searchEcotox"
           action="{{ route('ecotox.credevaluation.search.search') }}" method="GET">
 
           <!-- Full-screen overlay with timer and cancel button -->

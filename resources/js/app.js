@@ -19,9 +19,6 @@ import './bootstrap';
 // Import the ecotox modal component
 import './alpine-components/ecotox-modal.js';
 
-// Import the CRED evaluation modal component
-import './alpine-components/cred-evaluation-modal.js';
-
 // Import the Empodat modal component
 import './alpine-components/empodat-modal.js';
 
@@ -34,7 +31,6 @@ import './search-parameters-collapse.js';
 // Register the components when Livewire starts Alpine
 document.addEventListener('alpine:init', () => {
     Alpine.data('ecotoxModal', window.ecotoxModal);
-    Alpine.data('credEvaluationModal', window.credEvaluationModal);
     Alpine.data('empodatModal', window.empodatModal);
     Alpine.data('multiselect', window.multiselect);
 });

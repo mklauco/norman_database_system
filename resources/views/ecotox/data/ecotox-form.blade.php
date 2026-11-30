@@ -77,7 +77,7 @@
               @endif
             </h1>
             @if ($recordId)
-              <p class="text-gray-700">Viewing Record ID: {{ $recordId }}</p>
+              <p class="text-gray-700">Viewing Record ID: <span class="font-mono">{{ $recordId }}</span></p>
             @else
               <p class="text-gray-700">This is the detailed view of an ECOTOX record.</p>
             @endif
@@ -94,15 +94,15 @@
                 </div>
                 <div>
                   <h3 class="text-sm font-medium text-gray-800 mb-1">Substance</h3>
-                  <p class="text-sm text-teal-800 font-mono">{{ $record['substance']->name ?? 'N/A' }}</p>
+                  <p class="text-sm text-teal-800 font-mono">{{ $record['substance']->name ?? '' }}</p>
                 </div>
                 <div>
                   <h3 class="text-sm font-medium text-gray-800 mb-1">CAS Number</h3>
-                  <p class="text-sm text-teal-800 font-mono">{{ $record['substance']->cas_number ?? 'N/A' }}</p>
+                  <p class="text-sm text-teal-800 font-mono">{{ $record['substance']->cas_number ?? '' }}</p>
                 </div>
                 <div>
                   <h3 class="text-sm font-medium text-gray-800 mb-1">Substance Code</h3>
-                  <p class="text-sm text-teal-800 font-mono">{{ $record['substance']->prefixed_code ?? 'N/A' }}</p>
+                  <p class="text-sm text-teal-800 font-mono">{{ $record['substance']->prefixed_code ?? '' }}</p>
                 </div>
               </div>
             </div>
@@ -143,23 +143,23 @@
                 </tr>
                 <tr>
                   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Substance Name</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->name ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->name ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->name ?? 'N/A' }}</td>
+                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->name ?? '' }}</td>
+                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->name ?? '' }}</td>
+                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->name ?? '' }}</td>
                   <td class="border border-gray-300 px-3 py-2">-</td>
                 </tr>
                 <tr class="bg-gray-50">
                   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">CAS Number</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->cas_number ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->cas_number ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->cas_number ?? 'N/A' }}</td>
+                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->cas_number ?? '' }}</td>
+                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->cas_number ?? '' }}</td>
+                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->cas_number ?? '' }}</td>
                   <td class="border border-gray-300 px-3 py-2">-</td>
                 </tr>
                 <tr>
                   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Substance Code</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
-                  <td class="border border-gray-300 px-3 py-2">{{ $record['substance']->prefixed_code ?? 'N/A' }}</td>
+                  <td class="border border-gray-300 px-3 py-2 font-mono">{{ $record['substance']->prefixed_code ?? '' }}</td>
+                  <td class="border border-gray-300 px-3 py-2 font-mono">{{ $record['substance']->prefixed_code ?? '' }}</td>
+                  <td class="border border-gray-300 px-3 py-2 font-mono">{{ $record['substance']->prefixed_code ?? '' }}</td>
                   <td class="border border-gray-300 px-3 py-2">-</td>
                 </tr>
                 
@@ -179,27 +179,27 @@
                           <div>
                             <div class="font-semibold">{{ $row['key'] }}</div>
                             <div class="text-xs text-gray-500">
-                              ID: {{ $row['columnId'] ?? 'N/A' }}
+                              ID: {{ $row['columnId'] ?? '' }}
                             </div>
                           </div>
                         @else
                           <span>{{ $row['key'] }}</span>
                         @endif
                       </td>
-                      <td class="border border-gray-300 px-3 py-2">{{ $row['original'] ?? 'N/A' }}</td>
-                      <td class="border border-gray-300 px-3 py-2">{{ $row['harmonised'] ?? 'N/A' }}</td>
+                      <td class="border border-gray-300 px-3 py-2">@include('ecotox.partials.file-value', ['file' => $row['originalFile'] ?? null, 'text' => $row['original'] ?? ''])</td>
+                      <td class="border border-gray-300 px-3 py-2">@include('ecotox.partials.file-value', ['file' => $row['harmonisedFile'] ?? null, 'text' => $row['harmonised'] ?? ''])</td>
                       <td class="border border-gray-300 px-3 py-2">
                         @if ($row['isEditable'])
                           <div>
                             @if ($row['inputType'] === 'text')
                               <input type="text" 
-                                     value="{{ $row['final'] ?? '' }}"
+                                     value="{{ $row['finalInput'] ?? '' }}"
                                      class="w-full px-2 py-1 border border-gray-300 rounded-sm focus:outline-hidden focus:ring-2 focus:ring-slate-500"
                                      placeholder="Enter text">
                             @elseif ($row['inputType'] === 'numeric')
                               <input type="number" 
                                      step="any"
-                                     value="{{ $row['final'] ?? '' }}"
+                                     value="{{ $row['finalInput'] ?? '' }}"
                                      class="w-full px-2 py-1 border border-gray-300 rounded-sm focus:outline-hidden focus:ring-2 focus:ring-slate-500"
                                      placeholder="Enter number">
                             @elseif ($row['inputType'] === 'dropdown')
@@ -212,11 +212,11 @@
                                 @endforeach
                               </select>
                             @else
-                              <span>{{ $row['final'] ?? 'N/A' }}</span>
+                              <span>@include('ecotox.partials.file-value', ['file' => $row['finalFile'] ?? null, 'text' => $row['final'] ?? ''])</span>
                             @endif
                           </div>
                         @else
-                          <span>{{ $row['final'] ?? 'N/A' }}</span>
+                          <span>@include('ecotox.partials.file-value', ['file' => $row['finalFile'] ?? null, 'text' => $row['final'] ?? ''])</span>
                         @endif
                       </td>
                       <td class="border border-gray-300 px-3 py-2 text-center">
@@ -304,9 +304,9 @@
                                       <tr class="border-b border-gray-200">
                     <td class="border border-gray-300 px-3 py-2" x-text="change.change_date"></td>
                     <td class="border border-gray-300 px-3 py-2" x-text="change.user_name || 'Unknown'"></td>
-                    <td class="border border-gray-300 px-3 py-2" x-text="change.change_old || 'N/A'"></td>
-                    <td class="border border-gray-300 px-3 py-2" x-text="change.change_new || 'N/A'"></td>
-                    <td class="border border-gray-300 px-3 py-2" x-text="change.change_type || 'N/A'"></td>
+                    <td class="border border-gray-300 px-3 py-2" x-text="change.change_old ?? ''"></td>
+                    <td class="border border-gray-300 px-3 py-2" x-text="change.change_new ?? ''"></td>
+                    <td class="border border-gray-300 px-3 py-2" x-text="change.change_type ?? ''"></td>
                   </tr>
                 </template>
               </tbody>
