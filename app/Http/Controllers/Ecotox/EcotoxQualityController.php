@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ecotox;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Ecotox\EcotoxSubstanceSearchRequest;
+use App\Http\Requests\Ecotox\LowestPnecVoteRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -14,10 +15,13 @@ use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
 use App\Models\Susdat\Substance;
 use App\Models\User;
+use App\Services\Ecotox\LowestPnecVoteService;
 use App\Support\EcotoxNumberFormat;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class EcotoxQualityController extends Controller
 {
@@ -98,6 +102,7 @@ class EcotoxQualityController extends Controller
         }
 
         $result = $this->result($request, $substance);
+        $result['voting'] = $this->votingData($result, $substance);
 
         $database_key = 'ecotox.pnec3';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
@@ -137,6 +142,94 @@ class EcotoxQualityController extends Controller
             'request' => $request,
             'searchParameters' => ['substances' => collect([$substance->name])],
         ]);
+    }
+
+    /**
+     * Save the current editor's votes of one matrix block (W31) and show the outcome on the same tab.
+     */
+    public function vote(LowestPnecVoteRequest $request, LowestPnecVoteService $service): RedirectResponse
+    {
+        $substance = Substance::findOrFail((int) $request->input('substance'));
+        $matrix = (int) $request->input('matrix');
+        $tab = collect(self::BLOCKS)->search(fn (array $block): bool => $block['matrix'] === $matrix);
+
+        $votes = [];
+        foreach ((array) $request->input('votes') as $key => $value) {
+            $votes[(string) $key] = (int) $value;
+        }
+
+        $back = redirect()->route('ecotox.quality.search.search', ['substances' => [$substance->id], 'tab' => $tab]);
+
+        try {
+            $outcome = $service->save($request->user(), (int) $substance->code, $matrix, $votes);
+        } catch (ValidationException $e) {
+            return $back->withErrors($e->errors());
+        }
+
+        $labels = array_map(fn (string $key): string => $this->candidateLabel($key), $outcome['keys']);
+
+        $message = match ($outcome['status']) {
+            'winner' => 'Lowest PNEC saved: '.($labels[0] ?? '').' (sum '.$outcome['sum'].')',
+            'tie' => 'Tie: candidates '.implode(', ', $labels).' have the same sum '.$outcome['sum'].'; no new Lowest PNEC',
+            default => 'Votes saved; no candidate has a vote of 1 or more',
+        };
+
+        return $back->with('success', e($message));
+    }
+
+    /**
+     * The PNEC ID as the results table shows it, for a vote key.
+     */
+    private function candidateLabel(string $key): string
+    {
+        [$type, $id] = array_pad(explode(':', $key, 2), 2, '');
+
+        return match ($type) {
+            'der' => 'NORMAN PNEC '.$id,
+            'calc' => 'Calculated',
+            default => $id,
+        };
+    }
+
+    /**
+     * What the vote UI of the active tab needs, for the Ecotox editors only (null for everybody else): the current
+     * user's votes, the sums of all editors and the editors who voted in the block.
+     *
+     * @param  array<string, mixed>  $result
+     * @return ?array{matrix: int, substance: int, keys: list<string>, mine: array<string, int>, sums: array<string, int>, byUser: array<int, array<string, int>>, editors: array<int, string>, complete: bool}
+     */
+    private function votingData(array $result, Substance $substance): ?array
+    {
+        $user = Auth::user();
+
+        if ($user === null || ! $user->hasAnyRole(LowestPnecVoteService::ROLES) || $result['activeTab'] === null || $result['candidateKeys'] === []) {
+            return null;
+        }
+
+        $matrix = self::BLOCKS[$result['activeTab']]['matrix'];
+        $votes = app(LowestPnecVoteService::class)->blockVotes((int) $substance->code, $matrix);
+        $byUser = $votes['byUser'];
+        $mine = $byUser[$user->id] ?? [];
+        $keys = $result['candidateKeys'];
+
+        $editorIds = array_values(array_unique([...array_keys($byUser), $user->id]));
+        $names = $this->editorNames($editorIds);
+        $editors = [];
+        foreach ($editorIds as $id) {
+            $editors[$id] = $names[$id] ?? ('User '.$id);
+        }
+        asort($editors);
+
+        return [
+            'matrix' => $matrix,
+            'substance' => $substance->id,
+            'keys' => $keys,
+            'mine' => $mine,
+            'sums' => $votes['sums'],
+            'byUser' => $byUser,
+            'editors' => $editors,
+            'complete' => array_diff($keys, array_keys($mine)) === [],
+        ];
     }
 
     /**
@@ -266,7 +359,7 @@ class EcotoxQualityController extends Controller
      * Everything the results page and the CSV show: the tabs with their counts, the rows of the active tab (searched and
      * sorted) and the Lowest PNEC history of its matrix.
      *
-     * @return array{substance: Substance, tabs: array<string, array{label: string, count: int}>, activeTab: ?string, matched: int, tabTotal: int, rows: list<array<string, mixed>>, searchText: string, sortColumn: string, sortDirection: string, afLabel: string, history: list<array<string, mixed>>}
+     * @return array{substance: Substance, tabs: array<string, array{label: string, count: int}>, activeTab: ?string, matched: int, tabTotal: int, rows: list<array<string, mixed>>, searchText: string, sortColumn: string, sortDirection: string, afLabel: string, history: list<array<string, mixed>>, candidateKeys: list<string>}
      */
     private function result(Request $request, Substance $substance): array
     {
@@ -294,12 +387,14 @@ class EcotoxQualityController extends Controller
 
         $rows = [];
         $history = [];
+        $candidateKeys = [];
         $tabTotal = 0;
         $matrix = 0;
 
         if ($activeTab !== null) {
             $matrix = self::BLOCKS[$activeTab]['matrix'];
             $rows = $blocks[$activeTab];
+            $candidateKeys = array_values(array_unique(array_column($rows, 'vote_key')));
             $tabTotal = count($rows);
             $rows = $this->searched($rows, $searchText);
             $rows = $this->sorted($rows, $sortColumn, $sortDirection);
@@ -318,6 +413,7 @@ class EcotoxQualityController extends Controller
             'sortDirection' => $sortDirection,
             'afLabel' => $this->afLabel($matrix),
             'history' => $history,
+            'candidateKeys' => $candidateKeys,
         ];
     }
 
@@ -393,6 +489,7 @@ class EcotoxQualityController extends Controller
                 'biotest_id' => $ecotoxId,
                 'biotest_link' => $ecotoxId !== '' ? 'biotest' : null,
                 'der_id' => $d->der_id,
+                'vote_key' => LowestPnecVoteService::key('der', $d->der_id),
             ]);
         }
 
@@ -417,6 +514,7 @@ class EcotoxQualityController extends Controller
                 'editor' => $editors[$p->editor] ?? null,
                 'biotest_id' => $ecotoxId,
                 'biotest_link' => $plain ? null : 'biotest',
+                'vote_key' => LowestPnecVoteService::key('pnec', $p->norman_pnec_id),
             ]);
         }
 
@@ -435,6 +533,7 @@ class EcotoxQualityController extends Controller
                 'remarks' => null,
                 'editor' => $editors[$c->lowesta_editor] ?? null,
                 'biotest_id' => $base,
+                'vote_key' => LowestPnecVoteService::key('calc', $c->lowesta_id),
             ]);
         }
 
@@ -465,6 +564,7 @@ class EcotoxQualityController extends Controller
             'biotest_id' => '',
             'biotest_link' => null,
             'der_id' => null,
+            'vote_key' => '',
         ];
     }
 
@@ -605,6 +705,7 @@ class EcotoxQualityController extends Controller
                 'editor' => $editors[$l->lowest_editor] ?? null,
                 'base_id' => $l->lowest_base_id,
                 'base_type' => $l->lowest_base_name === 'ecotox_id' ? 'biotest' : 'pnec',
+                'sum_vote' => $l->lowest_sum_vote,
                 'date' => $l->lowest_year?->format('d.m.Y H:i'),
                 'active' => $l->lowest_active === 1,
             ];

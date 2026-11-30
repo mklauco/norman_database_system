@@ -36,6 +36,16 @@
               };
               $columns = \App\Http\Controllers\Ecotox\EcotoxQualityController::COLUMNS;
               $columns['af'] = $afLabel;
+              $voting = $result['voting'] ?? null;
+              if ($voting !== null) {
+                  $voteState = [
+                      'me' => auth()->id(),
+                      'viewing' => auth()->id(),
+                      'votes' => collect($voting['keys'])->mapWithKeys(fn ($key) => [$key => (int) ($voting['mine'][$key] ?? 0)])->all(),
+                      'byUser' => (object) $voting['byUser'],
+                      'error' => '',
+                  ];
+              }
             @endphp
 
             <div class="text-gray-600 flex border-l-2 border-white">
@@ -121,10 +131,32 @@
                 @endif
               </form>
 
-              <div class="mt-4 overflow-x-auto">
+              <div class="mt-4 overflow-x-auto"
+                @if ($voting !== null)
+                  x-data="{
+                    ...@js($voteState),
+                    shown(key) { const v = (this.byUser[this.viewing] || {})[key]; return v === undefined ? '' : v; },
+                    check(event) {
+                      this.error = '';
+                      const seen = [];
+                      for (const key of Object.keys(this.votes)) {
+                        const v = Number(this.votes[key]);
+                        if (! Number.isInteger(v) || v < 0 || v > 3) { this.error = 'A vote must be a number from 0 to 3.'; break; }
+                        if (v !== 0 && seen.includes(v)) { this.error = v + ' has already been used!'; break; }
+                        seen.push(v);
+                      }
+                      if (this.error !== '') { event.preventDefault(); }
+                    },
+                  }"
+                @endif>
                 <table class="table-standard">
                   <thead>
-                    <tr class="bg-gray-600 text-white">
+                    <tr @class([
+                        'text-white',
+                        'bg-gray-600' => $voting === null,
+                        'bg-lime-700' => $voting !== null && $voting['complete'],
+                        'bg-amber-600' => $voting !== null && ! $voting['complete'],
+                    ])>
                       @foreach ($columns as $key => $label)
                         <th>
                           @if ($key === 'pdf')
@@ -141,6 +173,17 @@
                           @endif
                         </th>
                       @endforeach
+                      @if ($voting !== null)
+                        <th>
+                          Vote (0-3)
+                          <select x-model.number="viewing" aria-label="Editor" class="mt-1 block rounded-md border-gray-300 py-0.5 text-xs text-gray-900 focus:border-lime-500 focus:ring-lime-500">
+                            @foreach ($voting['editors'] as $editorId => $editorName)
+                              <option value="{{ $editorId }}">{{ $editorName }}@if ($editorId === auth()->id()) (you)@endif</option>
+                            @endforeach
+                          </select>
+                        </th>
+                        <th>&Sigma;</th>
+                      @endif
                     </tr>
                   </thead>
                   <tbody>
@@ -183,14 +226,46 @@
                             <a href="{{ route('ecotox.pnecderivation.pdf', $row['der_id']) }}" target="_blank" class="link-lime-text">PDF</a>
                           @endif
                         </td>
+                        @if ($voting !== null)
+                          <td class="p-1 whitespace-nowrap">
+                            <select x-show="viewing === me" x-model.number="votes[@js($row['vote_key'])]" aria-label="Vote" class="rounded-md border-gray-300 py-0.5 text-sm focus:border-lime-500 focus:ring-lime-500">
+                              @foreach ([0, 1, 2, 3] as $option)
+                                <option value="{{ $option }}">{{ $option }}</option>
+                              @endforeach
+                            </select>
+                            <span x-show="viewing !== me" x-text="shown(@js($row['vote_key']))"></span>
+                          </td>
+                          <td class="p-1 text-right font-semibold">{{ ($voting['sums'][$row['vote_key']] ?? 0) > 0 ? $voting['sums'][$row['vote_key']] : '' }}</td>
+                        @endif
                       </tr>
                     @empty
                       <tr>
-                        <td colspan="{{ count($columns) }}" class="py-8 text-center text-gray-500">No records match this search.</td>
+                        <td colspan="{{ count($columns) + ($voting !== null ? 2 : 0) }}" class="py-8 text-center text-gray-500">No records match this search.</td>
                       </tr>
                     @endforelse
                   </tbody>
                 </table>
+
+                @if ($voting !== null)
+                  <form method="POST" action="{{ route('ecotox.quality.vote') }}" x-on:submit="check($event)" class="mt-3 flex flex-wrap items-center gap-3">
+                    @csrf
+                    <input type="hidden" name="substance" value="{{ $voting['substance'] }}">
+                    <input type="hidden" name="matrix" value="{{ $voting['matrix'] }}">
+                    <template x-for="(vote, key) in votes" :key="key">
+                      <input type="hidden" :name="'votes[' + key + ']'" :value="vote">
+                    </template>
+                    <button type="submit" class="btn-submit">Save</button>
+                    <span class="text-sm text-gray-600">Each vote 1-3 can be used once; 0 means no vote.</span>
+                    <span x-show="error !== ''" x-text="error" class="text-sm font-medium text-red-700"></span>
+                    @if ($errors->any())
+                      <ul class="w-full text-sm font-medium text-red-700">
+                        @foreach ($errors->all() as $message)
+                          <li>{{ $message }}</li>
+                        @endforeach
+                      </ul>
+                    @endif
+                  </form>
+                @endif
 
                 <p class="mt-2 text-sm text-gray-600">Showing {{ number_format(count($rows), 0, '.', ' ') }} entries{{ $isFiltered ? ' (filtered from '.number_format($result['tabTotal'], 0, '.', ' ').' total entries)' : '' }}</p>
               </div>
@@ -210,6 +285,7 @@
                         <th>PNEC value</th>
                         <th>Editor</th>
                         <th>PNEC ID</th>
+                        <th>&Sigma; votes</th>
                         <th>Date</th>
                       </tr>
                     </thead>
@@ -234,6 +310,7 @@
                                 x-on:click.prevent="$dispatch('quality-record', { type: @js($item['base_type']), id: @js($item['base_id']) })">{{ $item['base_id'] }}</a>
                             @endif
                           </td>
+                          <td class="p-1 text-right">{{ $item['sum_vote'] }}</td>
                           <td class="p-1 whitespace-nowrap">{{ $item['date'] }}</td>
                         </tr>
                       @endforeach

@@ -439,6 +439,7 @@ Route::prefix('ecotox')->group(function () {
         Route::get('search/filter/', [EcotoxQualityController::class, 'filter'])->name('ecotox.quality.search.filter');
         Route::get('search/search/', [EcotoxQualityController::class, 'search'])->name('ecotox.quality.search.search');
         Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->middleware('auth')->name('ecotox.quality.search.export');
+        Route::post('vote', [EcotoxQualityController::class, 'vote'])->middleware(['auth', 'role:super_admin|admin|ecotox'])->name('ecotox.quality.vote');
         Route::get('record/pnec/{normanPnecId}', [EcotoxQualityRecordController::class, 'pnec'])->where('normanPnecId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.pnec');
         Route::get('record/biotest/{ecotoxId}', [EcotoxQualityRecordController::class, 'biotest'])->where('ecotoxId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.biotest');
         Route::get('form/{id}', [EcotoxQualityController::class, 'showForm'])->name('ecotox.quality.form');

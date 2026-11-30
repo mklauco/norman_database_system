@@ -13,6 +13,7 @@ use App\Models\Ecotox\LowestPNEC;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Ecotox\PNEC3;
 use App\Models\Susdat\Substance;
+use App\Services\Ecotox\KocBcfReader;
 use App\Services\Ecotox\LowestPnecCsvWriter;
 use App\Support\EcotoxNumberFormat;
 use Carbon\Carbon;
@@ -222,15 +223,7 @@ class LowestPNECController extends Controller
             return [null, null];
         }
 
-        $row = DB::table('susdat_usepa')->where('substance_id', $substance->id)->first();
-        if (! $row) {
-            return [null, null];
-        }
-
-        $koc = $row->usepa_Koc_min_experimental ?: $row->usepa_Koc_min_predicted;
-        $bcf = $row->usepa_BCF_experimental ?: $row->usepa_BCF_predicted;
-
-        return [$koc ? (float) $koc : null, $bcf ? (float) $bcf : null];
+        return KocBcfReader::forSubstanceId((int) $substance->id);
     }
 
     /**
