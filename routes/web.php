@@ -19,6 +19,9 @@ use App\Http\Controllers\Backend\TemplateController;
 use App\Http\Controllers\Backend\UsageStatisticsController;
 use App\Http\Controllers\Backend\UserActivityController;
 use App\Http\Controllers\Backend\UserLoginRetentionController;
+use App\Http\Controllers\Bioactivity\BioactivityController;
+use App\Http\Controllers\Bioactivity\BioactivityHomeController;
+use App\Http\Controllers\Bioactivity\BioactivitySearchController;
 use App\Http\Controllers\Bioassay\BioassayController;
 use App\Http\Controllers\Bioassay\BioassayHomeController;
 use App\Http\Controllers\Bioassay\StatisticsController as BioassayStatisticsController;
@@ -925,6 +928,14 @@ Route::prefix('hazards')->middleware(['auth', 'role:super_admin'])->group(functi
 
 Route::prefix('microplastics')->middleware(['auth', 'module.access:microplastics,microplastics'])->group(function () {
     Route::get('/', [MicroplasticsHomeController::class, 'index'])->name('microplastics.home.index');
+});
+
+Route::prefix('bioactivity')->name('bioactivity.')->middleware(['auth', 'module.access:bioactivity,bioactivity'])->group(function () {
+    Route::get('/', [BioactivityHomeController::class, 'index'])->name('home.index');
+    Route::match(['get', 'post'], 'search', [BioactivitySearchController::class, 'filter'])->name('search.filter');
+    Route::match(['get', 'post'], 'results', [BioactivitySearchController::class, 'search'])->name('search.results');
+    Route::post('results/export', [BioactivitySearchController::class, 'export'])->name('search.export');
+    Route::get('records/{bioactivity}', [BioactivityController::class, 'show'])->name('search.show');
 });
 
 Route::get('/send-test-email', [EmailTestController::class, 'sendTestEmail'])->middleware('auth');
