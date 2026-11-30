@@ -13,76 +13,32 @@
           loading: false, 
           seconds: 0,
           timerInterval: null,
-          controller: null,
           startTimer() {
               this.seconds = 0;
               this.timerInterval = setInterval(() => {
                   this.seconds++;
               }, 1000);
-              // Create AbortController for the fetch request
-              this.controller = new AbortController();
           },
           stopTimer() {
               clearInterval(this.timerInterval);
               this.seconds = 0;
           },
           cancelRequest() {
-              // Abort the fetch request if it exists
-              if (this.controller) {
-                  this.controller.abort();
-              }
-              // Stop the timer
+              window.stop();
               this.stopTimer();
-              // Reset loading state
               this.loading = false;
-              // Show feedback to user
-              alert('Search request has been cancelled.');
           },
           formatTime(totalSeconds) {
               const minutes = Math.floor(totalSeconds / 60);
               const seconds = totalSeconds % 60;
               return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
           },
-          submitForm(event) {
-              // Prevent default form submission
-              event.preventDefault();
-              
-              // Set loading state and start timer
+          submitForm() {
               this.loading = true;
               this.startTimer();
-              
-              // Get form data
-              const form = event.target;
-              const formData = new FormData(form);
-              const queryString = new URLSearchParams(formData).toString();
-              const url = form.action + '?' + queryString;
-              
-              // Use fetch with AbortController
-              fetch(url, {
-                  method: 'GET',
-                  signal: this.controller.signal
-              })
-              .then(response => {
-                  // Handle the response
-                  if (response.ok) {
-                      window.location.href = url; // Navigate to results page
-                  } else {
-                      throw new Error('Search failed');
-                  }
-              })
-              .catch(error => {
-                  if (error.name === 'AbortError') {
-                      console.log('Search was cancelled');
-                  } else {
-                      console.error('Error:', error);
-                      alert('There was an error processing your search. Please try again.');
-                  }
-                  this.loading = false;
-                  this.stopTimer();
-              });
           }
-      }" 
-        @submit="submitForm($event)"
+      }" @pageshow.window="loading = false; stopTimer()" 
+        @submit="submitForm()"
         name="searchEcotox" 
         id="searchEcotox" 
         action="{{route('ecotox.data.search.search')}}" 
@@ -136,7 +92,7 @@
             Substance:
           </div>
           <div>
-            @livewire('shared.substance-picker', ['multiple' => false, 'scope' => 'ecotox', 'existingSubstances' => $request->substances])
+            @livewire('shared.substance-picker', ['multiple' => false, 'scope' => 'ecotox', 'experimentalFilter' => true, 'existingSubstances' => $request->substances])
           </div>
         </div>
       </div>
@@ -187,7 +143,7 @@
   
   <div class="m-2">
     <ul class="list-disc list-inside text-gray-700 text-sm">
-      <li>All search criteria are optional. If you do not select any criteria, all data will be displayed.</li>
+      <li>Select a substance to search. The results list all Ecotox records of that substance.</li>
       <li>Each time the search is executed, the search options are recorded in the database for future reference and performance improvements.</li>
       <li>We encourage users to register for a free account to save-&-view their search criteria and results.</li>
     </ul>

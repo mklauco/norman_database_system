@@ -7,13 +7,17 @@
         </div>
       @endif
       <div class="pb-4 sm:p-8 bg-white shadow-sm sm:rounded-lg">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-4 pb-6 px-2">
+          <img src="{{ asset('images/norman-logo.png') }}" alt="NORMAN logo" class="h-12 sm:h-14 w-auto">
+          <h1 class="text-3xl md:text-4xl font-bold text-lime-700 text-center">NORMAN Database System</h1>
+        </div>
         <div class="text-center border-b-2 border-lime-400 p-2">
           NORMAN organises the development and maintenance of various web-based databases for the collection & evaluation of data / information on emerging substances in the environment
         </div>
         
         <div class="mt-4">
           
-          <div class="grid lg:grid-cols-3 gap-8 rounded-none ">
+          <div class="grid lg:grid-cols-3 lg:auto-rows-fr gap-8 rounded-none">
             @foreach ($databases as $d)
               {{-- Authorization is now handled in the controller, no need to check here --}}
               @php
@@ -25,13 +29,13 @@
                   $link = route($d->dashboard_route_name);
                 }
               @endphp
-              <a href="{{ $link }}" @if($external == true) target="_blank"@endif>
-                  <div class="rounded-none bg-white border-gray-100 shadow-lg rounded-md overflow-hidden border-b-2 border-white @if($external == true) hover:border-cyan-500 hover:text-cyan-500 @else   hover:border-lime-400 hover:text-lime-500 @endif">
-                    <div class="flex rounded-0">
+              <a href="{{ $link }}" class="flex" @if($external == true) target="_blank"@endif>
+                  <div class="flex flex-col w-full rounded-none bg-white border-gray-100 shadow-lg rounded-md overflow-hidden border-b-2 border-white @if($external == true) hover:border-cyan-500 hover:text-cyan-500 @else   hover:border-lime-400 hover:text-lime-500 @endif">
+                    <div class="flex flex-1 rounded-0">
                       <div id="icon" class="flex items-top justify-center py-4 px-4 mt-2 ">
                         <i class="{{ $d->image_path }}"></i>
                       </div>
-                      <div id="text" class="flex-1">
+                      <div id="text" class="flex flex-1 flex-col">
                         <div class="py-4 pr-2">
                           <span class="font-bold">{{$d->name}}</span>
                           @if(!$d->is_public)
@@ -39,7 +43,7 @@
                           @endif
                           <span class="block text-gray-500 text-sm">{{$d->description}}</span>
                         </div>
-                        <div class="flex justify-end">
+                        <div class="flex justify-end mt-auto">
                           <div class="text-gray-500 text-xs py-2 pr-2">
                             @if($external == true)
                             <span>Link to external entity:</span><span class="text-gray-500 hover:text-cyan-600"> {{$link}}</span>

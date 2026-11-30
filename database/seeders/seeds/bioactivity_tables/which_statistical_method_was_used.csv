@@ -1,0 +1,8 @@
+id,name
+1,Hill
+2,Linear
+3,Log-logistic
+4,Probit
+5,Gain/loss
+6,Other
+7,Unknown

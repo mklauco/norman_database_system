@@ -11,9 +11,9 @@
         <div class="p-6 text-gray-900">
 
           <!-- Title -->
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             NORMAN Antibiotic Resistant Bacteria/Genes Database
-          </h1>
+          </x-module-title>
 
           <!-- Description with floated image -->
           <div class="mb-4">

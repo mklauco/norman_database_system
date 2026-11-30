@@ -8,6 +8,7 @@
       <div class="bg-white overflow-hidden shadow-lg sm:rounded-lg">
         
         <div class="p-6 text-gray-900">
+          <x-module-title>NORMAN Substance Database &ndash; NORMAN SusDat</x-module-title>
           <h2 class="text-xl font-semibold text-gray-800 mb-4">Search substances</h2>
 
           <!-- Introductory text -->

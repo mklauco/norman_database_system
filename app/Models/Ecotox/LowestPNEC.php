@@ -6,10 +6,12 @@ use App\Models\Susdat\Substance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LowestPNEC extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     /**
      * The table associated with the model.
@@ -35,6 +37,37 @@ class LowestPNEC extends Model
         'lowest_pnec_value_7',
         'lowest_pnec_value_8',
         'lowest_exp_pred',
+        'lowest_pnec_value_9',
+        'lowest_pnec_value_10',
+        'lowest_pnec_value_11',
+        'lowest_pnec_value_12',
+        'lowest_pnec_value_13',
+        'lowest_exp_pred_1',
+        'lowest_exp_pred_2',
+        'lowest_exp_pred_3',
+        'lowest_exp_pred_4',
+        'lowest_exp_pred_5',
+        'lowest_exp_pred_6',
+        'lowest_exp_pred_7',
+        'lowest_exp_pred_8',
+        'lowest_exp_pred_9',
+        'lowest_exp_pred_10',
+        'lowest_exp_pred_11',
+        'lowest_exp_pred_12',
+        'lowest_exp_pred_13',
+        'lowest_date_1',
+        'lowest_date_2',
+        'lowest_date_3',
+        'lowest_date_4',
+        'lowest_date_5',
+        'lowest_date_6',
+        'lowest_date_7',
+        'lowest_date_8',
+        'lowest_date_9',
+        'lowest_date_10',
+        'lowest_date_11',
+        'lowest_date_12',
+        'lowest_date_13',
     ];
 
     /**
@@ -54,6 +87,37 @@ class LowestPNEC extends Model
         'lowest_pnec_value_7' => 'float',
         'lowest_pnec_value_8' => 'float',
         'lowest_exp_pred' => 'integer',
+        'lowest_pnec_value_9' => 'float',
+        'lowest_pnec_value_10' => 'float',
+        'lowest_pnec_value_11' => 'float',
+        'lowest_pnec_value_12' => 'float',
+        'lowest_pnec_value_13' => 'float',
+        'lowest_exp_pred_1' => 'integer',
+        'lowest_exp_pred_2' => 'integer',
+        'lowest_exp_pred_3' => 'integer',
+        'lowest_exp_pred_4' => 'integer',
+        'lowest_exp_pred_5' => 'integer',
+        'lowest_exp_pred_6' => 'integer',
+        'lowest_exp_pred_7' => 'integer',
+        'lowest_exp_pred_8' => 'integer',
+        'lowest_exp_pred_9' => 'integer',
+        'lowest_exp_pred_10' => 'integer',
+        'lowest_exp_pred_11' => 'integer',
+        'lowest_exp_pred_12' => 'integer',
+        'lowest_exp_pred_13' => 'integer',
+        'lowest_date_1' => 'datetime',
+        'lowest_date_2' => 'datetime',
+        'lowest_date_3' => 'datetime',
+        'lowest_date_4' => 'datetime',
+        'lowest_date_5' => 'datetime',
+        'lowest_date_6' => 'datetime',
+        'lowest_date_7' => 'datetime',
+        'lowest_date_8' => 'datetime',
+        'lowest_date_9' => 'datetime',
+        'lowest_date_10' => 'datetime',
+        'lowest_date_11' => 'datetime',
+        'lowest_date_12' => 'datetime',
+        'lowest_date_13' => 'datetime',
     ];
 
     /**
@@ -113,25 +177,5 @@ class LowestPNEC extends Model
         }
 
         return $query;
-    }
-
-    /**
-     * Get the PNEC3 record associated with this record.
-     *
-     * RelationInfo: ecotox_lowestpnec_main.lowest_base_id = ecotox_pnec3.norman_pnec_id
-     */
-    public function pnec3()
-    {
-        return $this->belongsTo(PNEC3::class, 'lowest_base_id', 'norman_pnec_id');
-    }
-
-    /**
-     * Get the editor (user) associated with this record.
-     *
-     * RelationInfo: ecotox_lowestpnec_main.lowest_editor = users.id
-     */
-    public function editor()
-    {
-        return $this->belongsTo(\App\Models\User::class, 'lowest_editor', 'id');
     }
 }

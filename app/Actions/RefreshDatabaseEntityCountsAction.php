@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\ARBG\BacteriaMain;
 use App\Models\ARBG\GeneMain;
+use App\Models\Bioactivity\Bioactivity;
 use App\Models\Bioassay\FieldStudy;
 use App\Models\DatabaseEntity;
 use App\Models\Ecotox\EcotoxFinal;
@@ -93,6 +94,16 @@ class RefreshDatabaseEntityCountsAction
     }
 
     /**
+     * Newest of the given timestamps, ignoring NULLs; NULL when all are NULL.
+     */
+    private function newestNonNull(mixed ...$timestamps): mixed
+    {
+        $present = array_filter($timestamps, fn (mixed $timestamp): bool => $timestamp !== null);
+
+        return $present === [] ? null : max($present);
+    }
+
+    /**
      * @return array<string, callable(): array{0: int, 1: mixed}>
      */
     private function definitions(): array
@@ -102,7 +113,7 @@ class RefreshDatabaseEntityCountsAction
             'factsheets' => fn (): array => [Substance::count(), Substance::max('updated_at')],
             'ecotox' => fn (): array => [
                 LowestPNEC::count() + EcotoxFinal::count(),
-                LowestPNEC::max('updated_at'),
+                $this->newestNonNull(LowestPNEC::max('updated_at'), EcotoxFinal::max('updated_at')),
             ],
             'ecotox.ecotox' => fn (): array => [EcotoxFinal::count(), EcotoxFinal::max('updated_at')],
             'ecotox.pnec' => fn (): array => [LowestPNEC::count(), LowestPNEC::max('updated_at')],
@@ -120,6 +131,7 @@ class RefreshDatabaseEntityCountsAction
             'indoor' => fn (): array => [IndoorMain::count(), IndoorMain::max('updated_at')],
             'passive' => fn (): array => [PassiveSamplingMain::count(), PassiveSamplingMain::max('updated_at')],
             'bioassay' => fn (): array => [FieldStudy::count(), FieldStudy::max('updated_at')],
+            'bioactivity' => fn (): array => [Bioactivity::count(), Bioactivity::max('updated_at')],
             'literature' => fn (): array => [LiteratureTempMain::count(), LiteratureTempMain::max('updated_at')],
             'prioritisation' => fn (): array => [
                 MonitoringDanube::count()

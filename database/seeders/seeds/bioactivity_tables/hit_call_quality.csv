@@ -1,0 +1,12 @@
+id,name
+1,"Yes, a good curve was fitted"
+2,"Only highest conc above baseline, active"
+3,"Only one conc above baseline, active"
+4,"Multiple points above baseline, inactive"
+5,Noisy data
+6,Borderline active
+7,Borderline inactive
+8,Gain AC50 < lowest conc & loss AC50 < mean conc
+9,Hit-call potentially confounded by overfitting
+10,Biochemical assay with < 50% efficacy
+11,Unknown
