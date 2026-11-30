@@ -162,7 +162,7 @@ class EcotoxController extends Controller
         }
 
         // Helper function to get value from models
-        $display = fn (mixed $value): mixed => is_float($value) ? EcotoxNumberFormat::stored($value) : ($value ?? 'N/A');
+        $display = fn (mixed $value): mixed => is_float($value) ? EcotoxNumberFormat::stored($value) : ($value ?? '');
         $getValue = function ($field) use ($ecotoxOriginal, $ecotoxHarmonised, $ecotoxFinal, $display) {
             return [
                 'original' => $display($ecotoxOriginal?->$field),
@@ -237,7 +237,7 @@ class EcotoxController extends Controller
         }
 
         // Helper function to get value from models
-        $display = fn (mixed $value): mixed => is_float($value) ? EcotoxNumberFormat::stored($value) : ($value ?? 'N/A');
+        $display = fn (mixed $value): mixed => is_float($value) ? EcotoxNumberFormat::stored($value) : ($value ?? '');
         $getValue = function ($field) use ($ecotoxOriginal, $ecotoxHarmonised, $ecotoxFinal, $display) {
             return [
                 'original' => $display($ecotoxOriginal?->$field),
@@ -364,7 +364,7 @@ class EcotoxController extends Controller
             ->map(function ($change) {
                 return [
                     'id' => $change->id,
-                    'change_date' => $change->change_date ? $change->change_date->format('Y-m-d H:i:s') : 'N/A',
+                    'change_date' => $change->change_date ? $change->change_date->format('Y-m-d H:i:s') : '',
                     'user_name' => $change->user ? $change->user->getFormattedNameAttribute() : 'Unknown',
                     'change_old' => $change->change_old,
                     'change_new' => $change->change_new,

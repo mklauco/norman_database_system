@@ -14,7 +14,7 @@
               <div>
                   <div class="font-semibold" x-text="row.key"></div>
                   <div class="text-xs text-gray-500">
-                      ID: <span x-text="row.columnId || 'N/A'"></span>
+                      ID: <span x-text="row.columnId ?? ''"></span>
                   </div>
               </div>
           @else
@@ -24,11 +24,11 @@
   </template>
 
   <template x-if="row.type === 'data'">
-      <td class="border border-gray-300 px-3 py-2" x-text="row.original || 'N/A'"></td>
+      <td class="border border-gray-300 px-3 py-2" x-text="row.original ?? ''"></td>
   </template>
 
   <template x-if="row.type === 'data'">
-      <td class="border border-gray-300 px-3 py-2" x-text="row.harmonised || 'N/A'"></td>
+      <td class="border border-gray-300 px-3 py-2" x-text="row.harmonised ?? ''"></td>
   </template>
 
   <template x-if="row.type === 'data'">
@@ -74,7 +74,7 @@
 
           <!-- Non-Editable Fields -->
           <template x-if="!row.isEditable">
-              <span x-text="row.final || 'N/A'"></span>
+              <span x-text="row.final ?? ''"></span>
           </template>
       </td>
   </template>

@@ -16,7 +16,7 @@
                     Ecotox Record ID: <span class="font-mono" x-text="recordId"></span>
                 </h3>
                 <h3 class="text-lg font-semibold text-lime-200">
-                    Biotest ID: <span class="font-mono" x-text="record?.ecotox_id || 'N/A'"></span>
+                    Biotest ID: <span class="font-mono" x-text="record?.ecotox_id ?? ''"></span>
                 </h3>
             </div>
             <button @click="closeModal()" class="text-white hover:text-gray-200 text-xl">

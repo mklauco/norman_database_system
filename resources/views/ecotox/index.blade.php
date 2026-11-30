@@ -213,7 +213,7 @@
                             <div class="flex space-x-2">
                               <a href="#" class="link-lime-text" title="Click to view details"
                                 x-on:click.prevent="openModal('{{ $e->ecotox_id }}')">
-                                {{ $e->ecotox_id ?? 'N/A' }}
+                                {{ $e->ecotox_id ?? '' }}
                               </a>
                               <a href="{{ route('ecotox.data.form', $e->ecotox_id) }}"
                                  class="link-lime-text text-xs"
@@ -222,25 +222,25 @@
                               </a>
                             </div>
                           @else
-                            {{ $e->ecotox_id ?? 'N/A' }}
+                            {{ $e->ecotox_id ?? '' }}
                           @endif
                         </td>
-                        <td class="p-1 text-center">{{ $e->taxonomic_group ?? 'N/A' }}</td>
+                        <td class="p-1 text-center">{{ $e->taxonomic_group ?? '' }}</td>
                         <td class="p-1">
-                          <div class="italic">{{ $e->scientific_name ?? 'N/A' }}</div>
+                          <div class="italic">{{ $e->scientific_name ?? '' }}</div>
                           @if ($e->common_name)
                             <div class="text-xs text-gray-500">{{ $e->common_name }}</div>
                           @endif
                         </td>
-                        <td class="p-1 text-center">{{ $e->endpoint ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->duration ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->effect_measurement ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->test_type ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->standard_test ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->test_item ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->ph ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->exposure_regime ?? 'N/A' }}</td>
-                        <td class="p-1 text-center">{{ $e->purity ?? 'N/A' }}</td>
+                        <td class="p-1 text-center">{{ $e->endpoint ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->duration ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->effect_measurement ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->test_type ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->standard_test ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->test_item ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->ph ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->exposure_regime ?? '' }}</td>
+                        <td class="p-1 text-center">{{ $e->purity ?? '' }}</td>
                         <td class="p-1 text-center">{{ $e->concentration_qualifier ?? '' }}</td>
                         <td class="p-1 text-center">
                           @if ($e->concentration_value !== null && $e->concentration_value !== '')
@@ -248,13 +248,11 @@
                             @if ($e->unit_concentration)
                               <div class="text-xs text-gray-500">{{ $e->unit_concentration }}</div>
                             @endif
-                          @else
-                            <span class="text-gray-400">N/A</span>
                           @endif
                         </td>
-                        <td class="p-1 text-center">{{ $e->measured_or_nominal ?? 'N/A' }}</td>
+                        <td class="p-1 text-center">{{ $e->measured_or_nominal ?? '' }}</td>
                         @if ($isEditor)
-                          <td class="p-1 text-center">{{ $e->reliability_study ?? 'N/A' }}</td>
+                          <td class="p-1 text-center">{{ $e->reliability_study ?? '' }}</td>
                         @endif
                         <td class="p-1 text-center">
                           @if (filled($e->reference_id) && $references->has($e->ecotox_id))
@@ -274,13 +272,9 @@
                           @endif
                         </td>
                         @if ($isEditor)
-                          <td class="p-1 text-center">{{ $e->use_study ?? 'N/A' }}</td>
+                          <td class="p-1 text-center">{{ $e->use_study ?? '' }}</td>
                           <td class="p-1 text-center">
-                            @if ($e->editorUser)
-                              {{ $e->editorUser->full_name }}
-                            @else
-                              N/A
-                            @endif
+                            {{ $e->editorUser?->full_name }}
                           </td>
                         @endif
                       </tr>

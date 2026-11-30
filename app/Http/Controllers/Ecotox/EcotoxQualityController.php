@@ -643,8 +643,8 @@ class EcotoxQualityController extends Controller
         // Helper function to get value from models
         $getValue = function ($field) use ($pnec2, $pnec3) {
             return [
-                'pnec2' => $pnec2?->$field ?? 'N/A',
-                'pnec3' => $pnec3?->$field ?? 'N/A',
+                'pnec2' => $pnec2?->$field ?? '',
+                'pnec3' => $pnec3?->$field ?? '',
             ];
         };
 
@@ -737,8 +737,8 @@ class EcotoxQualityController extends Controller
         $record = [
             'norman_pnec_id' => $id,
             'substance' => $primaryRecord->substance,
-            'matrix_habitat' => $primaryRecord->matrix_habitat ?? 'N/A',
-            'pnec_type' => $primaryRecord->pnec_type ?? 'N/A',
+            'matrix_habitat' => $primaryRecord->matrix_habitat ?? '',
+            'pnec_type' => $primaryRecord->pnec_type ?? '',
         ];
 
         return view('ecotox.quality.pnec-form', [
