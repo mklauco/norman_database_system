@@ -14,7 +14,7 @@
           <p class="text-gray-700 leading-relaxed mb-4">
             The NORMAN Substance Factsheets module serves as a comprehensive, centralized repository of information for emerging substances of concern. It aggregates critical data from multiple NORMAN modules to provide an integrated overview of chemical properties, environmental occurrence, and ecotoxicological relevance. Designed as a central entry point for researchers, risk assessors, and regulatory authorities, each factsheet consolidates key chemical and environmental profiles for substances cataloged in the NORMAN Substance Database (SusDat). By querying a substance via its NORMAN SusDat ID, chemical name, CAS Registry Number, or StdInChIKey, users can immediately access:
           </p>
-          <ul class="list-disc pl-6 text-gray-700 leading-relaxed space-y-1">
+          <ul class="list-disc pl-6 text-gray-700">
             <li>Chemical Identity &amp; Properties</li>
             <li>Suspect Lists &amp; Regulatory Context</li>
             <li>Environmental Occurrence</li>
