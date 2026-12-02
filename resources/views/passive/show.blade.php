@@ -26,13 +26,13 @@
 
   $unit = filled($am?->am_unit) ? ' [' . $am->am_unit . ']' : '';
 
-  // Each field: [label, value, optional style flag ('mono')]. Empty values are hidden, as in the legacy pop-up.
+  // Legacy layout: four headings, one label/value table each. Items: [label, value, kind?]; ['sub', title]; ['map'].
   $sections = [];
 
-  $sections['Station and Location'] = [
+  $sections['SAMPLE - BASIC DATA'] = [
       ['Name of country', $m->country?->name],
       ['Name of other country (trans-boundary sites)', $lookups['country_other']],
-      ['Station name', $m->station_name],
+      ['Station Name', $m->station_name],
       ['Short sample code', $m->short_sample_code],
       ['Sample code', $m->sample_code],
       ['Provider\'s code', $m->provider_code],
@@ -43,55 +43,44 @@
       ['Specific locations', $m->specific_locations],
       ['Latitude', $m->latitude_decimal],
       ['Longitude', $m->longitude_decimal],
+      ['map'],
       ['Precision of coordinates', $lookups['precision']],
       ['Altitude [m]', $m->altitude],
       ['Proxy pressures', $lookups['proxy']],
-      ['Proxy pressures - other', $m->dpr_other],
-  ];
-
-  $sections['Passive Sampling Stretch'] = [
+      ['Other', $m->dpr_other],
       ['Passive sampling stretch', $m->ds_passive_sampling_stretch],
       ['Stretch start and end', $m->ds_stretch_start_and_end],
-      ['Longitude start-point', $m->ds_longitude_start_point_decimal],
-      ['Latitude start-point', $m->ds_latitude_start_point_decimal],
-      ['Longitude end-point', $m->ds_longitude_end_point_decimal],
-      ['Latitude end-point', $m->ds_latitude_end_point_decimal],
+      ['Longitude Start-point', $m->ds_longitude_start_point_decimal],
+      ['Latitude Start-point', $m->ds_latitude_start_point_decimal],
+      ['Longitude End-point', $m->ds_longitude_end_point_decimal],
+      ['Latitude End-point', $m->ds_latitude_end_point_decimal],
       ['Precision of coordinates', $lookups['ds_precision']],
       ['Altitude [m]', $m->ds_altitude],
       ['Proxy pressures', $lookups['ds_proxy']],
-      ['Proxy pressures - other', $m->ds_dpr_other],
-  ];
-
-  $sections['Sampling'] = [
+      ['Other', $m->ds_dpr_other],
       ['Sample matrix', $lookups['matrix']],
-      ['Sample matrix - other', $m->matrix_other],
+      ['Other', $m->matrix_other],
       ['Type of sampling', $lookups['type_sampling']],
-      ['Type of sampling - other', $m->type_sampling_other],
+      ['Other', $m->type_sampling_other],
       ['Passive sampler', $lookups['passive_sampler']],
-      ['Passive sampler - other', $m->passive_sampler_other],
+      ['Other', $m->passive_sampler_other],
       ['Sampler type', $lookups['sampler_type']],
-      ['Sampler type - other', $m->sampler_type_other],
+      ['Other', $m->sampler_type_other],
       ['Sampler mass [g]', $m->sampler_mass],
       ['Sampler surface area [cm²]', $m->sampler_surface_area],
       ['Date of sampling start', $samplingDate],
       ['Exposure time - days', $m->exposure_time_days],
       ['Exposure time - hours', $m->exposure_time_hours],
-      ['Date of analysis', $m->date_of_analysis?->format('d.m.Y')],
-      ['Time of analysis', $timeOfAnalysis],
-  ];
-
-  $sections['Water Body and Data Source'] = [
+      ['Date of Analysis', $m->date_of_analysis?->format('d.m.Y')],
+      ['Time of Analysis', $timeOfAnalysis],
       ['Name of river / estuary / lake / reservoir / sea', $m->name],
-      ['River basin / sea region name', $lookups['basin']],
-      ['River basin / sea region name - other', $m->basin_name_other],
+      ['River Basin / Sea Region Name', $lookups['basin']],
+      ['Other', $m->basin_name_other],
       ['Type of data source', $lookups['data_source_type']],
-      ['Type of data source - other', $m->dts_other],
+      ['Other', $m->dts_other],
       ['Type of monitoring', $lookups['monitoring_type']],
-      ['Type of monitoring - other', $m->dtm_other],
+      ['Other', $m->dtm_other],
       ['Title of project, reference - website/DOI/etc.', $m->title_of_project],
-  ];
-
-  $sections['Environmental Parameters'] = [
       ['pH', $m->ph],
       ['Temperature [°C]', $m->temperature],
       ['SPM conc. [mg/l]', $m->spm_conc],
@@ -100,34 +89,29 @@
       ['Hardness', $m->hardness],
       ['O2 [mg/l]', $m->o2_1],
       ['O2 [%]', $m->o2_2],
-      ['BOD5', $m->bod5],
-      ['H2S', $m->h2s],
+      ['BOD5 [mg/l]', $m->bod5],
+      ['H2S [mg/l]', $m->h2s],
       ['P(PO4) [mg/l]', $m->p_po4],
       ['N(NO2) [mg/l]', $m->n_no2],
       ['TSS [mg/l]', $m->tss],
       ['P total [mg/l]', $m->p_total],
       ['N (NO3) [mg/l]', $m->n_no3],
       ['N total [mg/l]', $m->n_total],
-  ];
-
-  $sections['Remarks'] = [
       ['Remark 1', $m->remark_1],
       ['Remark 2', $m->remark_2],
   ];
 
-  $sections['Analytical Results'] = [
+  $sections['ANALYTICAL RESULTS'] = [
       ['Concentration', $lookups['concentration']],
       ['Individual Value Concentration [' . $m->unit . ']', $m->concentration_value ? $number($m->concentration_value) : null],
-  ];
-
-  $sections['Compound'] = [
+      ['sub', 'Compound'],
       ['NORMAN Substance name', $substance?->name, 'substance'],
       ['NORMAN Substance ID', $substance ? 'NS' . $substance->code : null, 'substance-mono'],
       ['StdInChIKey', $substance?->stdinchikey, 'mono'],
       ['CAS No.', $substance?->cas_number],
   ];
 
-  $sections['Analytical Methods'] = [
+  $sections['ANALYTICAL METHODS'] = [
       ['Limit of Detection (LoD)' . $unit, filled($am?->am_detection_limit) ? $number($am->am_detection_limit) : null],
       ['Limit of Quantification (LoQ)' . $unit, filled($am?->am_quantification_limit) ? $number($am->am_quantification_limit) : null],
       ['Analytical method name', filled($am?->dam_other) ? $am->dam_other : null],
@@ -146,25 +130,20 @@
       ['Remarks', $am?->am_remark],
   ];
 
-  $sections['Data Source - Organisation'] = [
+  $sections['DATA SOURCE INFORMATION'] = [
+      ['sub', 'Organisation'],
       ['Name', $org?->org_name],
       ['City', $org?->org_city],
       ['Country', $org?->org_country],
-  ];
-
-  $sections['Data Source - Laboratory'] = [
+      ['sub', 'Laboratory'],
       ['Name', $org?->org_lab1_name],
       ['City', $org?->org_lab1_city],
       ['Country', $org?->org_lab1_country],
-  ];
-
-  $sections['Data Source - Contact Person'] = [
+      ['sub', 'Contact person'],
       ['Family name', $org?->org_family_name],
       ['First name(s)', $org?->org_first_name],
       ['E-mail', $org?->org_email],
-  ];
-
-  $sections['Data Source - Laboratory #2'] = [
+      ['sub', 'Laboratory #2'],
       ['Name', $org?->org_lab2_name],
       ['City', $org?->org_lab2_city],
       ['Country', $org?->org_lab2_country],
@@ -200,29 +179,53 @@
             </div>
           </div>
 
-          @foreach ($sections as $title => $fields)
+          @foreach ($sections as $title => $items)
             @php
-              $visible = array_values(array_filter($fields, fn ($field) => $isShown($field[1])));
-              $showMap = $title === 'Station and Location' && $hasMap;
+              $rows = [];
+              $pendingSub = null;
+              foreach ($items as $item) {
+                  if ($item[0] === 'sub') {
+                      $pendingSub = $item[1];
+                  } elseif ($item[0] === 'map') {
+                      if ($hasMap) {
+                          $rows[] = ['map'];
+                      }
+                  } elseif ($isShown($item[1])) {
+                      if ($pendingSub !== null) {
+                          $rows[] = ['sub', $pendingSub];
+                          $pendingSub = null;
+                      }
+                      $rows[] = $item;
+                  }
+              }
+              $hasData = collect($rows)->contains(fn ($row) => ! in_array($row[0], ['sub', 'map'], true));
             @endphp
 
-            @if (count($visible) > 0)
-              <div class="mb-6 bg-white border border-gray-200 rounded-lg p-6 shadow-xs">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">{{ $title }}</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                  @foreach ($visible as $field)
-                    @php [$label, $value] = $field; $kind = $field[2] ?? null; @endphp
-                    <div>
-                      <h3 class="text-sm font-medium text-gray-800 mb-1">{{ $label }}</h3>
-                      <p class="text-sm text-teal-800 break-words whitespace-pre-wrap {{ in_array($kind, ['mono', 'substance-mono'], true) ? 'font-mono' : '' }}">@if (in_array($kind, ['substance', 'substance-mono'], true) && $substance)<a class="link-lime-text" href="{{ route('substances.show', $substance) }}">{{ $value }}</a>@else{{ $value }}@endif</p>
-                    </div>
+            @if ($hasData)
+              <h2 class="mt-6 mb-2 inline-block border-b-2 border-lime-500 pb-1 text-base font-semibold uppercase text-gray-800">{{ $title }}</h2>
+              <table class="w-full table-fixed text-xs">
+                <tbody>
+                  @foreach ($rows as $row)
+                    @if ($row[0] === 'sub')
+                      <tr>
+                        <td colspan="2" class="pt-3 pb-1 text-sm text-gray-600">{{ $row[1] }}</td>
+                      </tr>
+                    @elseif ($row[0] === 'map')
+                      <tr>
+                        <td colspan="2" class="py-1">
+                          <div id="station-map" class="h-64 w-full border border-gray-300"></div>
+                        </td>
+                      </tr>
+                    @else
+                      @php [$label, $value] = $row; $kind = $row[2] ?? null; @endphp
+                      <tr class="odd:bg-gray-100">
+                        <td class="w-[30%] px-1 py-0.5 align-top font-bold break-words">{{ $label }}:</td>
+                        <td class="px-1 py-0.5 align-top break-words whitespace-pre-wrap {{ in_array($kind, ['mono', 'substance-mono'], true) ? 'font-mono' : '' }}">@if (in_array($kind, ['substance', 'substance-mono'], true) && $substance)<a class="link-lime-text" href="{{ route('substances.show', $substance) }}">{{ $value }}</a>@else{{ $value }}@endif</td>
+                      </tr>
+                    @endif
                   @endforeach
-                </div>
-
-                @if ($showMap)
-                  <div id="station-map" class="mt-4 w-full h-64 rounded-lg border border-gray-300"></div>
-                @endif
-              </div>
+                </tbody>
+              </table>
             @endif
           @endforeach
         </div>
