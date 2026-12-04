@@ -278,7 +278,7 @@ class EmpodatSuspectController extends Controller
             if (! empty($searchInputs['sourceSearch'])) {
                 $empodatSuspects->whereHas('substance', function ($q) use ($searchInputs) {
                     $q->whereHas('sources', function ($sourceQuery) use ($searchInputs) {
-                        $sourceQuery->whereIn('sle_sources.id', $searchInputs['sourceSearch']);
+                        $sourceQuery->whereIn('suspect_list_exchange_sources.id', $searchInputs['sourceSearch']);
                     });
                 });
             }
@@ -940,7 +940,7 @@ class EmpodatSuspectController extends Controller
         if (! empty($searchInputs['sourceSearch'])) {
             $query->whereHas('substance', function ($q) use ($searchInputs) {
                 $q->whereHas('sources', function ($sourceQuery) use ($searchInputs) {
-                    $sourceQuery->whereIn('sle_sources.id', $searchInputs['sourceSearch']);
+                    $sourceQuery->whereIn('suspect_list_exchange_sources.id', $searchInputs['sourceSearch']);
                 });
             });
         }
