@@ -3,38 +3,12 @@
 namespace App\Http\Controllers\Literature;
 
 use App\Http\Controllers\Controller;
-use App\Models\DatabaseEntity;
 use App\Models\Literature\Species;
 use App\Services\Backend\DirectDownloadRecorder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class SpeciesController extends Controller
 {
-    public function __construct()
-    {
-        $this->checkModuleAccess();
-    }
-
-    private function checkModuleAccess(): void
-    {
-        $databaseEntity = DatabaseEntity::where('code', 'literature')->first();
-        if (! $databaseEntity) {
-            abort(403, 'Module not found.');
-        }
-        if ($databaseEntity->is_public === true) {
-            return;
-        }
-        if (! Auth::check()) {
-            abort(403, 'You must be logged in to access this module.');
-        }
-        $user = Auth::user();
-        if ($user->hasRole('admin') || $user->hasRole('super_admin') || $user->hasRole('literature')) {
-            return;
-        }
-        abort(403, 'You do not have permission to access this module.');
-    }
-
     public function index()
     {
         $species = Species::orderBy('id')->paginate(25);

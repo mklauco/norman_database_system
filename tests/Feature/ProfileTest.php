@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -19,6 +21,11 @@ class ProfileTest extends TestCase
             ->get('/profile');
 
         $response->assertOk();
+    }
+
+    public function test_guest_is_redirected_to_login_when_opening_profile(): void
+    {
+        $this->get('/profile')->assertRedirect(route('login'));
     }
 
     public function test_profile_information_can_be_updated(): void

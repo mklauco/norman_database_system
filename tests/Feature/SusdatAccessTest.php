@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\DatabaseEntity;
 use App\Models\Susdat\Substance;
 use App\Models\User;
 use Database\Factories\Susdat\SubstanceFactory;
@@ -22,6 +23,8 @@ class SusdatAccessTest extends TestCase
         parent::setUp();
 
         Http::fake();
+
+        DatabaseEntity::factory()->public()->create(['code' => 'susdat']);
     }
 
     private function userWithRole(?string $role): User

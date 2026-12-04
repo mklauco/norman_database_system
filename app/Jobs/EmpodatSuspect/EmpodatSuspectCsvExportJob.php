@@ -302,7 +302,7 @@ class EmpodatSuspectCsvExportJob extends AbstractCsvExportJob
         if (! empty($request['sourceSearch']) && is_array($request['sourceSearch'])) {
             $baseQuery->whereHas('substance', function ($q) use ($request) {
                 $q->whereHas('sources', function ($sourceQuery) use ($request) {
-                    $sourceQuery->whereIn('sle_sources.id', $request['sourceSearch']);
+                    $sourceQuery->whereIn('suspect_list_exchange_sources.id', $request['sourceSearch']);
                 });
             });
         }

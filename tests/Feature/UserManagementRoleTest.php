@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -105,6 +107,20 @@ class UserManagementRoleTest extends TestCase
 
         $response->assertSessionMissing('error');
         $this->assertTrue($target->fresh()->hasRole('empodat'));
+    }
+
+    public function test_user_manager_can_create_an_ordinary_user(): void
+    {
+        $manager = $this->userWithRoles(['user', 'user_manager']);
+
+        $response = $this->actingAs($manager)->post(route('users.store'), $this->payload([
+            'email' => 'created@example.com',
+            'roles' => ['user', 'empodat'],
+        ]));
+
+        $response->assertSessionMissing('error');
+        $this->assertDatabaseHas('users', ['email' => 'created@example.com']);
+        $this->assertTrue(User::where('email', 'created@example.com')->firstOrFail()->hasRole('empodat'));
     }
 
     public function test_admin_can_not_edit_an_account_holding_a_role_admin_can_not_assign(): void

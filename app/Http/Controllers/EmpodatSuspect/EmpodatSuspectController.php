@@ -37,51 +37,6 @@ class EmpodatSuspectController extends Controller
     private const MAX_DOWNLOAD_RECORDS = 700000;
 
     /**
-     * Create a new controller instance.
-     */
-    public function __construct()
-    {
-        $this->checkModuleAccess();
-    }
-
-    /**
-     * Check if user has access to the EmpodatSuspect module
-     */
-    private function checkModuleAccess(): void
-    {
-        $databaseEntity = DatabaseEntity::where('code', 'empodat_suspect')->first();
-
-        if (! $databaseEntity) {
-            abort(403, 'Module not found.');
-        }
-
-        // If module is public, allow access to everyone
-        if ($databaseEntity->is_public === true) {
-            return;
-        }
-
-        // Module is private - check if user is logged in
-        if (! Auth::check()) {
-            abort(403, 'You must be logged in to access this module.');
-        }
-
-        $user = Auth::user();
-
-        // Always allow admin and super_admin
-        if ($user->hasRole('admin') || $user->hasRole('super_admin')) {
-            return;
-        }
-
-        // Check if user has the specific module role
-        if ($user->hasRole('empodat_suspect')) {
-            return;
-        }
-
-        // User doesn't have permission
-        abort(403, 'You do not have permission to access this module.');
-    }
-
-    /**
      * Show the filter form for Empodat Suspect search
      * Mimics the Empodat filter functionality
      */
@@ -323,7 +278,7 @@ class EmpodatSuspectController extends Controller
             if (! empty($searchInputs['sourceSearch'])) {
                 $empodatSuspects->whereHas('substance', function ($q) use ($searchInputs) {
                     $q->whereHas('sources', function ($sourceQuery) use ($searchInputs) {
-                        $sourceQuery->whereIn('sle_sources.id', $searchInputs['sourceSearch']);
+                        $sourceQuery->whereIn('suspect_list_exchange_sources.id', $searchInputs['sourceSearch']);
                     });
                 });
             }
@@ -985,7 +940,7 @@ class EmpodatSuspectController extends Controller
         if (! empty($searchInputs['sourceSearch'])) {
             $query->whereHas('substance', function ($q) use ($searchInputs) {
                 $q->whereHas('sources', function ($sourceQuery) use ($searchInputs) {
-                    $sourceQuery->whereIn('sle_sources.id', $searchInputs['sourceSearch']);
+                    $sourceQuery->whereIn('suspect_list_exchange_sources.id', $searchInputs['sourceSearch']);
                 });
             });
         }

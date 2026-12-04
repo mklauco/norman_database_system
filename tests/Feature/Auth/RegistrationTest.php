@@ -1,11 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Auth;
 
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -16,8 +21,9 @@ class RegistrationTest extends TestCase
     {
         parent::setUp();
 
-        // RegisteredUserController requires the 'user' role to exist (assigned at registration).
-        Role::firstOrCreate(['name' => 'user']);
+        Http::fake(['api.pwnedpasswords.com/*' => Http::response('', 200)]);
+
+        $this->seed(RolesAndPermissionsSeeder::class);
     }
 
     public function test_registration_screen_can_be_rendered(): void
@@ -41,6 +47,52 @@ class RegistrationTest extends TestCase
         $this->withRenderedForm()->post('/register', $this->validPayload());
 
         $this->get(route('home'))->assertRedirect(route('verification.notice'));
+    }
+
+    public function test_new_user_gets_the_user_role(): void
+    {
+        $this->withRenderedForm()->post('/register', $this->validPayload());
+
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+
+        $this->assertTrue($user->hasRole('user'));
+    }
+
+    public function test_registration_sends_the_verification_email(): void
+    {
+        Notification::fake();
+
+        $this->withRenderedForm()->post('/register', $this->validPayload());
+
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_email_already_registered_is_rejected(): void
+    {
+        User::factory()->create(['email' => 'test@example.com']);
+
+        foreach (['test@example.com', 'TEST@example.com'] as $email) {
+            $response = $this->withRenderedForm()->post('/register', $this->validPayload(['email' => $email]));
+
+            $response->assertSessionHasErrors('email');
+            $this->assertGuest();
+        }
+
+        $this->assertSame(1, User::query()->whereRaw('lower(email) = ?', ['test@example.com'])->count());
+    }
+
+    public function test_password_breaking_the_rule_is_rejected(): void
+    {
+        $response = $this->withRenderedForm()->post('/register', $this->validPayload([
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ]));
+
+        $response->assertSessionHasErrors('password');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
     }
 
     public function test_dotted_domain_in_name_is_rejected(): void
@@ -156,8 +208,8 @@ class RegistrationTest extends TestCase
             'first_name' => 'Test',
             'last_name' => 'User',
             'email' => 'test@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
+            'password' => 'New-Password-2026',
+            'password_confirmation' => 'New-Password-2026',
         ], $overrides);
     }
 }
