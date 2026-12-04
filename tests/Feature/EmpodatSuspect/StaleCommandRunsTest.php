@@ -94,4 +94,25 @@ class StaleCommandRunsTest extends TestCase
 
         $this->artisan('empodat-suspect:check-active-runs')->assertExitCode(2);
     }
+
+    private function insertLegacyRun(\DateTimeInterface $startedAt): int
+    {
+        return DB::table('empodat_legacy_import_runs')->insertGetId([
+            'since_id' => 0,
+            'started_at' => $startedAt,
+            'status' => 'running',
+        ]);
+    }
+
+    public function test_legacy_command_exits_zero_without_active_runs(): void
+    {
+        $this->artisan('empodat-legacy:check-active-runs')->assertExitCode(0);
+    }
+
+    public function test_legacy_command_exits_two_with_fresh_running_run(): void
+    {
+        $this->insertLegacyRun(now()->subMinutes(5));
+
+        $this->artisan('empodat-legacy:check-active-runs')->assertExitCode(2);
+    }
 }

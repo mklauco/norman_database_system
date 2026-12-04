@@ -5,48 +5,36 @@ declare(strict_types=1);
 namespace Tests\Feature\Empodat;
 
 use App\Models\Backend\ExportDownload;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
- * Verifies the retention policy logic of `exports:cleanup` against a real
- * disk + database, but isolated to a sandbox subdirectory and a transaction
- * that's rolled back so production export files and ExportDownload rows
- * are not touched.
+ * Verifies the retention policy logic of `exports:cleanup` against a
+ * sandboxed temporary storage directory and a freshly migrated database.
  */
 class CleanupExpiredExportsTest extends TestCase
 {
-    private string $sandboxDir = '';
+    use RefreshDatabase;
+
+    private string $tempStorage = '';
+
+    private string $exportsDir = '';
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        // The phpunit.xml default connection is now Postgres (norman_test) —
-        // ExportDownload reads/writes go through it directly, no manual switch needed.
-        try {
-            DB::connection()->getPdo();
-        } catch (\Throwable $e) {
-            $this->markTestSkipped('Cannot connect to PostgreSQL: '.$e->getMessage());
-        }
-
-        $this->sandboxDir = storage_path('app/exports/_retention_test_'.bin2hex(random_bytes(4)));
-        mkdir($this->sandboxDir, 0775, true);
-
-        DB::beginTransaction();
+        $this->tempStorage = sys_get_temp_dir().'/exports_cleanup_test_'.bin2hex(random_bytes(6));
+        $this->exportsDir = $this->tempStorage.'/app/exports/empodat';
+        mkdir($this->exportsDir, 0775, true);
+        $this->app->useStoragePath($this->tempStorage);
     }
 
     protected function tearDown(): void
     {
-        if (DB::transactionLevel() > 0) {
-            DB::rollBack();
-        }
-
-        if ($this->sandboxDir !== '' && is_dir($this->sandboxDir)) {
-            foreach (glob($this->sandboxDir.'/*') as $f) {
-                @unlink($f);
-            }
-            @rmdir($this->sandboxDir);
+        if ($this->tempStorage !== '' && is_dir($this->tempStorage)) {
+            File::deleteDirectory($this->tempStorage);
         }
 
         parent::tearDown();
@@ -81,7 +69,7 @@ class CleanupExpiredExportsTest extends TestCase
         $filename = 'test_export_'.bin2hex(random_bytes(4)).'.csv';
         $this->writeFile($filename, 'data', age: 48 * 3600);
 
-        $rowId = DB::table('export_downloads')->insertGetId([
+        $created = ExportDownload::create([
             'user_id' => null,
             'filename' => $filename,
             'format' => 'csv',
@@ -89,15 +77,13 @@ class CleanupExpiredExportsTest extends TestCase
             'status' => 'completed',
             'file_size_bytes' => 1234,
             'file_size_formatted' => '1.2 KB',
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
+        $rowId = $created->id;
 
         $this->artisan('exports:cleanup', ['--hours' => 24])
             ->assertExitCode(0);
 
-        $row = ExportDownload::find($rowId);
-        $this->assertNotNull($row);
+        $row = ExportDownload::findOrFail($rowId);
         $this->assertNull($row->file_size_bytes, 'file_size_bytes should be cleared');
         $this->assertNull($row->file_size_formatted, 'file_size_formatted should be cleared');
         $this->assertSame('completed', $row->status, 'status must be preserved for history');
@@ -114,7 +100,7 @@ class CleanupExpiredExportsTest extends TestCase
 
         $this->assertFileDoesNotExist($path);
         $this->assertFalse(
-            DB::table('export_downloads')->where('filename', $filename)->exists(),
+            ExportDownload::where('filename', $filename)->exists(),
             'No phantom row should be created'
         );
     }
@@ -123,7 +109,7 @@ class CleanupExpiredExportsTest extends TestCase
     {
         $filename = 'reconcile_'.bin2hex(random_bytes(4)).'.csv';
 
-        $rowId = DB::table('export_downloads')->insertGetId([
+        $created = ExportDownload::create([
             'user_id' => null,
             'filename' => $filename,
             'format' => 'csv',
@@ -131,15 +117,13 @@ class CleanupExpiredExportsTest extends TestCase
             'status' => 'completed',
             'file_size_bytes' => 5000,
             'file_size_formatted' => '4.9 KB',
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
+        $rowId = $created->id;
 
         $this->artisan('exports:cleanup', ['--hours' => 24])
             ->assertExitCode(0);
 
-        $row = ExportDownload::find($rowId);
-        $this->assertNotNull($row);
+        $row = ExportDownload::findOrFail($rowId);
         $this->assertNull($row->file_size_bytes, 'reconcile must clear file_size_bytes');
         $this->assertNull($row->file_size_formatted);
         $this->assertSame('completed', $row->status, 'status must be preserved for history');
@@ -156,7 +140,7 @@ class CleanupExpiredExportsTest extends TestCase
         // Recent file (within retention) inside sandbox; reconcile glob will find it.
         $this->writeFile($filename, 'still here', age: 60);
 
-        $rowId = DB::table('export_downloads')->insertGetId([
+        $created = ExportDownload::create([
             'user_id' => null,
             'filename' => $filename,
             'format' => 'csv',
@@ -164,14 +148,13 @@ class CleanupExpiredExportsTest extends TestCase
             'status' => 'completed',
             'file_size_bytes' => 10,
             'file_size_formatted' => '10 B',
-            'created_at' => now(),
-            'updated_at' => now(),
         ]);
+        $rowId = $created->id;
 
         $this->artisan('exports:cleanup', ['--hours' => 24])
             ->assertExitCode(0);
 
-        $row = ExportDownload::find($rowId);
+        $row = ExportDownload::findOrFail($rowId);
         $this->assertSame(10, $row->file_size_bytes, 'row must be untouched when file still on disk');
     }
 
@@ -183,39 +166,11 @@ class CleanupExpiredExportsTest extends TestCase
 
     private function writeFile(string $name, string $content, int $age): string
     {
-        $path = $this->sandboxDir.'/'.$name;
+        $path = $this->exportsDir.'/'.$name;
         file_put_contents($path, $content);
         $mtime = time() - $age;
         touch($path, $mtime);
 
         return $path;
-    }
-
-    private function resolveRealPostgresDatabase(): ?string
-    {
-        $override = getenv('TEST_PG_DATABASE');
-        if (is_string($override) && $override !== '' && $override !== ':memory:') {
-            return $override;
-        }
-
-        $envFile = base_path('.env');
-        if (! is_readable($envFile)) {
-            return null;
-        }
-
-        foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
-            $line = trim($line);
-            if ($line === '' || str_starts_with($line, '#')) {
-                continue;
-            }
-            if (preg_match('/^DB_DATABASE\s*=\s*"?([^"\s]+)"?\s*$/', $line, $m)) {
-                $value = trim($m[1]);
-                if ($value !== '' && $value !== ':memory:') {
-                    return $value;
-                }
-            }
-        }
-
-        return null;
     }
 }
