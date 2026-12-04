@@ -256,7 +256,7 @@ Route::middleware('auth')->group(function () {
 //     Route::get('/', [DatabaseDirectoryController::class, 'index'])->name('databases.index');
 // });
 
-Route::prefix('factsheets')->group(function () {
+Route::prefix('factsheets')->middleware('module.access:factsheets,factsheets')->group(function () {
     Route::get('index', [FactsheetController::class, 'index'])->name('factsheets.index');
     Route::get('home', [App\Http\Controllers\Factsheet\FactsheetHomeController::class, 'index'])->name('factsheets.home.index');
     Route::get('countAll', [App\Http\Controllers\Factsheet\FactsheetHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('factsheets.countAll');
@@ -277,7 +277,7 @@ Route::prefix('factsheets')->group(function () {
     });
 });
 
-Route::prefix('susdat')->group(function () {
+Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(function () {
     Route::get('substances/search/filter/', [SubstanceController::class, 'filter'])->name('substances.search.filter');
     Route::get('substances/search/search/', [SubstanceController::class, 'search'])->name('substances.search.search');
     Route::get('csv/start/{query_log_id}', [SubstanceController::class, 'startDownloadJob'])->name('susdat.csv.start');
@@ -316,7 +316,7 @@ Route::prefix('susdat')->group(function () {
     Route::get('batch/download/xlsx', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadXlsx'])->name('susdat.batch.download.xlsx');
 });
 
-Route::prefix('empodat')->group(function () {
+Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(function () {
     Route::get('search/filter/', [EmpodatController::class, 'filter'])->name('codsearch.filter');
     Route::get('search/search/', [EmpodatController::class, 'search'])->name('codsearch.search');
     Route::post('search/timing/{queryLog}', App\Http\Controllers\Empodat\SearchTimingController::class)->middleware('throttle:30,1')->name('codsearch.timing');
@@ -392,7 +392,7 @@ Route::prefix('empodat')->group(function () {
 
 });
 
-Route::prefix('ecotox')->group(function () {
+Route::prefix('ecotox')->middleware('module.access:ecotox,ecotox')->group(function () {
     Route::resource('ecotoxhome', EcotoxHomeController::class)->only(['index']);
     Route::resource('ecotoxhome', EcotoxHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
@@ -473,7 +473,7 @@ Route::prefix('ecotox')->group(function () {
 
 });
 
-Route::prefix('sle')->group(function () {
+Route::prefix('sle')->middleware('module.access:sle,sle')->group(function () {
     Route::get('slehome', [SuspectListExchangeHomeController::class, 'index'])->name('slehome.index');
     // Route::resource('slehome', SuspectListExchangeHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
@@ -493,7 +493,7 @@ Route::prefix('sle')->group(function () {
     ]);
 });
 
-Route::prefix('arbg')->group(function () {
+Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () {
     Route::resource('arbghome', ARBGHomeController::class)->only(['index']);
     Route::resource('arbghome', ARBGHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
     Route::get('countAll', [ARBGHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('arbg.countAll');
@@ -541,7 +541,7 @@ Route::prefix('arbg')->group(function () {
 
 });
 
-Route::prefix('indoor')->group(function () {
+Route::prefix('indoor')->middleware('module.access:indoor,indoor')->group(function () {
     Route::resource('indoorhome', IndoorHomeController::class)->only(['index']);
     Route::resource('indoorhome', IndoorHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
@@ -565,7 +565,7 @@ Route::prefix('indoor')->group(function () {
     Route::get('{id}', [IndoorController::class, 'show'])->name('indoor.show');
 });
 
-Route::prefix('passive')->group(function () {
+Route::prefix('passive')->middleware('module.access:passive,passive')->group(function () {
     Route::resource('passivehome', PassiveHomeController::class)->only(['index']);
     Route::resource('passivehome', PassiveHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
@@ -601,7 +601,7 @@ Route::prefix('passive')->group(function () {
     });
 });
 
-Route::prefix('bioassays')->group(function () {
+Route::prefix('bioassays')->middleware('module.access:bioassay,bioassay')->group(function () {
     Route::resource('bioassayhome', BioassayHomeController::class)->only(['index']);
     Route::resource('bioassayhome', BioassayHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
@@ -639,7 +639,7 @@ Route::prefix('bioassays')->group(function () {
     });
 });
 
-Route::prefix('sars')->group(function () {
+Route::prefix('sars')->middleware('module.access:sars,sars')->group(function () {
 
     Route::get('search/filter/', [SarsController::class, 'filter'])->name('sars.search.filter');
     Route::get('search/search/', [SarsController::class, 'search'])->name('sars.search.search');
@@ -681,7 +681,7 @@ Route::prefix('sars')->group(function () {
     });
 });
 
-Route::prefix('literature')->group(function () {
+Route::prefix('literature')->middleware('module.access:literature,literature')->group(function () {
 
     Route::get('search/filter/', [LiteratureController::class, 'filter'])->name('literature.search.filter');
     Route::get('search/search/', [LiteratureController::class, 'search'])->name('literature.search.search');
@@ -823,7 +823,7 @@ Route::prefix('literature')->group(function () {
 });
 
 // EmpodatSuspect Routes
-Route::prefix('empodat_suspect')->group(function () {
+Route::prefix('empodat_suspect')->middleware('module.access:empodat_suspect,empodat_suspect')->group(function () {
 
     Route::get('search/filter/', [EmpodatSuspectController::class, 'filter'])->name('empodat_suspect.search.filter');
     Route::get('search/search/', [EmpodatSuspectController::class, 'search'])->name('empodat_suspect.search.search');
@@ -874,7 +874,7 @@ Route::prefix('empodat_suspect')->group(function () {
 
 });
 
-Route::prefix('prioritisation')->group(function () {
+Route::prefix('prioritisation')->middleware('module.access:prioritisation,prioritisation')->group(function () {
     Route::resource('prioritisationhome', PrioritisationHomeController::class)->only(['index']);
 
     Route::get('/monitoring-scarce', [MonitoringScarceController::class, 'index'])->name('prioritisation.monitoring-scarce.index');

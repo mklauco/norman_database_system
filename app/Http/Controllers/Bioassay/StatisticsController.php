@@ -8,56 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Bioassay\FieldStudy;
 use App\Models\DatabaseEntity;
 use App\Models\Statistic;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class StatisticsController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
-    public function __construct()
-    {
-        $this->checkModuleAccess();
-    }
-
-    /**
-     * Check if user has access to the Bioassay module
-     */
-    private function checkModuleAccess(): void
-    {
-        $databaseEntity = DatabaseEntity::where('code', 'bioassay')->first();
-
-        if (! $databaseEntity) {
-            abort(403, 'Module not found.');
-        }
-
-        // If module is public, allow access to everyone
-        if ($databaseEntity->is_public === true) {
-            return;
-        }
-
-        // Module is private - check if user is logged in
-        if (! Auth::check()) {
-            abort(403, 'You must be logged in to access this module.');
-        }
-
-        $user = Auth::user();
-
-        // Always allow admin and super_admin
-        if ($user->hasRole('admin') || $user->hasRole('super_admin')) {
-            return;
-        }
-
-        // Check if user has the specific module role
-        if ($user->hasRole('bioassay')) {
-            return;
-        }
-
-        // User doesn't have permission
-        abort(403, 'You do not have permission to access this module.');
-    }
-
     /**
      * Display statistics overview page
      */

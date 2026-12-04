@@ -48,6 +48,8 @@ class RolesAndPermissionsSeeder extends Seeder
         'arbg',
         'indoor',
         'passive',
+        'factsheets',
+        'prioritisation',
     ];
 
     /**

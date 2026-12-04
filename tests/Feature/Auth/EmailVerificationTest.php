@@ -1,11 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -83,8 +87,61 @@ class EmailVerificationTest extends TestCase
             ['id' => $user->id, 'hash' => sha1('wrong-email')]
         );
 
-        $this->actingAs($user)->get($verificationUrl);
+        $response = $this->actingAs($user)->get($verificationUrl);
 
+        $response->assertForbidden();
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_verification_notification_can_be_resent(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+
+        $response = $this->actingAs($user)
+            ->from(route('verification.notice'))
+            ->post(route('verification.send'));
+
+        Notification::assertSentTo($user, VerifyEmail::class);
+        $response->assertRedirect(route('verification.notice'));
+        $response->assertSessionHas('status', 'verification-link-sent');
+    }
+
+    public function test_verification_notification_is_not_resent_to_verified_user(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('verification.send'));
+
+        Notification::assertNothingSent();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_email_is_not_verified_with_expired_link(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->subMinutes(1),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
+
+        $response = $this->actingAs($user)->get($verificationUrl);
+
+        $response->assertForbidden();
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_verified_user_is_redirected_away_from_the_verification_notice(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get(route('verification.notice'));
+
+        $response->assertRedirect(route('dashboard', absolute: false));
     }
 }
