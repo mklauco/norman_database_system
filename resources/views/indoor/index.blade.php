@@ -28,8 +28,14 @@
             {{-- Right: Download CSV --}}
             <div class="flex flex-col items-end">
               @auth
-                <a href="{{ route('indoor.search.download', ['query_log_id' => $query_log_id]) }}"
+                @if (!empty($query_log_id))
+                  <a href="{{ route('indoor.search.download', ['query_log_id' => $query_log_id]) }}"
                   class="btn-download"><i class="fas fa-file-csv mr-1"></i>Download CSV</a>
+                @else
+                  <button type="button" class="btn-download opacity-50 cursor-not-allowed" disabled>
+                    <i class="fas fa-file-csv mr-1"></i>Download CSV
+                  </button>
+                @endif
               @else
                 <button type="button" class="btn-download" disabled>
                   <i class="fas fa-file-csv mr-1"></i>Download CSV

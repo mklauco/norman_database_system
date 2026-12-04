@@ -128,7 +128,7 @@
                   }
                 @endphp
 
-                @if ($canDownload)
+                @if ($canDownload && !empty($query_log_id))
                   <a href="{{ route('empodat_suspect.search.download', ['query_log_id' => $query_log_id]) }}"
                     class="btn-download"><i class="fas fa-file-csv mr-1"></i>Download CSV</a>
                 @else

@@ -108,6 +108,7 @@ class EcotoxQualityController extends Controller
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
         // Log the search once, on its first request; tabs, sorting and the search box are the same search
+        $queryLogId = null;
         if (! $request->hasAny(['page', 'tab', 'sort', 'q'])) {
             $now = now();
             $query = PNEC3::where('substance_id', $substance->id);
@@ -115,7 +116,7 @@ class EcotoxQualityController extends Controller
             $sql = vsprintf(str_replace('?', "'%s'", $query->toSql()), $bindings);
 
             try {
-                QueryLog::insert([
+                $queryLogId = QueryLog::insertGetId([
                     'content' => json_encode(['request' => $request->all(), 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
@@ -133,12 +134,14 @@ class EcotoxQualityController extends Controller
                     session()->flash('error', 'An error occurred while processing your request.');
                 }
             }
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, 'ecotox.pnec3');
         }
 
         return view('ecotox.quality.index', [
             'result' => $result,
             'resultsObjectsCount' => $resultsObjectsCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id ?? 0,
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'searchParameters' => ['substances' => collect([$substance->name])],
         ]);
@@ -868,5 +871,25 @@ class EcotoxQualityController extends Controller
         // This would need to be implemented based on your change tracking system
         // For now, returning empty array
         return response()->json([]);
+    }
+
+    /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
     }
 }

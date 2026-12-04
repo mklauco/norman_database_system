@@ -281,7 +281,7 @@ Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(functi
     Route::get('substances/search/filter/', [SubstanceController::class, 'filter'])->name('substances.search.filter');
     Route::get('substances/search/search/', [SubstanceController::class, 'search'])->name('substances.search.search');
     Route::get('csv/start/{query_log_id}', [SubstanceController::class, 'startDownloadJob'])->name('susdat.csv.start');
-    Route::get('csv/download/{filename}', [SubstanceController::class, 'downloadCsv'])->name('susdat.csv.download');
+    Route::get('csv/download/{filename}', [SubstanceController::class, 'downloadCsv'])->middleware('auth')->name('susdat.csv.download');
     Route::resource('substances', SubstanceController::class)->only(['index', 'show'])->whereNumber('substance');
 
     Route::middleware(['auth', 'role:super_admin|admin|susdat'])->group(function () {
@@ -321,7 +321,7 @@ Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(fun
     Route::get('search/search/', [EmpodatController::class, 'search'])->name('codsearch.search');
     Route::post('search/timing/{queryLog}', App\Http\Controllers\Empodat\SearchTimingController::class)->middleware('throttle:30,1')->name('codsearch.timing');
     Route::get('search/downloadjob/{query_log_id}', [EmpodatController::class, 'startDownloadJob'])->name('codsearch.download');
-    Route::get('search/download/{filename}', [EmpodatController::class, 'downloadCsv'])
+    Route::get('search/download/{filename}', [EmpodatController::class, 'downloadCsv'])->middleware('auth')
         ->name('csv.download');
     Route::resource('search', EmpodatController::class)->names([
         'index' => 'codsearch.index',
@@ -503,7 +503,7 @@ Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () 
         Route::get('search/filter/', [BacteriaController::class, 'filter'])->name('arbg.bacteria.search.filter');
         Route::get('search/search/', [BacteriaController::class, 'search'])->name('arbg.bacteria.search.search');
         Route::get('search/downloadjob/{query_log_id}', [BacteriaController::class, 'startDownloadJob'])->name('arbg.bacteria.search.download');
-        Route::get('search/download/{filename}', [BacteriaController::class, 'downloadCsv'])
+        Route::get('search/download/{filename}', [BacteriaController::class, 'downloadCsv'])->middleware('auth')
             ->name('arbg.bacteria.csv.download');
         Route::get('countAll', [ARBGHomeController::class, 'countAllBacteria'])->middleware(['auth', 'role:super_admin'])->name('arbg.bacteria.countAll');
 
@@ -523,7 +523,7 @@ Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () 
         Route::get('search/filter/', [GeneController::class, 'filter'])->name('arbg.gene.search.filter');
         Route::get('search/search/', [GeneController::class, 'search'])->name('arbg.gene.search.search');
         Route::get('search/downloadjob/{query_log_id}', [GeneController::class, 'startDownloadJob'])->name('arbg.gene.search.download');
-        Route::get('search/download/{filename}', [GeneController::class, 'downloadCsv'])
+        Route::get('search/download/{filename}', [GeneController::class, 'downloadCsv'])->middleware('auth')
             ->name('arbg.gene.csv.download');
         Route::get('countAll', [ARBGHomeController::class, 'countAllGene'])->middleware(['auth', 'role:super_admin'])->name('arbg.gene.countAll');
 
@@ -548,7 +548,7 @@ Route::prefix('indoor')->middleware('module.access:indoor,indoor')->group(functi
     Route::get('search/filter/', [IndoorController::class, 'filter'])->name('indoor.search.filter');
     Route::get('search/search/', [IndoorController::class, 'search'])->name('indoor.search.search');
     Route::get('search/downloadjob/{query_log_id}', [IndoorController::class, 'startDownloadJob'])->name('indoor.search.download');
-    Route::get('search/download/{filename}', [IndoorController::class, 'downloadCsv'])->name('indoor.csv.download');
+    Route::get('search/download/{filename}', [IndoorController::class, 'downloadCsv'])->middleware('auth')->name('indoor.csv.download');
 
     Route::get('indoor/countAll', [IndoorHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('indoor.countAll');
 
@@ -572,16 +572,18 @@ Route::prefix('passive')->middleware('module.access:passive,passive')->group(fun
     Route::get('search/filter/', [PassiveController::class, 'filter'])->name('passive.search.filter');
     Route::get('search/search/', [PassiveController::class, 'search'])->name('passive.search.search');
     Route::get('search/downloadjob/{query_log_id}', [PassiveController::class, 'startDownloadJob'])->name('passive.search.download');
-    Route::get('search/download/{filename}', [PassiveController::class, 'downloadCsv'])
+    Route::get('search/download/{filename}', [PassiveController::class, 'downloadCsv'])->middleware('auth')
         ->name('passive.csv.download');
-    Route::resource('search', PassiveController::class)->names([
-        'index' => 'passive.search.index',
+    Route::resource('search', PassiveController::class)->middleware(['auth', 'role:super_admin|admin|passive'])->only(['create', 'store', 'edit', 'update', 'destroy'])->names([
         'create' => 'passive.search.create',
         'store' => 'passive.search.store',
-        'show' => 'passive.search.show',
         'edit' => 'passive.search.edit',
         'update' => 'passive.search.update',
         'destroy' => 'passive.search.destroy',
+    ]);
+    Route::resource('search', PassiveController::class)->only(['index', 'show'])->names([
+        'index' => 'passive.search.index',
+        'show' => 'passive.search.show',
     ]);
 
     Route::get('passive/countAll', [PassiveHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('passive.countAll');
@@ -608,7 +610,7 @@ Route::prefix('bioassays')->middleware('module.access:bioassay,bioassay')->group
     Route::get('search/filter/', [BioassayController::class, 'filter'])->name('bioassay.search.filter');
     Route::get('search/search/', [BioassayController::class, 'search'])->name('bioassay.search.search');
     Route::get('search/downloadjob/{query_log_id}', [BioassayController::class, 'startDownloadJob'])->name('bioassay.search.download');
-    Route::get('search/download/{filename}', [BioassayController::class, 'downloadCsv'])->name('bioassay.csv.download');
+    Route::get('search/download/{filename}', [BioassayController::class, 'downloadCsv'])->middleware('auth')->name('bioassay.csv.download');
 
     Route::resource('search', BioassayController::class)->names([
         'index' => 'bioassay.search.index',
@@ -644,7 +646,7 @@ Route::prefix('sars')->middleware('module.access:sars,sars')->group(function () 
     Route::get('search/filter/', [SarsController::class, 'filter'])->name('sars.search.filter');
     Route::get('search/search/', [SarsController::class, 'search'])->name('sars.search.search');
     Route::get('search/downloadjob/{query_log_id}', [SarsController::class, 'startDownloadJob'])->name('sars.search.download');
-    Route::get('search/download/{filename}', [SarsController::class, 'downloadCsv'])
+    Route::get('search/download/{filename}', [SarsController::class, 'downloadCsv'])->middleware('auth')
         ->name('sars.csv.download');
     Route::resource('search', SarsController::class)->only(['show', 'edit', 'update'])->whereNumber('search')->names([
         'show' => 'sars.search.show',
@@ -686,7 +688,7 @@ Route::prefix('literature')->middleware('module.access:literature,literature')->
     Route::get('search/filter/', [LiteratureController::class, 'filter'])->name('literature.search.filter');
     Route::get('search/search/', [LiteratureController::class, 'search'])->name('literature.search.search');
     Route::get('search/downloadjob/{query_log_id}', [LiteratureController::class, 'startDownloadJob'])->name('literature.search.download');
-    Route::get('search/download/{filename}', [LiteratureController::class, 'downloadCsv'])
+    Route::get('search/download/{filename}', [LiteratureController::class, 'downloadCsv'])->middleware('auth')
         ->name('literature.csv.download');
     Route::resource('search', LiteratureController::class)->only(['show', 'edit', 'update'])->whereNumber('search')->names([
         'show' => 'literature.search.show',
@@ -828,7 +830,7 @@ Route::prefix('empodat_suspect')->middleware('module.access:empodat_suspect,empo
     Route::get('search/filter/', [EmpodatSuspectController::class, 'filter'])->name('empodat_suspect.search.filter');
     Route::get('search/search/', [EmpodatSuspectController::class, 'search'])->name('empodat_suspect.search.search');
     Route::get('search/downloadjob/{query_log_id}', [EmpodatSuspectController::class, 'startDownloadJob'])->name('empodat_suspect.search.download');
-    Route::get('search/download/{filename}', [EmpodatSuspectController::class, 'downloadCsv'])
+    Route::get('search/download/{filename}', [EmpodatSuspectController::class, 'downloadCsv'])->middleware('auth')
         ->name('empodat_suspect.csv.download');
     Route::resource('search', EmpodatSuspectController::class)->only(['show'])->whereNumber('search')->names([
         'show' => 'empodat_suspect.search.show',

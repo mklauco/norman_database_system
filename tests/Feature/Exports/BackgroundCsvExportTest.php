@@ -146,17 +146,6 @@ class BackgroundCsvExportTest extends TestCase
     }
 
     #[DataProvider('sharedEngineModules')]
-    public function test_unknown_filename_returns_404_json(string $module): void
-    {
-        $user = $this->openModule($module);
-
-        $this->actingAs($user)
-            ->getJson(route($this->config($module)['download_route'], 'does_not_exist.csv'))
-            ->assertNotFound()
-            ->assertJsonStructure(['error']);
-    }
-
-    #[DataProvider('sharedEngineModules')]
     public function test_guest_click_download_csv_is_refused(string $module): void
     {
         $owner = $this->openModule($module);

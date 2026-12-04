@@ -67,6 +67,7 @@ class EcotoxCREDEvaluationController extends Controller
         $database_key = 'ecotox.ecotox';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
+        $queryLogId = null;
         if (! $request->has('page')) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
@@ -77,7 +78,7 @@ class EcotoxCREDEvaluationController extends Controller
                 ->value('actual_count');
 
             try {
-                QueryLog::insert([
+                $queryLogId = QueryLog::insertGetId([
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => Auth::check() ? Auth::id() : null,
@@ -93,6 +94,8 @@ class EcotoxCREDEvaluationController extends Controller
                     session()->flash('error', 'An error occurred while processing your request.');
                 }
             }
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, 'ecotox.ecotox');
         }
 
         $resultsObjects = $resultsObjects->get();
@@ -110,7 +113,7 @@ class EcotoxCREDEvaluationController extends Controller
             'resultsObjects' => $resultsObjects,
             'references' => $references,
             'resultsObjectsCount' => $resultsObjectsCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id ?? 0,
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'searchParameters' => $searchParameters,
         ], $main_request);
@@ -155,5 +158,25 @@ class EcotoxCREDEvaluationController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
     }
 }

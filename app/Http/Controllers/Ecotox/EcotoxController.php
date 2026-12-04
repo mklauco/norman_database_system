@@ -431,13 +431,14 @@ class EcotoxController extends Controller
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
         // Log the search once, on its first request; pages, tabs and sorting are the same search
+        $queryLogId = null;
         if (! $request->hasAny(['page', 'tab', 'sort', 'filter', 'q'])) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
             $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
 
             try {
-                QueryLog::insert([
+                $queryLogId = QueryLog::insertGetId([
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
@@ -455,6 +456,8 @@ class EcotoxController extends Controller
                     session()->flash('error', 'An error occurred while processing your request.');
                 }
             }
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, 'ecotox.ecotox');
         }
 
         $isEditor = Auth::check() && Auth::user()->hasAnyRole(['super_admin', 'admin', 'ecotox']);
@@ -476,6 +479,10 @@ class EcotoxController extends Controller
 
         $resultsObjects = $resultsObjects->paginate(200)->withQueryString();
 
+        if ($queryLogId !== null) {
+            $resultsObjects->appends(['query_log_id' => $queryLogId]);
+        }
+
         $references = EcotoxHarmonised::query()
             ->whereIn('ecotox_id', $resultsObjects->getCollection()->pluck('ecotox_id')->filter()->unique()->values()->all())
             ->get(['ecotox_id', 'authors', 'year_publication', 'study_title', 'bibliographic_source'])
@@ -485,7 +492,7 @@ class EcotoxController extends Controller
         return view('ecotox.index', [
             'resultsObjects' => $resultsObjects,
             'resultsObjectsCount' => $resultsObjectsCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id ?? 0,
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'searchParameters' => $searchParameters,
             'sortColumn' => $sortColumn,
@@ -911,5 +918,25 @@ class EcotoxController extends Controller
         session()->flash('success', 'Database counts updated successfully');
 
         return redirect()->back();
+    }
+
+    /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
     }
 }

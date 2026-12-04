@@ -96,7 +96,7 @@ class BacteriaMain extends Model
      */
     public function concentrationData()
     {
-        return $this->belongsTo(DataConcentrationData::class, 'concentration_data_id', 'concentration_data_id');
+        return $this->belongsTo(DataConcentrationData::class, 'concentration_data_id', 'id');
     }
 
     /**
@@ -104,7 +104,7 @@ class BacteriaMain extends Model
      */
     public function grainSizeDistribution()
     {
-        return $this->belongsTo(DataGrainSizeDistribution::class, 'grain_size_distribution_id', 'grain_size_distribution_id');
+        return $this->belongsTo(DataGrainSizeDistribution::class, 'grain_size_distribution_id', 'id');
     }
 
     /**
