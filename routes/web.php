@@ -19,6 +19,9 @@ use App\Http\Controllers\Backend\TemplateController;
 use App\Http\Controllers\Backend\UsageStatisticsController;
 use App\Http\Controllers\Backend\UserActivityController;
 use App\Http\Controllers\Backend\UserLoginRetentionController;
+use App\Http\Controllers\Bioactivity\BioactivityController;
+use App\Http\Controllers\Bioactivity\BioactivityHomeController;
+use App\Http\Controllers\Bioactivity\BioactivitySearchController;
 use App\Http\Controllers\Bioassay\BioassayController;
 use App\Http\Controllers\Bioassay\BioassayHomeController;
 use App\Http\Controllers\Bioassay\StatisticsController as BioassayStatisticsController;
@@ -27,10 +30,15 @@ use App\Http\Controllers\DatabaseDirectoryController;
 use App\Http\Controllers\Ecotox\EcotoxController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationController;
 use App\Http\Controllers\Ecotox\EcotoxCREDEvaluationHomeController;
+use App\Http\Controllers\Ecotox\EcotoxCredEvaluationPdfController;
+use App\Http\Controllers\Ecotox\EcotoxFileController;
 use App\Http\Controllers\Ecotox\EcotoxHomeController;
+use App\Http\Controllers\Ecotox\EcotoxLowestPnecAdminController;
+use App\Http\Controllers\Ecotox\EcotoxPnecDerivationController;
+use App\Http\Controllers\Ecotox\EcotoxPnecDerivationPdfController;
 use App\Http\Controllers\Ecotox\EcotoxQualityController;
+use App\Http\Controllers\Ecotox\EcotoxQualityRecordController;
 use App\Http\Controllers\Ecotox\LowestPNECController;
-use App\Http\Controllers\Ecotox\PNECDerivationController;
 use App\Http\Controllers\EmailTestController;
 use App\Http\Controllers\Empodat\DataCollectionTemplateFileController;
 use App\Http\Controllers\Empodat\EmpodatController;
@@ -104,8 +112,9 @@ Route::prefix('backend')->middleware('auth')->group(function () {
 
     Route::resource('projects', ProjectController::class)->middleware('role:super_admin|admin|project_manager');
 
-    // Template management. `templates.download` stays outside this group (below) so every
-    // logged-in user can still download an active DCT template (archived ones: admins only); `templates.specific.index` (the
+    // Template management. `templates.download` stays outside this group (it is in the public
+    // `backend` group below): every logged-in user can download an active DCT template (archived
+    // ones: admins only), guests only an active Ecotox one, as in legacy; `templates.specific.index` (the
     // per-entity template list linked from every module header) is defined separately further
     // down and is intentionally not role-gated here.
     // Templates are never deleted, only archived.
@@ -117,8 +126,6 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('templates/{template}/restore', [TemplateController::class, 'confirmRestore'])->name('templates.restore.confirm');
         Route::patch('templates/{template}/restore', [TemplateController::class, 'restore'])->name('templates.restore');
     });
-    Route::get('templates/{template}/download', [TemplateController::class, 'download'])->name('templates.download');
-
     // File management. None of these are linked from outside the admin Files pages.
     Route::middleware('role:super_admin|admin')->group(function () {
         Route::get('files/export-csv', [FileController::class, 'exportCsv'])->name('files.export.csv');
@@ -230,6 +237,7 @@ Route::prefix('backend')->group(function () {
         ->middleware(['auth', 'role:super_admin'])
         ->name('files.refresh_prioritisation');
     Route::get('templates/entity/{code}', [TemplateController::class, 'specificIndex'])->name('templates.specific.index');
+    Route::get('templates/{template}/download', [TemplateController::class, 'download'])->name('templates.download');
 });
 
 Route::middleware('auth')->group(function () {
@@ -391,20 +399,35 @@ Route::prefix('ecotox')->group(function () {
     Route::prefix('lowestpnec')->group(function () {
         Route::get('index', [LowestPNECController::class, 'index'])->name('ecotox.lowestpnec.index');
         Route::get('data', [LowestPNECController::class, 'getData'])->name('ecotox.lowestpnec.data');
-        Route::get('search/', [LowestPNECController::class, 'search'])->name('ecotox.lowestpnec.search');
-        Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->name('ecotox.lowestpnec.show');
+        Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->where('sus_id', '[0-9]{1,9}')->name('ecotox.lowestpnec.show');
         Route::get('countAll', [LowestPNECController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.lowestpnec.countAll');
         Route::post('csv/export', [LowestPNECController::class, 'startDownloadJob'])->middleware('auth')->name('ecotox.lowestpnec.csv.export');
-        Route::get('csv/download/{filename}', [LowestPNECController::class, 'downloadCsv'])->name('ecotox.lowestpnec.csv.download');
+        Route::get('csv/download/{exportDownload}', [LowestPNECController::class, 'downloadCsv'])->whereNumber('exportDownload')->middleware('auth')->name('ecotox.lowestpnec.csv.download');
     });
 
     Route::prefix('data')->group(function () {
         Route::get('search/filter/', [EcotoxController::class, 'filter'])->name('ecotox.data.search.filter');
         Route::get('search/search/', [EcotoxController::class, 'search'])->name('ecotox.data.search.search');
-        Route::get('show/{id}', [EcotoxController::class, 'show'])->name('ecotox.data.show');
-        Route::get('form/{id}', [EcotoxController::class, 'showForm'])->name('ecotox.data.form');
-        Route::get('changes/{ecotoxId}/{columnName}', [EcotoxController::class, 'getChanges'])->name('ecotox.data.changes');
+        Route::get('search/export/', [EcotoxController::class, 'exportCsv'])->middleware('auth')->name('ecotox.data.search.export');
+        Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
+            Route::get('show/{id}', [EcotoxController::class, 'show'])->name('ecotox.data.show');
+            Route::get('form/{id}', [EcotoxController::class, 'showForm'])->name('ecotox.data.form');
+            Route::get('changes/{ecotoxId}/{columnName}', [EcotoxController::class, 'getChanges'])->name('ecotox.data.changes');
+        });
     });
+
+    Route::prefix('admin')->middleware(['auth', 'role:super_admin|admin'])->group(function () {
+        Route::get('multiple', [EcotoxLowestPnecAdminController::class, 'multiple'])->name('ecotox.admin.multiple');
+        Route::get('multiple/export', [EcotoxLowestPnecAdminController::class, 'exportMultiple'])->name('ecotox.admin.multiple.export');
+        Route::post('multiple/active/{lowestId}', [EcotoxLowestPnecAdminController::class, 'setActive'])->whereNumber('lowestId')->name('ecotox.admin.multiple.active');
+        Route::get('summary', [EcotoxLowestPnecAdminController::class, 'summary'])->name('ecotox.admin.summary');
+        Route::middleware('role:super_admin')->group(function () {
+            Route::get('verified', [EcotoxLowestPnecAdminController::class, 'verified'])->name('ecotox.admin.verified');
+            Route::post('verified/recalculate', [EcotoxLowestPnecAdminController::class, 'recalculate'])->name('ecotox.admin.verified.recalculate');
+        });
+    });
+
+    Route::get('file/{source}/{fileId}', [EcotoxFileController::class, 'download'])->whereIn('source', ['1', '2'])->whereNumber('fileId')->middleware(['auth', 'role:super_admin|admin|ecotox'])->name('ecotox.file.download');
 
     Route::get('e/countAll', [EcotoxController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.ecotox.countAll');
     Route::get('ee/countAll', [EcotoxHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.countAll');
@@ -422,13 +445,7 @@ Route::prefix('ecotox')->group(function () {
 
         // CRED Evaluation Form Routes
         Route::get('form/{recordId}', [EcotoxCREDEvaluationController::class, 'showForm'])->name('ecotox.credevaluation.form');
-        Route::get('demo', [EcotoxCREDEvaluationController::class, 'showDemoForm'])->name('ecotox.credevaluation.demo');
-
-        // CRED Evaluation Modal Routes
-        Route::get('data/{recordId}', [EcotoxCREDEvaluationController::class, 'getModalData'])->name('ecotox.credevaluation.modal.data');
-        Route::get('history/{recordId}', [EcotoxCREDEvaluationController::class, 'getEvaluationHistory'])->name('ecotox.credevaluation.modal.history');
-        Route::get('changes/{ecotoxId}/{columnName}', [EcotoxCREDEvaluationController::class, 'getChanges'])->name('ecotox.credevaluation.changes');
-        Route::post('save', [EcotoxCREDEvaluationController::class, 'saveEvaluation'])->name('ecotox.credevaluation.modal.save');
+        Route::get('form/{recordId}/pdf/{userId}', EcotoxCredEvaluationPdfController::class)->whereNumber('userId')->name('ecotox.credevaluation.pdf');
     });
 
     // Quality Target routes
@@ -436,17 +453,22 @@ Route::prefix('ecotox')->group(function () {
         Route::get('/', [EcotoxQualityController::class, 'index'])->name('ecotox.quality.index');
         Route::get('search/filter/', [EcotoxQualityController::class, 'filter'])->name('ecotox.quality.search.filter');
         Route::get('search/search/', [EcotoxQualityController::class, 'search'])->name('ecotox.quality.search.search');
+        Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->middleware('auth')->name('ecotox.quality.search.export');
+        Route::post('vote', [EcotoxQualityController::class, 'vote'])->middleware(['auth', 'role:super_admin|admin|ecotox'])->name('ecotox.quality.vote');
+        Route::get('record/pnec/{normanPnecId}', [EcotoxQualityRecordController::class, 'pnec'])->where('normanPnecId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.pnec');
+        Route::get('record/biotest/{ecotoxId}', [EcotoxQualityRecordController::class, 'biotest'])->where('ecotoxId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.biotest');
         Route::get('form/{id}', [EcotoxQualityController::class, 'showForm'])->name('ecotox.quality.form');
         Route::get('changes/{pnecId}/{columnName}', [EcotoxQualityController::class, 'getChanges'])->name('ecotox.quality.changes');
     });
 
     // PNEC Derivation routes
     Route::prefix('pnecderivation')->group(function () {
-        Route::get('/', [PNECDerivationController::class, 'index'])->name('ecotox.pnecderivation.index');
-        Route::get('search/filter/', [PNECDerivationController::class, 'filter'])->name('ecotox.pnecderivation.search.filter');
-        Route::get('search/search/', [PNECDerivationController::class, 'search'])->name('ecotox.pnecderivation.search.search');
-        Route::get('countAll', [PNECDerivationController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.pnecderivation.countAll');
-        Route::post('save-quality-votes', [PNECDerivationController::class, 'saveQualityVotes'])->middleware('auth')->name('ecotox.pnecderivation.saveQualityVotes');
+        Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
+            Route::get('/', [EcotoxPnecDerivationController::class, 'index'])->name('ecotox.pnecderivation.index');
+            Route::get('substance/{substanceId}', [EcotoxPnecDerivationController::class, 'show'])->where('substanceId', '[0-9]{1,18}')->name('ecotox.pnecderivation.show');
+        });
+        Route::get('countAll', [EcotoxPnecDerivationController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.pnecderivation.countAll');
+        Route::get('pdf/{derId}', EcotoxPnecDerivationPdfController::class)->where('derId', '[0-9]{1,18}')->name('ecotox.pnecderivation.pdf');
     });
 
 });
@@ -906,6 +928,14 @@ Route::prefix('hazards')->middleware(['auth', 'role:super_admin'])->group(functi
 
 Route::prefix('microplastics')->middleware(['auth', 'module.access:microplastics,microplastics'])->group(function () {
     Route::get('/', [MicroplasticsHomeController::class, 'index'])->name('microplastics.home.index');
+});
+
+Route::prefix('bioactivity')->name('bioactivity.')->middleware(['auth', 'module.access:bioactivity,bioactivity'])->group(function () {
+    Route::get('/', [BioactivityHomeController::class, 'index'])->name('home.index');
+    Route::match(['get', 'post'], 'search', [BioactivitySearchController::class, 'filter'])->name('search.filter');
+    Route::match(['get', 'post'], 'results', [BioactivitySearchController::class, 'search'])->name('search.results');
+    Route::post('results/export', [BioactivitySearchController::class, 'export'])->name('search.export');
+    Route::get('records/{bioactivity}', [BioactivityController::class, 'show'])->name('search.show');
 });
 
 Route::get('/send-test-email', [EmailTestController::class, 'sendTestEmail'])->middleware('auth');

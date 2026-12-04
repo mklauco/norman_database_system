@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Passive;
 
 use App\Http\Controllers\Controller;
-use App\Models\Backend\DisplaySection;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -14,6 +13,7 @@ use App\Models\Susdat\Substance;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -50,27 +50,57 @@ class PassiveController extends Controller
     {
         $passive = PassiveSamplingMain::with([
             'country',
-            'matrix',
             'substance',
             'organisation',
             'analyticalMethod',
         ])->findOrFail($search);
 
-        // Load display configuration for passive module
-        $sections = DisplaySection::with(['columns' => function ($query) {
-            $query->where('is_visible', true)->orderBy('display_order');
-        }, 'sectionType'])
-            ->forModule('passive')
-            ->where('is_visible', true)
-            ->orderBy('display_order')
-            ->get();
+        $lookups = $this->resolveLookups($passive);
 
-        // Get glance columns across all sections
-        $glanceColumns = $sections->flatMap(function ($section) {
-            return $section->columns->where('is_glance', true);
-        });
+        return view('passive.show', compact('passive', 'request', 'lookups'));
+    }
 
-        return view('passive.show', compact('passive', 'request', 'sections', 'glanceColumns'));
+    /**
+     * Resolve the lookup (data_*) tables referenced by the record and its analytical method to their names.
+     *
+     * @return array<string, string|null>
+     */
+    private function resolveLookups(PassiveSamplingMain $passive): array
+    {
+        $method = $passive->analyticalMethod;
+
+        $references = [
+            'precision' => ['passive_data_precision_coordinates', $passive->dpc_id],
+            'proxy' => ['passive_data_proxy_pressures', $passive->dpr_id],
+            'ds_precision' => ['passive_data_precision_coordinates', $passive->ds_dpc_id],
+            'ds_proxy' => ['passive_data_proxy_pressures', $passive->ds_dpr_id],
+            'matrix' => ['passive_data_matrix', $passive->matrix_id],
+            'type_sampling' => ['passive_data_type_sampling', $passive->type_sampling_id],
+            'passive_sampler' => ['passive_data_passive_sampler', $passive->passive_sampler_id],
+            'sampler_type' => ['passive_data_sampler_type', $passive->sampler_type_id],
+            'basin' => ['passive_data_basin_name', $passive->basin_name_id],
+            'data_source_type' => ['passive_data_type_data_source', $passive->dts_id],
+            'monitoring_type' => ['passive_data_type_monitoring', $passive->dtm_id],
+            'concentration' => ['passive_data_ind_concentration', $passive->dic_id],
+            'preparation' => ['passive_data_sample_preparation_method', $method?->dpm_id],
+            'standardised' => ['passive_data_standardised_method', $method?->dsm_id],
+            'protocol' => ['passive_data_protocols', $method?->dp_id],
+        ];
+
+        $lookups = [];
+        foreach ($references as $key => [$table, $id]) {
+            $lookups[$key] = null;
+            if (! is_numeric($id) || (int) $id === 0) {
+                continue;
+            }
+            $lookups[$key] = DB::table($table)->where('id', (int) $id)->value('name');
+        }
+
+        $lookups['country_other'] = filled($passive->country_other)
+            ? PassiveDataCountry::where('abbreviation', $passive->country_other)->value('name')
+            : null;
+
+        return $lookups;
     }
 
     /**

@@ -1,6 +1,6 @@
 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 sm:px-6 lg:px-8">
   <span class="mr-8 font-bold text-lime-700">
-    NORMAN Substance Database &ndash; NORMAN SusDat
+    Substance Database
   </span>
 
   <x-nav-link-header :href="route('substances.search.filter')" :active="request()->routeIs('substances.search.filter')" class="mr-0! whitespace-nowrap">

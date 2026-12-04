@@ -10,9 +10,9 @@
         <div class="p-6 text-gray-900">
 
           <!-- Title -->
-          <h1 class="text-2xl font-bold text-gray-800 mb-4">
+          <x-module-title>
             NORMAN Prioritisation Results
-          </h1>
+          </x-module-title>
 
           <!-- Introduction Section -->
           <div class="mb-8 text-gray-700">

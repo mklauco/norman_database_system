@@ -6,19 +6,19 @@
 </tr>
 <tr>
   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Substance Name</td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.name || 'N/A'"></td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.name || 'N/A'"></td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.name || 'N/A'"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.name ?? ''"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.name ?? ''"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.name ?? ''"></td>
 </tr>
 <tr class="bg-gray-50">
   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">CAS Number</td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.cas_number || 'N/A'"></td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.cas_number || 'N/A'"></td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.cas_number || 'N/A'"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.cas_number ?? ''"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.cas_number ?? ''"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.cas_number ?? ''"></td>
 </tr>
 <tr>
   <td class="border border-gray-300 px-3 py-2 font-medium text-gray-700">Substance Code</td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.prefixed_code || 'N/A'"></td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.prefixed_code || 'N/A'"></td>
-  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.prefixed_code || 'N/A'"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.prefixed_code ?? ''"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.prefixed_code ?? ''"></td>
+  <td class="border border-gray-300 px-3 py-2" x-text="record?.substance?.prefixed_code ?? ''"></td>
 </tr>

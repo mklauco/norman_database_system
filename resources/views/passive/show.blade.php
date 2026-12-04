@@ -1,3 +1,159 @@
+@php
+  $m = $passive;
+  $am = $passive->analyticalMethod;
+  $org = $passive->organisation;
+  $substance = $passive->substance;
+
+  $number = function ($value): string {
+      if (! is_numeric($value)) {
+          return (string) $value;
+      }
+      $formatted = rtrim(rtrim(number_format((float) $value, 12, '.', ' '), '0'), '.');
+      return $formatted === '' || $formatted === '-0' ? '0' : $formatted;
+  };
+
+  $samplingDate = null;
+  if ($m->date_sampling_start_day && $m->date_sampling_start_month && $m->date_sampling_start_year) {
+      $samplingDate = $m->date_sampling_start_day . '.' . $m->date_sampling_start_month . '.' . $m->date_sampling_start_year;
+  } elseif ($m->date_sampling_start_month && $m->date_sampling_start_year) {
+      $samplingDate = $m->date_sampling_start_month . '/' . $m->date_sampling_start_year;
+  } elseif ($m->date_sampling_start_year) {
+      $samplingDate = (string) $m->date_sampling_start_year;
+  }
+
+  $timeOfAnalysis = $m->time_of_analysis ? $m->time_of_analysis->format('H:i:s') : null;
+  $timeOfAnalysis = $timeOfAnalysis === '00:00:00' ? null : $timeOfAnalysis;
+
+  $unit = filled($am?->am_unit) ? ' [' . $am->am_unit . ']' : '';
+
+  // Fields and order follow legacy. Items: [label, value, kind?]; ['sub', title]; ['map'].
+  $sections = [];
+
+  $sections['Sample - Basic Data'] = [
+      ['Name of country', $m->country?->name],
+      ['Name of other country (trans-boundary sites)', $lookups['country_other']],
+      ['Station Name', $m->station_name],
+      ['Short sample code', $m->short_sample_code],
+      ['Sample code', $m->sample_code],
+      ['Provider\'s code', $m->provider_code],
+      ['Station - national code', $m->national_code],
+      ['Station - Relevant EC code WISE', $m->code_ec_wise],
+      ['Station - Relevant EC code - other', $m->code_ec_other],
+      ['Other station code', $m->code_other],
+      ['Specific locations', $m->specific_locations],
+      ['Latitude', $m->latitude_decimal],
+      ['Longitude', $m->longitude_decimal],
+      ['map'],
+      ['Precision of coordinates', $lookups['precision']],
+      ['Altitude [m]', $m->altitude],
+      ['Proxy pressures', $lookups['proxy']],
+      ['Other', $m->dpr_other],
+      ['Passive sampling stretch', $m->ds_passive_sampling_stretch],
+      ['Stretch start and end', $m->ds_stretch_start_and_end],
+      ['Longitude Start-point', $m->ds_longitude_start_point_decimal],
+      ['Latitude Start-point', $m->ds_latitude_start_point_decimal],
+      ['Longitude End-point', $m->ds_longitude_end_point_decimal],
+      ['Latitude End-point', $m->ds_latitude_end_point_decimal],
+      ['Precision of coordinates', $lookups['ds_precision']],
+      ['Altitude [m]', $m->ds_altitude],
+      ['Proxy pressures', $lookups['ds_proxy']],
+      ['Other', $m->ds_dpr_other],
+      ['Sample matrix', $lookups['matrix']],
+      ['Other', $m->matrix_other],
+      ['Type of sampling', $lookups['type_sampling']],
+      ['Other', $m->type_sampling_other],
+      ['Passive sampler', $lookups['passive_sampler']],
+      ['Other', $m->passive_sampler_other],
+      ['Sampler type', $lookups['sampler_type']],
+      ['Other', $m->sampler_type_other],
+      ['Sampler mass [g]', $m->sampler_mass],
+      ['Sampler surface area [cm²]', $m->sampler_surface_area],
+      ['Date of sampling start', $samplingDate],
+      ['Exposure time - days', $m->exposure_time_days],
+      ['Exposure time - hours', $m->exposure_time_hours],
+      ['Date of Analysis', $m->date_of_analysis?->format('d.m.Y')],
+      ['Time of Analysis', $timeOfAnalysis],
+      ['Name of river / estuary / lake / reservoir / sea', $m->name],
+      ['River Basin / Sea Region Name', $lookups['basin']],
+      ['Other', $m->basin_name_other],
+      ['Type of data source', $lookups['data_source_type']],
+      ['Other', $m->dts_other],
+      ['Type of monitoring', $lookups['monitoring_type']],
+      ['Other', $m->dtm_other],
+      ['Title of project, reference - website/DOI/etc.', $m->title_of_project],
+      ['pH', $m->ph],
+      ['Temperature [°C]', $m->temperature],
+      ['SPM conc. [mg/l]', $m->spm_conc],
+      ['Salinity [psu]', $m->salinity],
+      ['DOC [mg/l]', $m->doc],
+      ['Hardness', $m->hardness],
+      ['O2 [mg/l]', $m->o2_1],
+      ['O2 [%]', $m->o2_2],
+      ['BOD5 [mg/l]', $m->bod5],
+      ['H2S [mg/l]', $m->h2s],
+      ['P(PO4) [mg/l]', $m->p_po4],
+      ['N(NO2) [mg/l]', $m->n_no2],
+      ['TSS [mg/l]', $m->tss],
+      ['P total [mg/l]', $m->p_total],
+      ['N (NO3) [mg/l]', $m->n_no3],
+      ['N total [mg/l]', $m->n_total],
+      ['Remark 1', $m->remark_1],
+      ['Remark 2', $m->remark_2],
+  ];
+
+  $sections['Analytical Results'] = [
+      ['Concentration', $lookups['concentration']],
+      ['Individual Value Concentration [' . $m->unit . ']', $m->concentration_value ? $number($m->concentration_value) : null],
+      ['sub', 'Compound'],
+      ['NORMAN Substance name', $substance?->name, 'substance'],
+      ['NORMAN Substance ID', $substance ? 'NS' . $substance->code : null, 'substance-mono'],
+      ['StdInChIKey', $substance?->stdinchikey, 'mono'],
+      ['CAS No.', $substance?->cas_number],
+  ];
+
+  $sections['Analytical Methods'] = [
+      ['Limit of Detection (LoD)' . $unit, filled($am?->am_detection_limit) ? $number($am->am_detection_limit) : null],
+      ['Limit of Quantification (LoQ)' . $unit, filled($am?->am_quantification_limit) ? $number($am->am_quantification_limit) : null],
+      ['Analytical method name', filled($am?->dam_other) ? $am->dam_other : null],
+      ['Sample preparation method', filled($am?->dpm_other) ? $am->dpm_other : $lookups['preparation']],
+      ['Has standardised analytical method been used?', filled($am?->dsm_other) ? $am->dsm_other : $lookups['standardised']],
+      ['Number', $am?->dsm_number],
+      ['Has the used method been validated according to one of the below protocols?', $lookups['protocol']],
+      ['Have the results been corrected for extraction recovery?', $am?->am_extraction_recovery_correction],
+      ['Was a field blank checked?', $am?->am_field_blank_check],
+      ['Is the laboratory accredited according to ISO 17025?', $am?->am_lab_iso17025],
+      ['Is the laboratory accredited for the given analyte?', $am?->am_lab_accredited],
+      ['Does the laboratory participate in interlaboratory studies for the given determinand?', $am?->am_interlab_studies],
+      ['Summary of performance of the laboratory in interlaboratory studies for the given determinand', $am?->am_interlab_summary],
+      ['Are control charts recorded for the given determinand?', $am?->am_control_charts],
+      ['Are the data controlled by a competent authority (apart from accreditation bodies)?', $am?->am_authority_control],
+      ['Remarks', $am?->am_remark],
+  ];
+
+  $sections['Data Source Information'] = [
+      ['sub', 'Organisation'],
+      ['Name', $org?->org_name],
+      ['City', $org?->org_city],
+      ['Country', $org?->org_country],
+      ['sub', 'Laboratory'],
+      ['Name', $org?->org_lab1_name],
+      ['City', $org?->org_lab1_city],
+      ['Country', $org?->org_lab1_country],
+      ['sub', 'Contact person'],
+      ['Family name', $org?->org_family_name],
+      ['First name(s)', $org?->org_first_name],
+      ['E-mail', $org?->org_email],
+      ['sub', 'Laboratory #2'],
+      ['Name', $org?->org_lab2_name],
+      ['City', $org?->org_lab2_city],
+      ['Country', $org?->org_lab2_country],
+  ];
+
+  $isShown = fn ($value): bool => $value !== null && $value !== '' && $value !== '0' && $value !== 0 && $value !== 0.0;
+
+  $hasMap = is_numeric($m->latitude_decimal) && is_numeric($m->longitude_decimal);
+@endphp
+
 <x-app-layout>
   <x-slot name="header">
     @include('passive.header')
@@ -23,152 +179,59 @@
             </div>
           </div>
 
-          {{-- Record Information at Glance --}}
-          <div class="mb-6 bg-white border border-gray-200 rounded-lg p-6 shadow-xs">
-            <h2 class="text-lg font-semibold text-gray-900 mb-4">Passive Sampling Record at Glance</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              @foreach ($glanceColumns as $column)
-                @php
-                  $section = $column->section;
-                  $relationship = $section->relationship;
-                  $source = $relationship ? $passive->{$relationship} : $passive;
-                  $value = $source?->{$column->column_name};
-                @endphp
-
-                @if (!is_null($value) && $value !== '')
-                  <div>
-                    <h3 class="text-sm font-medium text-gray-800 mb-1">{{ $column->effective_label }}</h3>
-                    <p class="text-sm text-teal-800 {{ $column->css_class }}">
-                      @if ($column->format_type === 'number' && is_numeric($value))
-                        {{ number_format((float) $value, $column->format_options['decimals'] ?? 2, '.', ' ') }}
-                      @elseif ($column->format_type === 'date' && $value)
-                        {{ $value instanceof \DateTimeInterface ? $value->format('d.m.Y') : $value }}
-                      @else
-                        {{ $value }}
-                      @endif
-                    </p>
-                  </div>
-                @endif
-              @endforeach
-            </div>
-          </div>
-
-          {{-- Full Record Details --}}
           <div class="w-full overflow-x-auto">
             <table class="table-auto w-full border-separate border-spacing-1 text-xs mt-4" style="table-layout: fixed;">
-
-              @foreach ($sections as $section)
+              <colgroup>
+                <col style="width: 20%;">
+                <col style="width: 80%;">
+              </colgroup>
+              @foreach ($sections as $title => $items)
                 @php
-                  $relationship = $section->relationship;
-                  $source = $relationship ? $passive->{$relationship} : $passive;
-
-                  // Skip section if relationship is null (no related data)
-                  if ($relationship && !$source) {
-                      continue;
+                  $rows = [['sub', $title]];
+                  $pendingSub = null;
+                  foreach ($items as $item) {
+                      if ($item[0] === 'sub') {
+                          $pendingSub = $item[1];
+                      } elseif ($item[0] === 'map') {
+                          if ($hasMap) {
+                              $rows[] = ['map'];
+                          }
+                      } elseif ($isShown($item[1])) {
+                          if ($pendingSub !== null) {
+                              $rows[] = ['sub', $pendingSub];
+                              $pendingSub = null;
+                          }
+                          $rows[] = $item;
+                      }
                   }
-
-                  // Filter columns that have non-null values
-                  $visibleColumns = $section->columns->filter(function ($column) use ($source) {
-                      $value = $source?->{$column->column_name};
-                      return !is_null($value) && $value !== '' && (!is_array($value) || !empty($value));
-                  });
-
-                  // Skip section if no columns have values
-                  if ($visibleColumns->isEmpty()) {
-                      continue;
-                  }
-
-                  $headerBgClass = $section->effective_header_bg_class;
-                  $headerTextClass = $section->effective_header_text_class;
-                  $rowEvenClass = $section->effective_row_even_class;
-                  $rowOddClass = $section->effective_row_odd_class;
+                  $hasData = collect($rows)->contains(fn ($row) => ! in_array($row[0], ['sub', 'map'], true));
+                  $rowIndex = 0;
                 @endphp
 
-                {{-- Section Header --}}
-                <tbody>
-                  <tr class="{{ $headerBgClass }} {{ $headerTextClass }}">
-                    <td colspan="2" class="p-2 font-bold text-center">
-                      {{ $section->effective_name }}
-                      @if ($section->is_collapsible)
-                        <button type="button" class="ml-2 text-sm" onclick="toggleSection('section-{{ $section->id }}')">
-                          <i class="fas fa-chevron-down"></i>
-                        </button>
-                      @endif
-                    </td>
-                  </tr>
-                </tbody>
-
-                {{-- Section Content --}}
-                <tbody id="section-{{ $section->id }}" @if ($section->is_collapsed_default) style="display: none;" @endif>
-                  @php $rowIndex = 0; @endphp
-
-                  {{-- Special handling for location section with map --}}
-                  @if ($section->code === 'location' && $passive->latitude_decimal && $passive->longitude_decimal)
-                    <tr class="bg-emerald-100">
-                      <td class="p-1 font-bold" style="width: 20%; min-width: 120px;">Coordinates</td>
-                      <td class="p-1" style="width: 80%;">
-                        <a href="https://www.google.com/maps?q={{ $passive->latitude_decimal }},{{ $passive->longitude_decimal }}"
-                           target="_blank"
-                           class="text-teal-700 hover:text-teal-900 hover:underline">
-                          {{ $passive->latitude_decimal }}, {{ $passive->longitude_decimal }}
-                          <i class="fas fa-external-link-alt text-xs ml-1"></i>
-                        </a>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td colspan="2" class="p-0">
-                        <div id="station-map" class="w-full h-64 rounded-b-lg border border-gray-300"></div>
-                      </td>
-                    </tr>
-                    @php $rowIndex = 2; @endphp
-                  @endif
-
-                  @foreach ($visibleColumns as $column)
-                    @php
-                      $value = $source?->{$column->column_name};
-
-                      // Skip coordinates if already shown with map
-                      if ($section->code === 'location' && in_array($column->column_name, ['latitude_decimal', 'longitude_decimal'])) {
-                          continue;
-                      }
-                    @endphp
-
-                    <tr class="{{ $rowIndex % 2 === 0 ? $rowEvenClass : $rowOddClass }}">
-                      <td class="p-1 font-bold {{ $section->effective_row_text_class }}" style="width: 20%; min-width: 120px; word-wrap: break-word; overflow-wrap: break-word;">
-                        {{ $column->effective_label }}
-                      </td>
-                      <td class="p-1 {{ $section->effective_row_text_class }} {{ $column->css_class }}" style="width: 80%; word-wrap: break-word; overflow-wrap: break-word; word-break: break-all; max-width: 0;">
-                        @if ($column->link_route && $source?->id)
-                          <a href="{{ route($column->link_route, [$column->link_param => $source->id]) }}"
-                             target="_blank"
-                             class="text-teal-700 hover:text-teal-900 hover:underline">
-                            @if ($column->column_name === 'code')
-                              NS{{ $value }}
-                            @else
-                              {{ $value }}
-                            @endif
-                            <i class="fas fa-external-link-alt text-xs ml-1"></i>
-                          </a>
-                        @elseif ($column->format_type === 'number' && is_numeric($value))
-                          {{ number_format((float) $value, $column->format_options['decimals'] ?? 2, '.', ' ') }}
-                        @elseif ($column->format_type === 'date' && $value)
-                          {{ $value instanceof \DateTimeInterface ? $value->format('d.m.Y') : $value }}
-                        @elseif ($column->format_type === 'datetime' && $value)
-                          {{ $value instanceof \DateTimeInterface ? $value->format('d.m.Y H:i:s') : $value }}
-                        @elseif ($column->format_type === 'boolean')
-                          {{ $value ? ($column->format_options['true_label'] ?? 'Yes') : ($column->format_options['false_label'] ?? 'No') }}
-                        @elseif (is_array($value))
-                          {{ json_encode($value) }}
-                        @else
-                          {{ $value }}
-                        @endif
-                      </td>
-                    </tr>
-                    @php $rowIndex++; @endphp
+                @if ($hasData)
+                  @foreach ($rows as $row)
+                    @if ($row[0] === 'sub')
+                      <tr class="bg-gray-300">
+                        <td colspan="2" class="p-2 font-bold text-center">{{ $row[1] }}</td>
+                      </tr>
+                      @php $rowIndex = 0; @endphp
+                    @elseif ($row[0] === 'map')
+                      <tr>
+                        <td colspan="2" class="p-0">
+                          <div id="station-map" class="w-full h-64 rounded-b-lg border border-gray-300"></div>
+                        </td>
+                      </tr>
+                    @else
+                      @php [$label, $value] = $row; $kind = $row[2] ?? null; @endphp
+                      <tr class="@if ($rowIndex % 2 === 0) bg-slate-100 @else bg-slate-200 @endif">
+                        <td class="p-1 font-bold" style="width: 20%; min-width: 120px; word-wrap: break-word; overflow-wrap: break-word;">{{ $label }}</td>
+                        <td class="p-1 whitespace-pre-wrap {{ in_array($kind, ['mono', 'substance-mono'], true) ? 'font-mono' : '' }}" style="width: 80%; word-wrap: break-word; overflow-wrap: break-word;">@if (in_array($kind, ['substance', 'substance-mono'], true) && $substance)<a class="link-lime-text" href="{{ route('substances.show', $substance) }}">{{ $value }}</a>@else{{ $value }}@endif</td>
+                      </tr>
+                      @php $rowIndex++; @endphp
+                    @endif
                   @endforeach
-                </tbody>
+                @endif
               @endforeach
-
             </table>
           </div>
         </div>
@@ -176,42 +239,28 @@
     </div>
   </div>
 
-  {{-- Collapsible section toggle script --}}
-  <script>
-    function toggleSection(sectionId) {
-      const section = document.getElementById(sectionId);
-      if (section.style.display === 'none') {
-        section.style.display = '';
-      } else {
-        section.style.display = 'none';
-      }
-    }
-  </script>
-
-  {{-- Initialize Leaflet map if coordinates are available --}}
-  @if ($passive->latitude_decimal && $passive->longitude_decimal)
+  @if ($hasMap)
     <script>
       document.addEventListener('DOMContentLoaded', function() {
-        const lat = {{ $passive->latitude_decimal }};
-        const lng = {{ $passive->longitude_decimal }};
+        const lat = {{ (float) $passive->latitude_decimal }};
+        const lng = {{ (float) $passive->longitude_decimal }};
         const stationName = @json($passive->station_name ?? 'Station');
 
-        // Initialize the map
         const map = L.map('station-map').setView([lat, lng], 10);
 
-        // Add OpenStreetMap tile layer
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         }).addTo(map);
 
-        // Add marker with popup
         const marker = L.marker([lat, lng]).addTo(map);
-        marker.bindPopup(
-          '<strong>' + stationName + '</strong>' +
-          '<br><small>' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</small>'
-        ).openPopup();
+        const popup = document.createElement('div');
+        const title = document.createElement('strong');
+        title.textContent = stationName;
+        const coords = document.createElement('small');
+        coords.textContent = lat.toFixed(6) + ', ' + lng.toFixed(6);
+        popup.append(title, document.createElement('br'), coords);
+        marker.bindPopup(popup).openPopup();
 
-        // Fix for map not rendering correctly in hidden/dynamic containers
         setTimeout(function() {
           map.invalidateSize();
         }, 100);

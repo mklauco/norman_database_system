@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Database\Seeders\Bioactivity\BioactivitySetupSeeder;
 use Database\Seeders\Migrators\SusdatSusdatMigrator;
 use Database\Seeders\Migrators\SuspectListExchangeMigrator;
 use Illuminate\Database\Seeder;
@@ -78,6 +79,9 @@ class DatabaseSeeder extends Seeder
             SuspectListExchangeSourceSeeder::class,
             SusdatCategorySeeder::class,
             SusdatCategorySubstanceJoinSeeder::class,
+
+            // BIOACTIVITY
+            BioactivitySetupSeeder::class,
 
             /*
             // Migrators for SLE

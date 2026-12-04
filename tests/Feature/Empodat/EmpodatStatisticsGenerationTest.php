@@ -13,8 +13,9 @@ use Throwable;
 
 /**
  * One run of GenerateEmpodatStatisticsAction must count every EMPODAT record
- * once per scope: public = unprotected and not deleted files, all = not
- * deleted files. The country comes from the station.
+ * once per scope: public = no file or an unprotected, not deleted file,
+ * all = not deleted files. The module card count and the "record_counts"
+ * statistic hold every row. The country comes from the station.
  *
  * Runs against the dedicated `norman_test` database (per `phpunit.xml`) and
  * wraps its inserts in a transaction that tearDown rolls back.
@@ -84,22 +85,30 @@ class EmpodatStatisticsGenerationTest extends TestCase
 
         $summary = app(GenerateEmpodatStatisticsAction::class)->execute();
 
-        $this->assertSame(3, $summary['public_records']);
-        $this->assertSame(5, $summary['all_records']);
-        $this->assertSame(3, $entity->fresh()->number_of_records);
+        $this->assertSame(8, $summary['public_records']);
+        $this->assertSame(10, $summary['all_records']);
+        $this->assertSame(14, $summary['total_records']);
+        $this->assertSame(6, $summary['unavailable_records']);
+        $this->assertSame(14, $entity->fresh()->number_of_records);
 
         $stats = Statistic::query()->where('database_entity_id', $entity->id)->pluck('meta_data', 'key');
 
         foreach (['country_year', 'matrix', 'substance', 'quality'] as $key) {
-            $this->assertSame(3, $stats[$key]['total_records'], $key);
-            $this->assertSame(5, $stats[$key.'_all']['total_records'], $key.'_all');
+            $this->assertSame(8, $stats[$key]['total_records'], $key);
+            $this->assertSame(10, $stats[$key.'_all']['total_records'], $key.'_all');
             $this->assertSame($summary['generated_at'], $stats[$key]['generated_at'], $key);
         }
 
-        $this->assertSame([2020 => 3], $stats['country_year']['data']['Slovakia']);
-        $this->assertSame(3, $stats['matrix']['data'][0]['record_count']);
-        $this->assertSame(3, $stats['substance']['data'][0]['record_count']);
-        $this->assertSame(3, $stats['quality']['data'][0]['record_count']);
-        $this->assertSame(2, collect($stats['quality_all']['data'])->firstWhere('category_id', null)['record_count']);
+        $this->assertSame([2020 => 8], $stats['country_year']['data']['Slovakia']);
+        $this->assertSame(8, $stats['matrix']['data'][0]['record_count']);
+        $this->assertSame(8, $stats['substance']['data'][0]['record_count']);
+        $this->assertSame(3, collect($stats['quality']['data'])->firstWhere('category_name', 'Adequate')['record_count']);
+        $this->assertSame(5, collect($stats['quality']['data'])->firstWhere('category_id', null)['record_count']);
+        $this->assertSame(7, collect($stats['quality_all']['data'])->firstWhere('category_id', null)['record_count']);
+
+        $this->assertSame(
+            ['total_records' => 14, 'public_records' => 8, 'unavailable_records' => 6],
+            GenerateEmpodatStatisticsAction::latestRecordCounts(),
+        );
     }
 }
