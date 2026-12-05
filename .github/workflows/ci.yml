@@ -37,6 +37,9 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      - name: Security audit (composer.lock)
+        run: composer audit --locked
+
   frontend:
     name: Frontend Build
     runs-on: ubuntu-latest
@@ -46,11 +49,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Security audit (package-lock.json)
+        run: npm audit --audit-level=high
 
       - name: Build assets
         run: npm run build
@@ -96,7 +102,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install npm packages
