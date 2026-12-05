@@ -16,7 +16,7 @@
         <div class="mt-4">
             <x-input-label for="password" :value="__('Password')" />
             <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <p class="mt-1 text-sm text-gray-600">{{ __('At least 12 characters, with upper- and lower-case letters and a number. Passwords found in known data breaches are not accepted.') }}</p>
+            <x-password-requirements />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 

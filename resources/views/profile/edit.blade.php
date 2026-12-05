@@ -230,6 +230,7 @@
                          id="update_password_password" 
                          autocomplete="new-password"
                          class="mt-1 block w-full rounded-md border-gray-300 shadow-xs focus:border-slate-500 focus:ring-slate-500 sm:text-sm @error('password', 'updatePassword') border-red-500 @enderror">
+                  <x-password-requirements />
                   @error('password', 'updatePassword')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                   @enderror
