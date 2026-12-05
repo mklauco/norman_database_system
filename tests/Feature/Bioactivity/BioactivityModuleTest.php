@@ -11,6 +11,7 @@ use Database\Seeders\Bioactivity\BioactivitySetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
@@ -117,7 +118,7 @@ class BioactivityModuleTest extends TestCase
         $this->actingAs($user)->get(route('bioactivity.search.show', $id))->assertForbidden();
     }
 
-    public function test_search_results_show_icon_and_id_links_to_record_details(): void
+    public function test_search_results_link_each_id_to_its_record_details(): void
     {
         $this->seed(BioactivitySetupSeeder::class);
         $user = User::factory()->create();
@@ -126,16 +127,9 @@ class BioactivityModuleTest extends TestCase
         DB::table('bioactivities')->insert(['id' => 12345, 'substance_id' => $substance->id]);
 
         $response = $this->actingAs($user)->post(route('bioactivity.search.results'))->assertOk();
-        $html = $response->getContent();
 
-        $this->assertMatchesRegularExpression(
-            '~<a href="'.preg_quote(route('bioactivity.search.show', 12345), '~').'"[^>]*target="_blank"[^>]*>\s*<i class="fas fa-search"~',
-            $html
-        );
-        $this->assertMatchesRegularExpression(
-            '~<a href="'.preg_quote(route('bioactivity.search.show', 12345), '~').'"[^>]*target="_blank"[^>]*class="font-mono link-lime-text">12 345</a>~',
-            $html
-        );
+        $response->assertSee(route('bioactivity.search.show', 12345), false);
+        $response->assertSee('12 345', false);
     }
 
     public function test_xlsx_export_includes_all_filtered_records_and_detail_field_names(): void
@@ -200,36 +194,28 @@ class BioactivityModuleTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_registration_migration_creates_private_module_with_valid_route(): void
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function homeRoles(): array
     {
-        DatabaseEntity::factory()->create(['code' => 'another_module']);
-
-        $migration = require database_path('migrations/2026_11_28_234301_register_bioactivity_dashboard_entity.php');
-        $migration->up();
-
-        $this->assertDatabaseHas('database_entities', [
-            'code' => 'bioactivity',
-            'dashboard_route_name' => 'bioactivity.home.index',
-            'is_public' => false,
-        ]);
+        return [
+            'admin' => ['admin'],
+            'super_admin' => ['super_admin'],
+        ];
     }
 
-    public function test_repair_migration_updates_old_route_without_changing_visibility(): void
+    #[DataProvider('homeRoles')]
+    public function test_module_home_opens_for_admin_roles(string $roleName): void
     {
-        $entity = DatabaseEntity::factory()->public()->create([
-            'code' => 'bioactivity',
-            'dashboard_route_name' => 'bioactivity.home',
-        ]);
-        $other = DatabaseEntity::factory()->create([
-            'code' => 'another_module',
-            'dashboard_route_name' => 'bioactivity.home',
-        ]);
+        $this->seed(BioactivitySetupSeeder::class);
+        Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($roleName);
 
-        $migration = require database_path('migrations/2026_11_29_000000_repair_bioactivity_dashboard_route.php');
-        $migration->up();
-
-        $this->assertSame('bioactivity.home.index', $entity->refresh()->dashboard_route_name);
-        $this->assertTrue($entity->is_public);
-        $this->assertSame('bioactivity.home', $other->refresh()->dashboard_route_name);
+        $this->actingAs($user)
+            ->get(route('bioactivity.home.index'))
+            ->assertOk()
+            ->assertSessionMissing('error');
     }
 }

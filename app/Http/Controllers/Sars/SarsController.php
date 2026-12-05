@@ -78,6 +78,16 @@ class SarsController extends Controller
             $searchParameters['matrixSearch'] = $matrixSearch;
         }
 
+        if ($request->filled('year_from')) {
+            $sarsObjects = $sarsObjects->where('sample_from_year', '>=', (int) $request->input('year_from'));
+            $searchParameters['year_from'] = $request->input('year_from');
+        }
+
+        if ($request->filled('year_to')) {
+            $sarsObjects = $sarsObjects->where('sample_from_year', '<=', (int) $request->input('year_to'));
+            $searchParameters['year_to'] = $request->input('year_to');
+        }
+
         $database_key = 'sars';
         $sarsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records;
 
@@ -89,6 +99,7 @@ class SarsController extends Controller
             'year_to' => $request->input('year_to'),
         ];
 
+        $queryLogId = null;
         if (! $request->has('page')) {
             $now = now();
             $bindings = $sarsObjects->getBindings();
@@ -97,7 +108,7 @@ class SarsController extends Controller
             $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))->where('total_count', $sarsObjectsCount)->value('actual_count');
 
             try {
-                QueryLog::insert([
+                $queryLogId = QueryLog::insertGetId([
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => Auth::check() ? Auth::id() : null,
@@ -112,6 +123,8 @@ class SarsController extends Controller
                 // dd($e, hash('sha256', $sql));
                 session()->flash('error', 'An error occurred while processing your request.');
             }
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, $database_key);
         }
 
         if ($request->displayOption == 1) {
@@ -126,13 +139,37 @@ class SarsController extends Controller
                 ->withQueryString();
         }
 
+        if ($queryLogId !== null) {
+            $sarsObjects->appends(['query_log_id' => $queryLogId]);
+        }
+
         return view('sars.index', [
             'sarsObjects' => $sarsObjects,
             'sarsObjectsCount' => $sarsObjectsCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id,
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'searchParameters' => $searchParameters,
         ], $main_request);
+    }
+
+    /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
     }
 
     /**
@@ -229,6 +266,14 @@ class SarsController extends Controller
                 $baseQuery->whereIn('sample_matrix', $matrixSearch);
             }
 
+            if (! empty($requestData['year_from'])) {
+                $baseQuery->where('sample_from_year', '>=', (int) $requestData['year_from']);
+            }
+
+            if (! empty($requestData['year_to'])) {
+                $baseQuery->where('sample_from_year', '<=', (int) $requestData['year_to']);
+            }
+
             // Process records in chunks to manage memory
             $totalExported = 0;
             $exportDate = Carbon::now()->format('Y-m-d H:i:s');
@@ -302,6 +347,8 @@ class SarsController extends Controller
      */
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'sars'), 404);
+
         $directory = 'exports/sars';
         $path = Storage::path("{$directory}/{$filename}");
 

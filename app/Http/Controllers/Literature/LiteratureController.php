@@ -23,51 +23,6 @@ use Illuminate\Support\Facades\Storage;
 
 class LiteratureController extends Controller
 {
-    /**
-     * Create a new controller instance.
-     */
-    public function __construct()
-    {
-        $this->checkModuleAccess();
-    }
-
-    /**
-     * Check if user has access to the Literature module
-     */
-    private function checkModuleAccess(): void
-    {
-        $databaseEntity = DatabaseEntity::where('code', 'literature')->first();
-
-        if (! $databaseEntity) {
-            abort(403, 'Module not found.');
-        }
-
-        // If module is public, allow access to everyone
-        if ($databaseEntity->is_public === true) {
-            return;
-        }
-
-        // Module is private - check if user is logged in
-        if (! Auth::check()) {
-            abort(403, 'You must be logged in to access this module.');
-        }
-
-        $user = Auth::user();
-
-        // Always allow admin and super_admin
-        if ($user->hasRole('admin') || $user->hasRole('super_admin')) {
-            return;
-        }
-
-        // Check if user has the specific module role
-        if ($user->hasRole('literature')) {
-            return;
-        }
-
-        // User doesn't have permission
-        abort(403, 'You do not have permission to access this module.');
-    }
-
     public function filter(Request $request)
     {
         // Get all countries that have literature records
@@ -248,6 +203,10 @@ class LiteratureController extends Controller
             // Apply pagination
             $literatureRecords = $this->applyPagination($literatureRecords, $request);
 
+            if ($queryLogId !== null) {
+                $literatureRecords->appends(['query_log_id' => $queryLogId]);
+            }
+
             // Eager load all necessary relationships after pagination to avoid N+1 problems
             $literatureRecords->load([
                 'country',
@@ -390,12 +349,32 @@ class LiteratureController extends Controller
     }
 
     /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
+    }
+
+    /**
      * Log the query for analytics and caching
      */
     private function logQuery($query, array $mainRequest, Request $request): ?int
     {
         if ($request->has('page')) {
-            return QueryLog::orderBy('id', 'desc')->first()?->id;
+            return $this->ownQueryLogId($request, 'literature');
         }
 
         $databaseKey = 'literature';
@@ -411,7 +390,7 @@ class LiteratureController extends Controller
             ->value('actual_count');
 
         try {
-            QueryLog::insert([
+            $queryLogId = QueryLog::insertGetId([
                 'content' => json_encode(['request' => $mainRequest, 'bindings' => $bindings]),
                 'query' => $sql,
                 'user_id' => Auth::id(),
@@ -423,7 +402,7 @@ class LiteratureController extends Controller
                 'updated_at' => $now,
             ]);
 
-            return QueryLog::orderBy('id', 'desc')->first()->id;
+            return $queryLogId;
 
         } catch (\Exception $e) {
             Log::error('Query logging failed: '.$e->getMessage(), [
@@ -859,6 +838,8 @@ class LiteratureController extends Controller
 
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'literature'), 404);
+
         $directory = 'exports/literature';
         $path = Storage::path("{$directory}/{$filename}");
 

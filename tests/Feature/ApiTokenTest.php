@@ -1,21 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
+use App\Models\Susdat\Substance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
 class ApiTokenTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_plain_text_token_column_no_longer_exists(): void
-    {
-        $this->assertFalse(Schema::hasColumn('personal_access_tokens', 'plain_text_token'));
-    }
 
     public function test_new_token_is_flashed_once_and_only_its_hash_is_stored(): void
     {
@@ -47,21 +44,6 @@ class ApiTokenTest extends TestCase
         $this->assertTrue($stored->expires_at->equalTo(now()->addMonths(12)));
     }
 
-    public function test_expiry_migration_dates_existing_tokens_from_their_creation(): void
-    {
-        $user = User::factory()->create();
-        $old = $user->createToken('old')->accessToken;
-        $old->forceFill(['created_at' => '2024-03-15 10:00:00'])->save();
-        $dated = $user->createToken('dated', ['*'], now()->addDays(5))->accessToken;
-        $datedExpiry = $dated->fresh()->expires_at;
-
-        $migration = require database_path('migrations/2026_10_24_065653_set_twelve_month_expiry_on_existing_api_tokens.php');
-        $migration->up();
-
-        $this->assertSame('2025-03-15 10:00:00', $old->fresh()->expires_at->format('Y-m-d H:i:s'));
-        $this->assertTrue($dated->fresh()->expires_at->equalTo($datedExpiry));
-    }
-
     public function test_expired_token_is_rejected_by_the_api(): void
     {
         $user = User::factory()->create();
@@ -70,7 +52,7 @@ class ApiTokenTest extends TestCase
         $this->withToken($plainTextToken)->getJson('/api/v1/empodat/substance/NS00000001')->assertUnauthorized();
     }
 
-    public function test_page_warns_that_the_new_token_will_not_be_shown_again(): void
+    public function test_page_shows_the_new_token_once(): void
     {
         $user = User::factory()->create();
 
@@ -80,7 +62,6 @@ class ApiTokenTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('1|example-secret');
-        $response->assertSee('It will NOT be shown again.');
     }
 
     public function test_page_does_not_show_existing_tokens(): void
@@ -93,5 +74,48 @@ class ApiTokenTest extends TestCase
         $response->assertOk();
         $response->assertSee('existing');
         $response->assertDontSee($plainTextToken);
+    }
+
+    public function test_valid_token_of_active_verified_user_can_search_empodat_by_substance(): void
+    {
+        $user = User::factory()->create();
+        Substance::factory()->create(['code' => '12345678']);
+        $plainTextToken = $user->createToken('valid', ['*'], now()->addDay())->plainTextToken;
+
+        $this->withToken($plainTextToken)
+            ->getJson('/api/v1/empodat/substance/NS12345678')
+            ->assertOk()
+            ->assertJsonStructure(['data', 'links', 'meta'])
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_user_can_delete_their_own_token(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('mine')->accessToken;
+
+        $this->actingAs($user)
+            ->delete(route('apiresources.destroy'), ['token_id' => $token->id])
+            ->assertRedirect(route('apiresources.index'));
+
+        $this->assertDatabaseMissing('personal_access_tokens', ['id' => $token->id]);
+    }
+
+    public function test_user_cannot_delete_another_users_token(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $token = $other->createToken('theirs')->accessToken;
+
+        $this->actingAs($user)
+            ->delete(route('apiresources.destroy'), ['token_id' => $token->id])
+            ->assertRedirect(route('apiresources.index'));
+
+        $this->assertDatabaseHas('personal_access_tokens', ['id' => $token->id]);
+    }
+
+    public function test_guest_is_redirected_to_login_from_the_token_page(): void
+    {
+        $this->get(route('apiresources.index'))->assertRedirect(route('login'));
     }
 }

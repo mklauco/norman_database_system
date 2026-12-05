@@ -1,4 +1,4 @@
-FROM php:8.4-fpm AS laravel-app
+FROM php:8.4.28-fpm-trixie AS laravel-app
 
 # Copy composer.lock and composer.json
 COPY composer.json /var/www/
@@ -7,7 +7,7 @@ COPY composer.json /var/www/
 WORKDIR /var/www
 
 # Install dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     build-essential \
     libpng-dev \
     libwebp-dev \
@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y \
     postgresql-client
 
 # Install Node.js and npm
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
+RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - && \
     apt-get install -y nodejs
 
 # Clear cache

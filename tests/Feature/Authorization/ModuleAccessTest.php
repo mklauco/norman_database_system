@@ -8,7 +8,9 @@ use App\Http\Middleware\CheckModuleAccess;
 use App\Models\DatabaseEntity;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -21,7 +23,9 @@ use Tests\TestCase;
  *   3. User's roles (super_admin, admin, or the per-module role)
  *
  * A regression here means either data leakage (private module exposed) or
- * legitimate users locked out. These 7 tests cover the full matrix.
+ * legitimate users locked out. The first 8 tests cover the full matrix on a probe route; the data-driven
+ * tests then assert that every real module route group actually carries the
+ * middleware, so a route that loses the check fails the build.
  */
 class ModuleAccessTest extends TestCase
 {
@@ -112,5 +116,73 @@ class ModuleAccessTest extends TestCase
         $user->assignRole('super_admin');
 
         $this->actingAs($user)->get(self::PROBE_PATH)->assertStatus(403);
+    }
+
+    /**
+     * Every module whose visibility is governed by database_entities.is_public.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string}> label => [code, role, uri prefix, home route name]
+     */
+    public static function moduleCodes(): array
+    {
+        return [
+            'susdat' => ['susdat', 'susdat', 'susdat', 'substances.search.filter'],
+            'empodat' => ['empodat', 'empodat', 'empodat', 'codhome.index'],
+            'ecotox' => ['ecotox', 'ecotox', 'ecotox', 'ecotoxhome.index'],
+            'sle' => ['sle', 'sle', 'sle', 'slehome.index'],
+            'arbg' => ['arbg', 'arbg', 'arbg', 'arbghome.index'],
+            'indoor' => ['indoor', 'indoor', 'indoor', 'indoorhome.index'],
+            'passive' => ['passive', 'passive', 'passive', 'passivehome.index'],
+            'bioassay' => ['bioassay', 'bioassay', 'bioassays', 'bioassayhome.index'],
+            'sars' => ['sars', 'sars', 'sars', 'sars.home.index'],
+            'literature' => ['literature', 'literature', 'literature', 'literature.home.index'],
+            'empodat_suspect' => ['empodat_suspect', 'empodat_suspect', 'empodat_suspect', 'empodat_suspect.home.index'],
+            'factsheets' => ['factsheets', 'factsheets', 'factsheets', 'factsheets.home.index'],
+            'prioritisation' => ['prioritisation', 'prioritisation', 'prioritisation', 'prioritisationhome.index'],
+        ];
+    }
+
+    #[DataProvider('moduleCodes')]
+    public function test_every_get_route_of_the_module_carries_module_access_middleware(string $code, string $role, string $prefix): void
+    {
+        $expected = "module.access:{$code},{$role}";
+
+        $moduleRoutes = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (RoutingRoute $route): bool => in_array('GET', $route->methods(), true)
+                && ($route->uri() === $prefix || str_starts_with($route->uri(), $prefix.'/')));
+
+        $this->assertNotEmpty($moduleRoutes, "No GET routes found under prefix {$prefix}.");
+
+        foreach ($moduleRoutes as $route) {
+            $this->assertContains(
+                $expected,
+                $route->gatherMiddleware(),
+                "GET /{$route->uri()} is missing middleware {$expected}."
+            );
+        }
+    }
+
+    #[DataProvider('moduleCodes')]
+    public function test_private_module_home_is_forbidden_for_guest(string $code, string $role, string $prefix, string $homeRoute): void
+    {
+        DatabaseEntity::factory()->private()->create(['code' => $code]);
+
+        $this->get(route($homeRoute))->assertForbidden();
+    }
+
+    #[DataProvider('moduleCodes')]
+    public function test_private_module_home_is_forbidden_for_user_without_role(string $code, string $role, string $prefix, string $homeRoute): void
+    {
+        DatabaseEntity::factory()->private()->create(['code' => $code]);
+
+        $this->actingAs(User::factory()->create())->get(route($homeRoute))->assertForbidden();
+    }
+
+    #[DataProvider('moduleCodes')]
+    public function test_public_module_home_is_not_forbidden_for_guest(string $code, string $role, string $prefix, string $homeRoute): void
+    {
+        DatabaseEntity::factory()->public()->create(['code' => $code]);
+
+        $this->assertNotSame(403, $this->get(route($homeRoute))->getStatusCode());
     }
 }

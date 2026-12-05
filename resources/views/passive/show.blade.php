@@ -26,10 +26,10 @@
 
   $unit = filled($am?->am_unit) ? ' [' . $am->am_unit . ']' : '';
 
-  // Legacy layout: four headings, one label/value table each. Items: [label, value, kind?]; ['sub', title]; ['map'].
+  // Fields and order follow legacy. Items: [label, value, kind?]; ['sub', title]; ['map'].
   $sections = [];
 
-  $sections['SAMPLE - BASIC DATA'] = [
+  $sections['Sample - Basic Data'] = [
       ['Name of country', $m->country?->name],
       ['Name of other country (trans-boundary sites)', $lookups['country_other']],
       ['Station Name', $m->station_name],
@@ -101,7 +101,7 @@
       ['Remark 2', $m->remark_2],
   ];
 
-  $sections['ANALYTICAL RESULTS'] = [
+  $sections['Analytical Results'] = [
       ['Concentration', $lookups['concentration']],
       ['Individual Value Concentration [' . $m->unit . ']', $m->concentration_value ? $number($m->concentration_value) : null],
       ['sub', 'Compound'],
@@ -111,7 +111,7 @@
       ['CAS No.', $substance?->cas_number],
   ];
 
-  $sections['ANALYTICAL METHODS'] = [
+  $sections['Analytical Methods'] = [
       ['Limit of Detection (LoD)' . $unit, filled($am?->am_detection_limit) ? $number($am->am_detection_limit) : null],
       ['Limit of Quantification (LoQ)' . $unit, filled($am?->am_quantification_limit) ? $number($am->am_quantification_limit) : null],
       ['Analytical method name', filled($am?->dam_other) ? $am->dam_other : null],
@@ -130,7 +130,7 @@
       ['Remarks', $am?->am_remark],
   ];
 
-  $sections['DATA SOURCE INFORMATION'] = [
+  $sections['Data Source Information'] = [
       ['sub', 'Organisation'],
       ['Name', $org?->org_name],
       ['City', $org?->org_city],
@@ -179,55 +179,61 @@
             </div>
           </div>
 
-          @foreach ($sections as $title => $items)
-            @php
-              $rows = [];
-              $pendingSub = null;
-              foreach ($items as $item) {
-                  if ($item[0] === 'sub') {
-                      $pendingSub = $item[1];
-                  } elseif ($item[0] === 'map') {
-                      if ($hasMap) {
-                          $rows[] = ['map'];
+          <div class="w-full overflow-x-auto">
+            <table class="table-auto w-full border-separate border-spacing-1 text-xs mt-4" style="table-layout: fixed;">
+              <colgroup>
+                <col style="width: 20%;">
+                <col style="width: 80%;">
+              </colgroup>
+              @foreach ($sections as $title => $items)
+                @php
+                  $rows = [['sub', $title]];
+                  $pendingSub = null;
+                  foreach ($items as $item) {
+                      if ($item[0] === 'sub') {
+                          $pendingSub = $item[1];
+                      } elseif ($item[0] === 'map') {
+                          if ($hasMap) {
+                              $rows[] = ['map'];
+                          }
+                      } elseif ($isShown($item[1])) {
+                          if ($pendingSub !== null) {
+                              $rows[] = ['sub', $pendingSub];
+                              $pendingSub = null;
+                          }
+                          $rows[] = $item;
                       }
-                  } elseif ($isShown($item[1])) {
-                      if ($pendingSub !== null) {
-                          $rows[] = ['sub', $pendingSub];
-                          $pendingSub = null;
-                      }
-                      $rows[] = $item;
                   }
-              }
-              $hasData = collect($rows)->contains(fn ($row) => ! in_array($row[0], ['sub', 'map'], true));
-            @endphp
+                  $hasData = collect($rows)->contains(fn ($row) => ! in_array($row[0], ['sub', 'map'], true));
+                  $rowIndex = 0;
+                @endphp
 
-            @if ($hasData)
-              <h2 class="mt-6 mb-2 inline-block border-b-2 border-lime-500 pb-1 text-base font-semibold uppercase text-gray-800">{{ $title }}</h2>
-              <table class="w-full table-fixed text-xs">
-                <tbody>
+                @if ($hasData)
                   @foreach ($rows as $row)
                     @if ($row[0] === 'sub')
-                      <tr>
-                        <td colspan="2" class="pt-3 pb-1 text-sm text-gray-600">{{ $row[1] }}</td>
+                      <tr class="bg-gray-300">
+                        <td colspan="2" class="p-2 font-bold text-center">{{ $row[1] }}</td>
                       </tr>
+                      @php $rowIndex = 0; @endphp
                     @elseif ($row[0] === 'map')
                       <tr>
-                        <td colspan="2" class="py-1">
-                          <div id="station-map" class="h-64 w-full border border-gray-300"></div>
+                        <td colspan="2" class="p-0">
+                          <div id="station-map" class="w-full h-64 rounded-b-lg border border-gray-300"></div>
                         </td>
                       </tr>
                     @else
                       @php [$label, $value] = $row; $kind = $row[2] ?? null; @endphp
-                      <tr class="odd:bg-gray-100">
-                        <td class="w-[30%] px-1 py-0.5 align-top font-bold break-words">{{ $label }}:</td>
-                        <td class="px-1 py-0.5 align-top break-words whitespace-pre-wrap {{ in_array($kind, ['mono', 'substance-mono'], true) ? 'font-mono' : '' }}">@if (in_array($kind, ['substance', 'substance-mono'], true) && $substance)<a class="link-lime-text" href="{{ route('substances.show', $substance) }}">{{ $value }}</a>@else{{ $value }}@endif</td>
+                      <tr class="@if ($rowIndex % 2 === 0) bg-slate-100 @else bg-slate-200 @endif">
+                        <td class="p-1 font-bold" style="width: 20%; min-width: 120px; word-wrap: break-word; overflow-wrap: break-word;">{{ $label }}</td>
+                        <td class="p-1 whitespace-pre-wrap {{ in_array($kind, ['mono', 'substance-mono'], true) ? 'font-mono' : '' }}" style="width: 80%; word-wrap: break-word; overflow-wrap: break-word;">@if (in_array($kind, ['substance', 'substance-mono'], true) && $substance)<a class="link-lime-text" href="{{ route('substances.show', $substance) }}">{{ $value }}</a>@else{{ $value }}@endif</td>
                       </tr>
+                      @php $rowIndex++; @endphp
                     @endif
                   @endforeach
-                </tbody>
-              </table>
-            @endif
-          @endforeach
+                @endif
+              @endforeach
+            </table>
+          </div>
         </div>
       </div>
     </div>

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Auth;
 
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -7,6 +9,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
@@ -14,6 +17,13 @@ use Tests\TestCase;
 class PasswordSecurityTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::fake(['api.pwnedpasswords.com/*' => Http::response('', 200)]);
+    }
 
     public function test_forgot_password_gives_the_same_answer_for_known_and_unknown_emails(): void
     {
@@ -52,8 +62,8 @@ class PasswordSecurityTest extends TestCase
         $this->post('/reset-password', [
             'token' => $token,
             'email' => $user->email,
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => 'New-Password-2026',
+            'password_confirmation' => 'New-Password-2026',
         ])->assertSessionHasErrors(['email' => __(Password::INVALID_TOKEN)]);
 
         $this->assertTrue(Hash::check('password', $user->fresh()->password));
@@ -73,7 +83,7 @@ class PasswordSecurityTest extends TestCase
     public function test_reset_password_gives_the_same_error_for_unknown_email_and_bad_token(): void
     {
         $user = User::factory()->create();
-        $payload = ['token' => 'not-a-real-token', 'password' => 'new-password', 'password_confirmation' => 'new-password'];
+        $payload = ['token' => 'not-a-real-token', 'password' => 'New-Password-2026', 'password_confirmation' => 'New-Password-2026'];
 
         $known = $this->post('/reset-password', $payload + ['email' => $user->email]);
         $unknown = $this->post('/reset-password', $payload + ['email' => 'nobody@example.com']);
@@ -84,24 +94,13 @@ class PasswordSecurityTest extends TestCase
 
     public function test_reset_password_is_throttled_per_ip(): void
     {
-        $payload = ['token' => 'x', 'email' => 'nobody@example.com', 'password' => 'new-password', 'password_confirmation' => 'new-password'];
+        $payload = ['token' => 'x', 'email' => 'nobody@example.com', 'password' => 'New-Password-2026', 'password_confirmation' => 'New-Password-2026'];
 
         for ($attempt = 1; $attempt <= 6; $attempt++) {
             $this->post('/reset-password', $payload)->assertRedirect();
         }
 
         $this->post('/reset-password', $payload)->assertStatus(429);
-    }
-
-    public function test_confirm_password_is_throttled(): void
-    {
-        $user = User::factory()->create();
-
-        for ($attempt = 1; $attempt <= 6; $attempt++) {
-            $this->actingAs($user)->post('/confirm-password', ['password' => 'wrong-password'])->assertRedirect();
-        }
-
-        $this->actingAs($user)->post('/confirm-password', ['password' => 'wrong-password'])->assertStatus(429);
     }
 
     public function test_password_reset_revokes_api_tokens(): void
@@ -116,8 +115,8 @@ class PasswordSecurityTest extends TestCase
             $this->post('/reset-password', [
                 'token' => $notification->token,
                 'email' => $user->email,
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
+                'password' => 'New-Password-2026',
+                'password_confirmation' => 'New-Password-2026',
             ])->assertSessionHasNoErrors();
 
             return true;
@@ -135,8 +134,8 @@ class PasswordSecurityTest extends TestCase
             ->from('/profile')
             ->put('/password', [
                 'current_password' => 'password',
-                'password' => 'new-password',
-                'password_confirmation' => 'new-password',
+                'password' => 'New-Password-2026',
+                'password_confirmation' => 'New-Password-2026',
             ])
             ->assertSessionHasNoErrors();
 

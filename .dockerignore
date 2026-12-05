@@ -16,6 +16,11 @@ storage/framework/sessions/*
 storage/framework/views/*
 storage/app/public/*
 
+# Dependencies: the containers use vendor/ and node_modules/ from the mounted
+# release folder, so a copy inside the image only goes stale
+vendor
+node_modules
+
 # Build artifacts
 public/build
 public/hot

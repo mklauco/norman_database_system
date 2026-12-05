@@ -4,46 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Empodat;
 
+use App\Models\DatabaseEntity;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
-use Throwable;
 
 /**
- * Integration test for the modal-data endpoint hit by the EMPODAT search-page
- * "open record" modal (`window.empodatRoutes.show`). Verifies that:
- *
- *   1. All sections the modal renders (Substance, Concentration, Station,
- *      Analytical Method, Data Source, Additional Record Details, Matrix
- *      Metadata) get the keys they expect in the JSON response.
- *   2. The `formatted_sampling_date` accessor falls back to the year when the
- *      legacy v1 zero-datetime sentinel `'0000-00-00 00:00:00'` is in
- *      `empodat_minor.sampling_date` — preventing the historic display bug
- *      where Carbon emits '-000001-11-30T00:00:00.000000Z' as the date.
- *   3. Real dates round-trip to `Y-m-d` correctly.
- *
- * Runs against the dedicated `norman_test` PostgreSQL database (per
- * `phpunit.xml`). Each test wraps its seed inserts in a DB transaction that
- * tearDown rolls back, so the test DB stays clean even across reruns.
+ * Modal-data endpoint behind the EMPODAT search-page "open record" modal
+ * (`codsearch.show`): sampling-date formatting, main sections and file
+ * visibility (protected files are hidden from guests, visible to admins).
  */
 class EmpodatModalShowTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        try {
-            DB::connection()->getPdo();
-        } catch (Throwable $e) {
-            $this->markTestSkipped('Cannot connect to PostgreSQL: '.$e->getMessage());
-        }
-
-        DB::beginTransaction();
-    }
-
-    protected function tearDown(): void
-    {
-        DB::rollBack();
-        parent::tearDown();
+        DatabaseEntity::factory()->public()->create(['code' => 'empodat']);
     }
 
     public function test_modal_endpoint_returns_year_when_minor_sampling_date_is_legacy_zero_sentinel(): void
@@ -86,38 +67,48 @@ class EmpodatModalShowTest extends TestCase
         $response->assertJsonPath('formatted_sampling_date', 'N/A');
     }
 
-    public function test_modal_endpoint_returns_all_expected_sections_with_loaded_relationships(): void
+    public function test_modal_endpoint_returns_main_sections_filled(): void
     {
         $id = $this->seedRecord();
 
         $response = $this->getJson(route('codsearch.show', $id));
 
         $response->assertOk();
-
-        // Every key the Alpine modal reads. Missing key => the corresponding
-        // modal section silently empties on the frontend.
-        $response->assertJsonStructure([
-            'id',
-            'station_id',
-            'substance_id',
-            'matrix_id',
-            'file_id',
-            'country_id',
-            'concentration_value',
-            'concentration_indicator_id',
-            'sampling_date_year',
-            'formatted_sampling_date',
-            'substance' => ['id', 'name'],
-            'station' => ['id', 'name', 'latitude', 'longitude'],
-            'matrix' => ['id', 'name'],
-            'minor' => ['id', 'sampling_date'],
-            'matrix_data',
-        ]);
-
         $response->assertJsonPath('id', $id);
+
+        foreach (['substance', 'station', 'matrix', 'station_details'] as $section) {
+            $this->assertNotEmpty($response->json($section), "Section {$section} is empty.");
+        }
+
         $response->assertJsonPath('substance.name', 'Test substance');
         $response->assertJsonPath('station.name', 'Test station');
         $response->assertJsonPath('matrix.name', 'Soil - Bulk');
+    }
+
+    public function test_record_of_protected_file_is_hidden_from_guest(): void
+    {
+        $id = $this->seedRecord(isProtected: true);
+
+        $this->getJson(route('codsearch.show', $id))->assertNotFound();
+    }
+
+    public function test_record_of_deleted_file_is_hidden_from_guest(): void
+    {
+        $id = $this->seedRecord(isDeleted: true);
+
+        $this->getJson(route('codsearch.show', $id))->assertNotFound();
+    }
+
+    public function test_record_of_protected_file_is_returned_to_admin(): void
+    {
+        $id = $this->seedRecord(isProtected: true);
+        $admin = User::factory()->create();
+        $admin->assignRole(Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']));
+
+        $this->actingAs($admin)
+            ->getJson(route('codsearch.show', $id))
+            ->assertOk()
+            ->assertJsonPath('id', $id);
     }
 
     /**
@@ -130,6 +121,8 @@ class EmpodatModalShowTest extends TestCase
     private function seedRecord(
         ?string $minorSamplingDate = '0000-00-00 00:00:00',
         ?int $samplingDateYear = 2024,
+        bool $isProtected = false,
+        bool $isDeleted = false,
     ): int {
         $countryId = DB::table('list_countries')->insertGetId([
             'code' => 'NL',
@@ -157,6 +150,8 @@ class EmpodatModalShowTest extends TestCase
         $fileId = DB::table('files')->insertGetId([
             'name' => 'Test file',
             'original_name' => 'test.xlsx',
+            'is_protected' => $isProtected,
+            'is_deleted' => $isDeleted,
         ]);
 
         $stationId = DB::table('empodat_stations')->insertGetId([

@@ -36,6 +36,7 @@
                             name="password"
                             required autocomplete="new-password" />
 
+            <p class="mt-1 text-sm text-gray-600">{{ __('At least 12 characters, with upper- and lower-case letters and a number. Passwords found in known data breaches are not accepted.') }}</p>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
