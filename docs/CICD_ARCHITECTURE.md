@@ -80,7 +80,7 @@ The repo also contains `docker-compose.yml` (mounts `./` into `/var/www`). That 
 
 ## 2. Secrets inventory
 
-Stored in **GitHub → Settings → Secrets and variables → Actions**:
+Stored as environment secrets of the `production` environment (**GitHub → Settings → Environments → production**; required reviewer, deployment branch `main` only), not as repository secrets:
 
 | Secret | Used by | Origin |
 |---|---|---|
