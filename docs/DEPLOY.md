@@ -36,7 +36,7 @@ feature/*  ──PR──▶  development  ──PR(release)──▶  main  ─
 
 ## Required GitHub Secrets
 
-Set in **Settings → Secrets and variables → Actions**:
+Set as **environment secrets** of the `production` environment (**Settings → Environments → production → Environment secrets**), not as repository secrets. The environment requires the maintainer's approval and allows only the `main` branch, so no other workflow or branch can read the production SSH key. Both `deploy.yml` and `migrate.yml` use `environment: production`.
 
 | Secret | Value |
 |---|---|

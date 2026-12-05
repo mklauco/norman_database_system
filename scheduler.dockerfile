@@ -1,4 +1,4 @@
-FROM php:8.4-fpm
+FROM php:8.4.28-fpm-trixie
 
 # Copy composer.lock and composer.json
 COPY composer.json /var/www/
@@ -11,7 +11,7 @@ WORKDIR /var/www
 # procps provides ps and pgrep. The queue containers' healthchecks in
 # docker-compose.production.yml call both, so without it every queue worker
 # reports unhealthy no matter what it is actually doing.
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     build-essential \
     libpng-dev \
     libwebp-dev \
@@ -28,10 +28,6 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     postgresql-client \
     procps
-
-# Install Node.js and npm
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
-    apt-get install -y nodejs
 
 # Clear cache
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
