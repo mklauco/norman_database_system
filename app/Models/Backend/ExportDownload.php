@@ -44,6 +44,29 @@ class ExportDownload extends Model
     ];
 
     /**
+     * Whether the user may download the export file: the export must exist for the given module
+     * database key and belong to the user, or the user must be admin or super_admin.
+     */
+    public static function isDownloadableBy(?User $user, string $filename, string $databaseKey): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        $export = static::query()
+            ->where('filename', $filename)
+            ->where('database_key', $databaseKey)
+            ->first(['id', 'user_id']);
+
+        if ($export === null) {
+            return false;
+        }
+
+        return (int) $export->user_id === (int) $user->id
+            || $user->hasAnyRole(['admin', 'super_admin']);
+    }
+
+    /**
      * Get the user that initiated the download.
      */
     public function user(): BelongsTo

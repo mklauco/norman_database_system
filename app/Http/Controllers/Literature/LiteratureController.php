@@ -203,6 +203,10 @@ class LiteratureController extends Controller
             // Apply pagination
             $literatureRecords = $this->applyPagination($literatureRecords, $request);
 
+            if ($queryLogId !== null) {
+                $literatureRecords->appends(['query_log_id' => $queryLogId]);
+            }
+
             // Eager load all necessary relationships after pagination to avoid N+1 problems
             $literatureRecords->load([
                 'country',
@@ -345,12 +349,32 @@ class LiteratureController extends Controller
     }
 
     /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
+    }
+
+    /**
      * Log the query for analytics and caching
      */
     private function logQuery($query, array $mainRequest, Request $request): ?int
     {
         if ($request->has('page')) {
-            return QueryLog::orderBy('id', 'desc')->first()?->id;
+            return $this->ownQueryLogId($request, 'literature');
         }
 
         $databaseKey = 'literature';
@@ -366,7 +390,7 @@ class LiteratureController extends Controller
             ->value('actual_count');
 
         try {
-            QueryLog::insert([
+            $queryLogId = QueryLog::insertGetId([
                 'content' => json_encode(['request' => $mainRequest, 'bindings' => $bindings]),
                 'query' => $sql,
                 'user_id' => Auth::id(),
@@ -378,7 +402,7 @@ class LiteratureController extends Controller
                 'updated_at' => $now,
             ]);
 
-            return QueryLog::orderBy('id', 'desc')->first()->id;
+            return $queryLogId;
 
         } catch (\Exception $e) {
             Log::error('Query logging failed: '.$e->getMessage(), [
@@ -814,6 +838,8 @@ class LiteratureController extends Controller
 
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'literature'), 404);
+
         $directory = 'exports/literature';
         $path = Storage::path("{$directory}/{$filename}");
 

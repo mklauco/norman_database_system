@@ -11,6 +11,7 @@ use Database\Seeders\Bioactivity\BioactivitySetupSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
@@ -191,5 +192,30 @@ class BioactivityModuleTest extends TestCase
         $this->actingAs($user)
             ->post(route('bioactivity.search.export'))
             ->assertForbidden();
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function homeRoles(): array
+    {
+        return [
+            'admin' => ['admin'],
+            'super_admin' => ['super_admin'],
+        ];
+    }
+
+    #[DataProvider('homeRoles')]
+    public function test_module_home_opens_for_admin_roles(string $roleName): void
+    {
+        $this->seed(BioactivitySetupSeeder::class);
+        Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        $user = User::factory()->create();
+        $user->assignRole($roleName);
+
+        $this->actingAs($user)
+            ->get(route('bioactivity.home.index'))
+            ->assertOk()
+            ->assertSessionMissing('error');
     }
 }

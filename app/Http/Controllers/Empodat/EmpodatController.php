@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Empodat;
 use App\Actions\Empodat\GenerateEmpodatStatisticsAction;
 use App\Http\Controllers\Controller;
 use App\Jobs\Empodat\EmpodatCsvExportJob;
+use App\Models\Backend\ExportDownload;
 use App\Models\Backend\File;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -250,6 +251,8 @@ class EmpodatController extends Controller
 
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'empodat'), 404);
+
         $directory = 'exports/empodat';
         $path = Storage::path("{$directory}/{$filename}");
 
@@ -528,6 +531,10 @@ class EmpodatController extends Controller
             // Apply pagination
             $empodats = $this->applyPagination($empodats, $request);
 
+            if ($queryLogId !== null) {
+                $empodats->appends(['query_log_id' => $queryLogId]);
+            }
+
             // Eager load all necessary relationships after pagination to avoid N+1 problems
             $empodats->load([
                 'concentrationIndicator',
@@ -716,12 +723,32 @@ class EmpodatController extends Controller
     }
 
     /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
+    }
+
+    /**
      * Log the query for analytics and caching
      */
     private function logQuery($query, array $mainRequest, Request $request): ?int
     {
         if ($request->has('page')) {
-            return QueryLog::orderBy('id', 'desc')->first()?->id;
+            return $this->ownQueryLogId($request, 'empodat');
         }
 
         $databaseKey = 'empodat';

@@ -184,6 +184,7 @@ class BioassayController extends Controller
         $database_key = 'bioassay';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
+        $queryLogId = null;
         if (! $request->has('page')) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
@@ -192,7 +193,7 @@ class BioassayController extends Controller
             $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))->where('total_count', $resultsObjectsCount)->value('actual_count');
 
             try {
-                QueryLog::insert([
+                $queryLogId = QueryLog::insertGetId([
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
@@ -210,6 +211,8 @@ class BioassayController extends Controller
                     session()->flash('error', 'An error occurred while processing your request.');
                 }
             }
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, $database_key);
         }
 
         if ($request->displayOption == 1) {
@@ -223,16 +226,39 @@ class BioassayController extends Controller
                 ->paginate(200)
                 ->withQueryString();
         }
+        if ($queryLogId !== null) {
+            $resultsObjects->appends(['query_log_id' => $queryLogId]);
+        }
 
         // dd($resultsObjects[0], $countrySearch);
         // dd($searchParameters);
         return view('bioassay.index', [
             'resultsObjects' => $resultsObjects,
             'resultsObjectsCount' => $resultsObjectsCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id,
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'searchParameters' => $searchParameters,
         ], $main_request);
+    }
+
+    /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
     }
 
     /**
@@ -421,6 +447,8 @@ class BioassayController extends Controller
      */
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'bioassay'), 404);
+
         $directory = 'exports/bioassay';
         $path = Storage::path("{$directory}/{$filename}");
 

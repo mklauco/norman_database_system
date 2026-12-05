@@ -220,6 +220,7 @@ class BacteriaController extends Controller
         $database_key = 'arbg.bacteria';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
 
+        $queryLogId = null;
         if (! $request->has('page')) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
@@ -228,7 +229,7 @@ class BacteriaController extends Controller
             $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))->where('total_count', $resultsObjectsCount)->value('actual_count');
 
             try {
-                QueryLog::insert([
+                $queryLogId = QueryLog::insertGetId([
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => Auth::check() ? Auth::id() : null,
@@ -242,6 +243,8 @@ class BacteriaController extends Controller
             } catch (\Exception $e) {
                 session()->flash('error', 'An error occurred while processing your request.');
             }
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, $database_key);
         }
 
         if ($request->displayOption == 1) {
@@ -256,10 +259,14 @@ class BacteriaController extends Controller
                 ->withQueryString();
         }
 
+        if ($queryLogId !== null) {
+            $resultsObjects->appends(['query_log_id' => $queryLogId]);
+        }
+
         return view('arbg.bacteria.index', [
             'resultsObjects' => $resultsObjects,
             'resultsObjectsCount' => $resultsObjectsCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->first()->id,
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'searchParameters' => $searchParameters,
             // The view reads these back to rebuild the Refine Search link and to
@@ -271,6 +278,26 @@ class BacteriaController extends Controller
             'bacterialGroupSearch' => $request->input('bacterialGroupSearch'),
             'organisationSearch' => $request->input('organisationSearch'),
         ], $main_request);
+    }
+
+    /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
     }
 
     /**
@@ -409,8 +436,8 @@ class BacteriaController extends Controller
                         $record->sampling_date_day ?? '',
                         $record->coordinate ? $record->coordinate->station_name : '',
                         $record->coordinate ? $record->coordinate->country_id : '',
-                        $record->coordinate ? $record->coordinate->latitude : '',
-                        $record->coordinate ? $record->coordinate->longitude : '',
+                        $record->coordinate ? $record->coordinate->formatted_latitude : '',
+                        $record->coordinate ? $record->coordinate->formatted_longitude : '',
                         $record->source ? $record->source->organisation : '',
                         $record->remark ?? '',
                         $exportDate,
@@ -465,6 +492,8 @@ class BacteriaController extends Controller
      */
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'arbg.bacteria'), 404);
+
         $directory = 'exports/arbg/bacteria';
         $path = Storage::path("{$directory}/{$filename}");
 

@@ -85,11 +85,11 @@ class SubstanceController extends Controller
         if (! $request->has('page')) {
             $queryLogId = $this->logIndexQuery($substancesCount);
         } else {
-            // Get the most recent index query log
-            $queryLogId = QueryLog::where('database_key', 'susdat')
-                ->whereRaw("content::text LIKE '%\"listAll\":true%'")
-                ->orderBy('id', 'desc')
-                ->value('id');
+            $queryLogId = $this->ownQueryLogId($request, 'susdat');
+        }
+
+        if ($queryLogId !== null) {
+            $substances->appends(['query_log_id' => $queryLogId]);
         }
 
         // Get category IDs for the paginated substances
@@ -479,11 +479,17 @@ class SubstanceController extends Controller
 
         // Log query if not paginating
         if (! $request->has('page')) {
-            $this->logQuery($substances, $request, $substancesCount, $loggedCategoriesSearch, $loggedSourcesSearch, $substancesSearch);
+            $queryLogId = $this->logQuery($substances, $request, $substancesCount, $loggedCategoriesSearch, $loggedSourcesSearch, $substancesSearch);
+        } else {
+            $queryLogId = $this->ownQueryLogId($request, 'susdat');
         }
 
         // Paginate FIRST, then load relationships
         $substances = $substances->paginate(100)->withQueryString();
+
+        if ($queryLogId !== null) {
+            $substances->appends(['query_log_id' => $queryLogId]);
+        }
 
         // Get substance IDs from paginated results only
         $substanceIds = $substances->pluck('id')->toArray();
@@ -557,7 +563,7 @@ class SubstanceController extends Controller
             'columns' => $this->getViewColumns(),
             'substances' => $substances,
             'substancesCount' => $substancesCount,
-            'query_log_id' => QueryLog::orderBy('id', 'desc')->value('id'), // More efficient than first()->id
+            'query_log_id' => $queryLogId,
             'request' => $request,
             'sourceIds' => $sourceIds,
             'activeCategoryids' => $categoriesSearch,
@@ -573,9 +579,29 @@ class SubstanceController extends Controller
     }
 
     /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
+    }
+
+    /**
      * Log query for monitoring
      */
-    private function logQuery($substances, $request, $substancesCount, $categoriesSearch, $sourcesSearch, $substancesSearch)
+    private function logQuery($substances, $request, $substancesCount, $categoriesSearch, $sourcesSearch, $substancesSearch): ?int
     {
         $database_key = 'susdat';
         $main_request = [
@@ -599,7 +625,7 @@ class SubstanceController extends Controller
         $actual_count = QueryLog::where('query_hash', $queryHash)->where('total_count', $substancesCount)->value('actual_count');
 
         try {
-            QueryLog::insert([
+            return QueryLog::insertGetId([
                 'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                 'query' => $fullSql,
                 'user_id' => Auth::check() ? Auth::id() : null,
@@ -612,6 +638,8 @@ class SubstanceController extends Controller
             ]);
         } catch (\Exception $e) {
             session()->flash('error', 'An error occurred while processing your request.');
+
+            return null;
         }
     }
 
@@ -1031,6 +1059,8 @@ class SubstanceController extends Controller
      */
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'susdat'), 404);
+
         $directory = 'exports/susdat';
         $path = Storage::path("{$directory}/{$filename}");
 

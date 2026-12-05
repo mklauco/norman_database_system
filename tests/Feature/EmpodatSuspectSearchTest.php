@@ -49,6 +49,31 @@ class EmpodatSuspectSearchTest extends TestCase
         $this->user = $this->seedSampleData();
     }
 
+    // ---------------------------------------------------------------- user path: home and detail
+
+    public function test_module_home_opens_for_the_role_user(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('empodat_suspect.home.index'));
+
+        $response->assertOk();
+        $response->assertSessionMissing('error');
+    }
+
+    public function test_detail_page_opens_from_the_link_on_the_results_page(): void
+    {
+        $results = $this->actingAs($this->user)->get($this->searchUrl(['substances' => [502], 'countrySearch' => [1], 'matrixSearch' => [1]]));
+        $results->assertOk();
+        $results->assertSessionMissing('error');
+
+        $detailUrl = route('empodat_suspect.search.show', 105);
+        $results->assertSee('href="'.$detailUrl.'"', false);
+
+        $detail = $this->actingAs($this->user)->get($detailUrl);
+
+        $detail->assertOk();
+        $detail->assertSessionMissing('error');
+    }
+
     // ---------------------------------------------------------------- form
 
     public function test_form_opens_and_lists_the_sample_options(): void
@@ -208,12 +233,12 @@ class EmpodatSuspectSearchTest extends TestCase
         $this->actingAs($user)->get(route('empodat_suspect.csv.download', ['filename' => 'any.csv']))->assertForbidden();
     }
 
-    public function test_guest_is_refused_with_403_on_the_private_module(): void
+    public function test_guest_is_refused_on_the_private_module(): void
     {
         $this->get(route('empodat_suspect.search.filter'))->assertForbidden();
         $this->get($this->searchUrl([]))->assertForbidden();
         $this->get(route('empodat_suspect.search.download', ['query_log_id' => 1]))->assertForbidden();
-        $this->get(route('empodat_suspect.csv.download', ['filename' => 'any.csv']))->assertForbidden();
+        $this->get(route('empodat_suspect.csv.download', ['filename' => 'any.csv']))->assertRedirect(route('login'));
     }
 
     // ---------------------------------------------------------------- helpers

@@ -331,6 +331,10 @@ class EmpodatSuspectController extends Controller
             // Apply pagination
             $empodatSuspects = $this->applyPagination($empodatSuspects, $request);
 
+            if ($queryLogId !== null) {
+                $empodatSuspects->appends(['query_log_id' => $queryLogId]);
+            }
+
             // Eager load relationships
             $empodatSuspects->load([
                 'substance',
@@ -507,12 +511,32 @@ class EmpodatSuspectController extends Controller
     }
 
     /**
+     * Query log id carried in the page links, accepted only when it is this module's own log of the current user.
+     */
+    private function ownQueryLogId(Request $request, string $databaseKey): ?int
+    {
+        $id = $request->input('query_log_id');
+        if (! is_numeric($id)) {
+            return null;
+        }
+
+        $userId = Auth::id();
+
+        $found = QueryLog::where('id', (int) $id)
+            ->where('database_key', $databaseKey)
+            ->when($userId === null, fn ($q) => $q->whereNull('user_id'), fn ($q) => $q->where('user_id', $userId))
+            ->value('id');
+
+        return $found === null ? null : (int) $found;
+    }
+
+    /**
      * Log the query for analytics and caching
      */
     private function logQuery($query, array $mainRequest, Request $request): ?int
     {
         if ($request->has('page')) {
-            return QueryLog::orderBy('id', 'desc')->first()?->id;
+            return $this->ownQueryLogId($request, 'empodat_suspect');
         }
 
         $databaseKey = 'empodat_suspect';
@@ -528,7 +552,7 @@ class EmpodatSuspectController extends Controller
             ->value('actual_count');
 
         try {
-            QueryLog::insert([
+            $queryLogId = QueryLog::insertGetId([
                 'content' => json_encode(['request' => $mainRequest, 'bindings' => $bindings]),
                 'query' => $sql,
                 'user_id' => Auth::id(),
@@ -540,7 +564,7 @@ class EmpodatSuspectController extends Controller
                 'updated_at' => $now,
             ]);
 
-            return QueryLog::orderBy('id', 'desc')->first()->id;
+            return $queryLogId;
 
         } catch (\Exception $e) {
             Log::error('Query logging failed: '.$e->getMessage(), [
@@ -985,6 +1009,8 @@ class EmpodatSuspectController extends Controller
      */
     public function downloadCsv($filename)
     {
+        abort_unless(ExportDownload::isDownloadableBy(Auth::user(), $filename, 'empodat_suspect'), 404);
+
         $directory = 'exports/empodat_suspect';
         $path = Storage::path("{$directory}/{$filename}");
 
