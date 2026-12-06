@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Rules\NotExamplePassword;
+use App\Rules\PasswordWithoutNorman;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Telescope\TelescopeServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Disable Telescope in local development for performance
         if ($this->app->environment('local')) {
-            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
             $this->app->extend('telescope.config', function ($config) {
                 $config['enabled'] = false;
 
@@ -47,7 +50,11 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('super_admin') ? true : null;
         });
 
-        Password::defaults(fn (): Password => Password::min(12)->mixedCase()->numbers()->uncompromised());
+        Password::defaults(fn (): Password => Password::min(12)
+            ->mixedCase()
+            ->numbers()
+            ->uncompromised()
+            ->rules([new NotExamplePassword, new PasswordWithoutNorman]));
 
         if (! $this->app->environment('local')) {
             URL::forceScheme('https');
