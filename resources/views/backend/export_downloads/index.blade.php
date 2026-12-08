@@ -9,18 +9,14 @@
           <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-800">{{ $isSuperAdmin ? 'Downloads' : 'My Downloads' }}</h1>
 
-            @if($isSuperAdmin && $usersWithExports->count() > 0)
+            @if($isSuperAdmin)
               <div class="mt-3 p-4 bg-lime-50 rounded-lg border border-lime-200">
-                <form method="GET" action="{{ route('export_downloads.index') }}" class="flex items-center gap-4">
-                  <label for="user_id" class="text-sm font-medium text-gray-700">Filter by User:</label>
-                  <select name="user_id" id="user_id" class="rounded-md border-gray-300 shadow-xs focus:border-lime-500 focus:ring-lime-500 text-sm" onchange="this.form.submit()">
-                    <option value="" {{ $allUsers ? 'selected' : '' }}>All users (latest downloads first)</option>
-                    @foreach($usersWithExports as $u)
-                      <option value="{{ $u->id }}" {{ $userId == $u->id ? 'selected' : '' }}>
-                        {{ $u->last_name }}, {{ $u->first_name }} ({{ $u->email }}) - {{ $u->export_downloads_count }} downloads
-                      </option>
-                    @endforeach
-                  </select>
+                <form method="GET" action="{{ route('export_downloads.index') }}"
+                      x-data
+                      x-on:user-search-changed.window="if ($event.detail.field === 'user_id') { $el.querySelector('input[name=user_id]').value = $event.detail.userId ?? ''; $el.submit(); }"
+                      class="max-w-xl">
+                  <span class="block text-sm font-medium text-gray-700 mb-1">User <span class="text-gray-400 font-normal">(empty = all users)</span></span>
+                  @livewire('backend.user-search', ['selectedUserId' => $userId, 'fieldName' => 'user_id', 'compact' => true, 'submitOnChange' => true], key('downloads-user-'.($userId ?? 'all')))
                 </form>
               </div>
             @endif

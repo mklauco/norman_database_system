@@ -394,6 +394,7 @@ class LiteratureController extends Controller
                 'content' => json_encode(['request' => $mainRequest, 'bindings' => $bindings]),
                 'query' => $sql,
                 'user_id' => Auth::id(),
+                ...QueryLog::visitorColumns(),
                 'total_count' => $literatureCount,
                 'actual_count' => $actualCount,
                 'database_key' => $databaseKey,

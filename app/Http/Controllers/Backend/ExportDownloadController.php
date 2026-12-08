@@ -21,17 +21,6 @@ class ExportDownloadController extends Controller
         $currentUser = auth()->user();
         $isSuperAdmin = $currentUser->hasRole('super_admin');
 
-        $usersWithExports = collect();
-        if ($isSuperAdmin) {
-            $usersWithExports = User::query()
-                ->whereHas('exportDownloads')
-                ->select('id', 'first_name', 'last_name', 'email')
-                ->withCount('exportDownloads')
-                ->orderBy('last_name')
-                ->orderBy('first_name')
-                ->get();
-        }
-
         $userId = $isSuperAdmin ? ($request->integer('user_id') ?: null) : $currentUser->id;
         $allUsers = $isSuperAdmin && $userId === null;
 
@@ -49,8 +38,7 @@ class ExportDownloadController extends Controller
             'userId',
             'user',
             'allUsers',
-            'isSuperAdmin',
-            'usersWithExports'
+            'isSuperAdmin'
         ));
     }
 }

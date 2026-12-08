@@ -455,6 +455,7 @@ class HazardsDataController extends Controller
                 'content' => json_encode(['request' => $mainRequest, 'bindings' => $bindings]),
                 'query' => $sql,
                 'user_id' => auth()->check() ? auth()->id() : null,
+                ...QueryLog::visitorColumns(),
                 'total_count' => (int) $totalCount,
                 'actual_count' => is_null($knownActualCount) ? $actualCount : (int) $knownActualCount,
                 'database_key' => $databaseKey,

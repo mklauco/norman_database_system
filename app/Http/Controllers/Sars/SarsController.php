@@ -112,6 +112,7 @@ class SarsController extends Controller
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => Auth::check() ? Auth::id() : null,
+                    ...QueryLog::visitorColumns(),
                     'total_count' => $sarsObjectsCount,
                     'actual_count' => is_null($actual_count) ? null : $actual_count,
                     'database_key' => $database_key,
