@@ -154,17 +154,13 @@ class TemplateController extends Controller
     }
 
     /**
-     * Download the template file. Archived versions are for admins only; guests may
-     * download only an active Ecotox template (as in legacy), everything else needs a login.
+     * Download the template file. Every active DCT template is public, as in legacy;
+     * archived versions are for admins only.
      */
     public function download(Template $template): StreamedResponse|RedirectResponse
     {
-        if (Auth::guest()) {
-            $isPublic = $template->is_active && $template->databaseEntity?->code === 'ecotox';
-
-            if (! $isPublic) {
-                return redirect()->guest(route('login'));
-            }
+        if (Auth::guest() && ! $template->is_active) {
+            return redirect()->guest(route('login'));
         }
 
         abort_unless(Auth::guest() || $template->is_active || Auth::user()->hasAnyRole(['super_admin', 'admin']), 403);

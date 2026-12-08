@@ -113,8 +113,8 @@ Route::prefix('backend')->middleware('auth')->group(function () {
     Route::resource('projects', ProjectController::class)->middleware('role:super_admin|admin|project_manager');
 
     // Template management. `templates.download` stays outside this group (it is in the public
-    // `backend` group below): every logged-in user can download an active DCT template (archived
-    // ones: admins only), guests only an active Ecotox one, as in legacy; `templates.specific.index` (the
+    // `backend` group below): everyone, guests included, can download an active DCT template, as in
+    // legacy (archived ones: admins only); `templates.specific.index` (the
     // per-entity template list linked from every module header) is defined separately further
     // down and is intentionally not role-gated here.
     // Templates are never deleted, only archived.
@@ -312,8 +312,8 @@ Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(functi
     Route::get('batch', [App\Http\Controllers\Susdat\BatchConversionController::class, 'index'])->name('susdat.batch.index');
     Route::post('batch/convert', [App\Http\Controllers\Susdat\BatchConversionController::class, 'convert'])->name('susdat.batch.convert');
     Route::get('batch/update', [App\Http\Controllers\Susdat\BatchConversionController::class, 'update'])->name('susdat.batch.update');
-    Route::get('batch/download/csv', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadCsv'])->name('susdat.batch.download.csv');
-    Route::get('batch/download/xlsx', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadXlsx'])->name('susdat.batch.download.xlsx');
+    Route::get('batch/download/csv', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadCsv'])->middleware('auth')->name('susdat.batch.download.csv');
+    Route::get('batch/download/xlsx', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadXlsx'])->middleware('auth')->name('susdat.batch.download.xlsx');
 });
 
 Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(function () {
@@ -386,7 +386,7 @@ Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(fun
         Route::get('quality', [EmpodatStatisticsController::class, 'quality'])->name('empodat.statistics.quality');
 
         // CSV Downloads
-        Route::get('download', [EmpodatStatisticsController::class, 'downloadCsv'])->name('empodat.statistics.download');
+        Route::get('download', [EmpodatStatisticsController::class, 'downloadCsv'])->middleware('auth')->name('empodat.statistics.download');
 
     });
 

@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\DatabaseEntity;
 use App\Models\Susdat\Substance;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
@@ -206,7 +207,7 @@ class BatchConversionTest extends TestCase
             'exact_match' => '1',
         ])->assertOk();
 
-        $response = $this->get(route('susdat.batch.download.csv'));
+        $response = $this->actingAs(User::factory()->create())->get(route('susdat.batch.download.csv'));
 
         $response->assertOk();
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
@@ -237,7 +238,7 @@ class BatchConversionTest extends TestCase
             'exact_match' => '1',
         ])->assertOk();
 
-        $response = $this->get(route('susdat.batch.download.xlsx'));
+        $response = $this->actingAs(User::factory()->create())->get(route('susdat.batch.download.xlsx'));
 
         $response->assertOk();
         $disposition = (string) $response->headers->get('Content-Disposition');
@@ -264,8 +265,22 @@ class BatchConversionTest extends TestCase
         }
     }
 
+    public function test_guest_downloads_redirect_to_login(): void
+    {
+        $this->post(route('susdat.batch.convert'), [
+            'identifiers' => '67-56-1',
+            'input_type' => 'cas_no',
+            'exact_match' => '1',
+        ])->assertOk();
+
+        $this->get(route('susdat.batch.download.csv'))->assertRedirect(route('login'));
+        $this->get(route('susdat.batch.download.xlsx'))->assertRedirect(route('login'));
+    }
+
     public function test_downloads_without_prior_conversion_redirect_back_with_error(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->get(route('susdat.batch.download.csv'))
             ->assertRedirect()
             ->assertSessionHas('error');

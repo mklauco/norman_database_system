@@ -2,6 +2,7 @@
 
 namespace App\Models\Backend;
 
+use App\Models\List\Country;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,7 +14,22 @@ class QueryLog extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['content', 'query', 'user_id', 'total_count', 'database_key', 'query_hash', 'actual_count'];
+    protected $fillable = ['content', 'query', 'user_id', 'total_count', 'database_key', 'query_hash', 'actual_count', 'ip_address', 'session_id', 'country_id'];
+
+    /**
+     * IP address and session of the current request, stored with every search.
+     *
+     * @return array{ip_address: string|null, session_id: string|null}
+     */
+    public static function visitorColumns(): array
+    {
+        $request = request();
+
+        return [
+            'ip_address' => $request->ip(),
+            'session_id' => $request->hasSession() ? $request->session()->getId() : null,
+        ];
+    }
 
     /**
      * Get the user that performed the query.
@@ -21,6 +37,14 @@ class QueryLog extends Model
     public function users(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Country of the IP address, filled nightly by searches:resolve-countries.
+     */
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class);
     }
 
     /**

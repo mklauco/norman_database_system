@@ -12,6 +12,8 @@ Schedule::command('database-entities:refresh-counts')->dailyAt('00:30')->timezon
 
 Schedule::job(new GenerateEmpodatSuspectStatisticsJob)->dailyAt('01:00')->timezone('Europe/Bratislava')->name('empodat-suspect:generate-statistics');
 
+Schedule::command('searches:resolve-countries')->dailyAt('02:00')->timezone('Europe/Bratislava')->withoutOverlapping()->name('searches:resolve-countries');
+
 Schedule::command('logs:clear')->days([1, 5])->at('03:00');
 
 Schedule::command('exports:cleanup')->dailyAt('04:00');
