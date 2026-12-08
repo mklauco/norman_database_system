@@ -442,6 +442,7 @@ class EcotoxController extends Controller
                     'content' => json_encode(['request' => $main_request, 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
+                    ...QueryLog::visitorColumns(),
                     'total_count' => $resultsObjectsCount,
                     'actual_count' => $tabCounts['all'],
                     'database_key' => $database_key,

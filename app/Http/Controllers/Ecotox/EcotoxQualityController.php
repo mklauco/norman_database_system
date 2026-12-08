@@ -120,6 +120,7 @@ class EcotoxQualityController extends Controller
                     'content' => json_encode(['request' => $request->all(), 'bindings' => $bindings]),
                     'query' => $sql,
                     'user_id' => auth()->check() ? auth()->id() : null,
+                    ...QueryLog::visitorColumns(),
                     'total_count' => $resultsObjectsCount,
                     'actual_count' => $result['matched'],
                     'database_key' => $database_key,
