@@ -166,7 +166,7 @@ class SuspectListExchangeController extends Controller implements HasMiddleware
 
         SuspectListExchangeSource::create($validated);
 
-        return redirect()->route('sle.index')->with('success', 'Suspect List Exchange Source created successfully.');
+        return redirect()->route('sle.sources.database')->with('success', 'Suspect List Exchange Source created successfully.');
     }
 
     /**
@@ -212,7 +212,7 @@ class SuspectListExchangeController extends Controller implements HasMiddleware
 
         $sleSource->update($validated);
 
-        return redirect()->route('sle.index')->with('success', 'Suspect List Exchange Source updated successfully.');
+        return redirect()->route('sle.sources.database')->with('success', 'Suspect List Exchange Source updated successfully.');
     }
 
     /**
@@ -223,7 +223,7 @@ class SuspectListExchangeController extends Controller implements HasMiddleware
         $sleSource = SuspectListExchangeSource::findOrFail($id);
         $sleSource->delete();
 
-        return redirect()->route('sle.index')->with('success', 'Suspect List Exchange Source deleted successfully.');
+        return redirect()->route('sle.sources.database')->with('success', 'Suspect List Exchange Source deleted successfully.');
     }
 
     /**

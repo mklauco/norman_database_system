@@ -77,7 +77,7 @@ class StationController extends Controller implements HasMiddleware
 
         EmpodatStation::create($validated);
 
-        return redirect()->route('empodat.stations.index')
+        return redirect()->route('backend.empodat.stations.index')
             ->with('success', 'Station created successfully.');
     }
 
@@ -131,7 +131,7 @@ class StationController extends Controller implements HasMiddleware
 
         $station->update($validated);
 
-        return redirect()->route('empodat.stations.index')
+        return redirect()->route('backend.empodat.stations.index')
             ->with('success', 'Station updated successfully.');
     }
 
@@ -142,7 +142,7 @@ class StationController extends Controller implements HasMiddleware
     {
         $station->delete();
 
-        return redirect()->route('empodat.stations.index')
+        return redirect()->route('backend.empodat.stations.index')
             ->with('success', 'Station deleted successfully.');
     }
 }

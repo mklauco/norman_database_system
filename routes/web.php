@@ -9,7 +9,6 @@ use App\Http\Controllers\Backend\Display\DisplayColumnController;
 use App\Http\Controllers\Backend\Display\DisplaySectionController;
 use App\Http\Controllers\Backend\FileAuditController;
 use App\Http\Controllers\Backend\FileController;
-use App\Http\Controllers\Backend\GeneralController;
 use App\Http\Controllers\Backend\NotificationController;
 use App\Http\Controllers\Backend\ProjectController;
 use App\Http\Controllers\Backend\QueryLogController;
@@ -157,8 +156,7 @@ Route::prefix('backend')->middleware('auth')->group(function () {
 
     Route::get('export-downloads', [App\Http\Controllers\Backend\ExportDownloadController::class, 'index'])->name('export_downloads.index');
 
-    Route::resource('general_route', GeneralController::class);
-    Route::resource('querylog', QueryLogController::class)->middleware(['auth', 'role:super_admin']);
+    Route::resource('querylog', QueryLogController::class)->only(['index'])->middleware(['auth', 'role:super_admin']);
 
     // User Login Retention routes
     Route::prefix('user-login-retention')->middleware('role:super_admin')->group(function () {
@@ -191,8 +189,8 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::patch('{notification}/turn-off', [NotificationController::class, 'turnOff'])->name('backend.notifications.turn-off');
     });
 
-    // Empodat Station Management routes (super_admin only)
-    Route::prefix('empodat/stations')->middleware('role:super_admin')->group(function () {
+    // Empodat Station Management routes (admin and super_admin)
+    Route::prefix('empodat/stations')->middleware('role:super_admin|admin')->group(function () {
         Route::get('/', [StationController::class, 'index'])->name('backend.empodat.stations.index');
         Route::get('create', [StationController::class, 'create'])->name('backend.empodat.stations.create');
         Route::post('/', [StationController::class, 'store'])->name('backend.empodat.stations.store');
@@ -291,7 +289,7 @@ Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(functi
         Route::post('duplicates/{id}/restore', [DuplicateController::class, 'restore'])->name('duplicates.restore');
 
         Route::resource('substances', SubstanceController::class)->only(['create', 'store', 'edit', 'update', 'destroy'])->where(['substance' => '[0-9]{1,18}']);
-        Route::resource('duplicates', DuplicateController::class);
+        Route::resource('duplicates', DuplicateController::class)->only(['index']);
 
         Route::get('substances-audited', [SubstanceController::class, 'withAudits'])->name('substances.audited');
         Route::get('substances/{substance}/audits', [SubstanceController::class, 'audits'])->where('substance', '[0-9]{1,18}')->name('substances.audits');
@@ -338,13 +336,6 @@ Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(fun
     ]);
 
     // Authenticated routes
-    Route::resource('home', EmpodatHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy'])->names([
-        'create' => 'codhome.create',
-        'store' => 'codhome.store',
-        'edit' => 'codhome.edit',
-        'update' => 'codhome.update',
-        'destroy' => 'codhome.destroy',
-    ]);
 
     // generate unique search tables (super-admin dashboard operation buttons)
     Route::middleware(['auth', 'role:super_admin'])->group(function () {
@@ -386,7 +377,6 @@ Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(fun
 
 Route::prefix('ecotox')->middleware('module.access:ecotox,ecotox')->group(function () {
     Route::resource('ecotoxhome', EcotoxHomeController::class)->only(['index']);
-    Route::resource('ecotoxhome', EcotoxHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
     Route::prefix('lowestpnec')->group(function () {
         Route::get('index', [LowestPNECController::class, 'index'])->name('ecotox.lowestpnec.index');
@@ -487,7 +477,6 @@ Route::prefix('sle')->middleware('module.access:sle,sle')->group(function () {
 
 Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () {
     Route::resource('arbghome', ARBGHomeController::class)->only(['index']);
-    Route::resource('arbghome', ARBGHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
     Route::get('countAll', [ARBGHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('arbg.countAll');
     Route::get('bacteria/countAll', [ARBGHomeController::class, 'countAllBacteria'])->middleware(['auth', 'role:super_admin'])->name('arbg.bacteria.countAll');
 
@@ -535,7 +524,6 @@ Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () 
 
 Route::prefix('indoor')->middleware('module.access:indoor,indoor')->group(function () {
     Route::resource('indoorhome', IndoorHomeController::class)->only(['index']);
-    Route::resource('indoorhome', IndoorHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
     Route::get('search/filter/', [IndoorController::class, 'filter'])->name('indoor.search.filter');
     Route::get('search/search/', [IndoorController::class, 'search'])->name('indoor.search.search');
@@ -559,22 +547,17 @@ Route::prefix('indoor')->middleware('module.access:indoor,indoor')->group(functi
 
 Route::prefix('passive')->middleware('module.access:passive,passive')->group(function () {
     Route::resource('passivehome', PassiveHomeController::class)->only(['index']);
-    Route::resource('passivehome', PassiveHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
     Route::get('search/filter/', [PassiveController::class, 'filter'])->name('passive.search.filter');
     Route::get('search/search/', [PassiveController::class, 'search'])->name('passive.search.search');
     Route::get('search/downloadjob/{query_log_id}', [PassiveController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('passive.search.download');
     Route::get('search/download/{filename}', [PassiveController::class, 'downloadCsv'])->middleware('auth')
         ->name('passive.csv.download');
-    Route::resource('search', PassiveController::class)->middleware(['auth', 'role:super_admin|admin|passive'])->only(['create', 'store', 'edit', 'update', 'destroy'])->where(['search' => '[0-9]{1,18}'])->names([
-        'create' => 'passive.search.create',
-        'store' => 'passive.search.store',
+    Route::resource('search', PassiveController::class)->middleware(['auth', 'role:super_admin|admin|passive'])->only(['edit', 'update'])->where(['search' => '[0-9]{1,18}'])->names([
         'edit' => 'passive.search.edit',
         'update' => 'passive.search.update',
-        'destroy' => 'passive.search.destroy',
     ]);
-    Route::resource('search', PassiveController::class)->only(['index', 'show'])->where(['search' => '[0-9]{1,18}'])->names([
-        'index' => 'passive.search.index',
+    Route::resource('search', PassiveController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
         'show' => 'passive.search.show',
     ]);
 
@@ -597,7 +580,6 @@ Route::prefix('passive')->middleware('module.access:passive,passive')->group(fun
 
 Route::prefix('bioassays')->middleware('module.access:bioassay,bioassay')->group(function () {
     Route::resource('bioassayhome', BioassayHomeController::class)->only(['index']);
-    Route::resource('bioassayhome', BioassayHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy']);
 
     Route::get('search/filter/', [BioassayController::class, 'filter'])->name('bioassay.search.filter');
     Route::get('search/search/', [BioassayController::class, 'search'])->name('bioassay.search.search');
@@ -652,13 +634,6 @@ Route::prefix('sars')->middleware('module.access:sars,sars')->group(function () 
     ]);
 
     // Authenticated routes
-    Route::resource('home', SarsHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy'])->names([
-        'create' => 'sars.home.create',
-        'store' => 'sars.home.store',
-        'edit' => 'sars.home.edit',
-        'update' => 'sars.home.update',
-        'destroy' => 'sars.home.destroy',
-    ]);
 
     // Statistics routes
     Route::prefix('statistics')->group(function () {
@@ -682,8 +657,11 @@ Route::prefix('literature')->middleware('module.access:literature,literature')->
     Route::get('search/downloadjob/{query_log_id}', [LiteratureController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('literature.search.download');
     Route::get('search/download/{filename}', [LiteratureController::class, 'downloadCsv'])->middleware('auth')
         ->name('literature.csv.download');
-    Route::resource('search', LiteratureController::class)->only(['show', 'edit', 'update'])->where(['search' => '[0-9]{1,18}'])->names([
+    Route::resource('search', LiteratureController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
         'show' => 'literature.search.show',
+    ]);
+    // Placeholders: editing literature records is not built yet, both routes do nothing.
+    Route::resource('search', LiteratureController::class)->middleware('auth')->only(['edit', 'update'])->where(['search' => '[0-9]{1,18}'])->names([
         'edit' => 'literature.search.edit',
         'update' => 'literature.search.update',
     ]);
@@ -694,13 +672,6 @@ Route::prefix('literature')->middleware('module.access:literature,literature')->
     ]);
 
     // Authenticated routes
-    Route::resource('home', LiteratureHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy'])->names([
-        'create' => 'literature.home.create',
-        'store' => 'literature.home.store',
-        'edit' => 'literature.home.edit',
-        'update' => 'literature.home.update',
-        'destroy' => 'literature.home.destroy',
-    ]);
 
     // Count all records
     Route::get('literature/countAll', [LiteratureHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('literature.countAll');
@@ -817,7 +788,7 @@ Route::prefix('literature')->middleware('module.access:literature,literature')->
 });
 
 // EmpodatSuspect Routes
-Route::prefix('empodat_suspect')->middleware('module.access:empodat_suspect,empodat_suspect')->group(function () {
+Route::prefix('empodat_suspect')->middleware(['auth', 'module.access:empodat_suspect,empodat_suspect'])->group(function () {
 
     Route::get('search/filter/', [EmpodatSuspectController::class, 'filter'])->name('empodat_suspect.search.filter');
     Route::get('search/search/', [EmpodatSuspectController::class, 'search'])->name('empodat_suspect.search.search');
@@ -834,13 +805,6 @@ Route::prefix('empodat_suspect')->middleware('module.access:empodat_suspect,empo
     ]);
 
     // Authenticated routes
-    Route::resource('home', EmpodatSuspectHomeController::class)->middleware('auth')->only(['create', 'store', 'edit', 'update', 'destroy'])->names([
-        'create' => 'empodat_suspect.home.create',
-        'store' => 'empodat_suspect.home.store',
-        'edit' => 'empodat_suspect.home.edit',
-        'update' => 'empodat_suspect.home.update',
-        'destroy' => 'empodat_suspect.home.destroy',
-    ]);
 
     // Count all records
     Route::get('empodat_suspect/countAll', [EmpodatSuspectHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('empodat_suspect.countAll');
@@ -915,6 +879,8 @@ Route::prefix('hazards')->middleware(['auth', 'module.access:hazards,hazards'])-
     Route::post('classification/vote', [HazardsClassificationController::class, 'vote'])->middleware('role:super_admin|admin|hazards')->name('hazards.classification.vote');
 });
 Route::prefix('hazards')->middleware(['auth', 'role:super_admin'])->group(function () {
+    // TODO (Lubos, hazards review): nothing in the UI calls this route; it dispatches FetchHazardsDataJob.
+    // Decide whether it gets a button (e.g. on System Settings) or is removed. super_admin only until then.
     Route::post('fetch', [HazardsController::class, 'fetch'])->name('hazards.fetch');
     Route::post('substance-data/fill', [HazardsComptoxSubstanceDataController::class, 'fill'])->name('hazards.substance_data.fill');
     Route::get('countAll', [HazardsHomeController::class, 'countAll'])->name('hazards.countAll');
@@ -932,6 +898,6 @@ Route::prefix('bioactivity')->name('bioactivity.')->middleware(['auth', 'module.
     Route::get('records/{bioactivity}', [BioactivityController::class, 'show'])->name('search.show');
 });
 
-Route::get('/send-test-email', [EmailTestController::class, 'sendTestEmail'])->middleware('auth');
+Route::get('/send-test-email', [EmailTestController::class, 'sendTestEmail'])->middleware(['auth', 'role:super_admin']);
 
 require __DIR__.'/auth.php';
