@@ -205,7 +205,7 @@ class FileController extends Controller
             'template_id' => 'nullable|exists:templates,id',
             'database_entity_id' => 'nullable|exists:database_entities,id',
             'project_id' => 'nullable|exists:projects,id',
-            'file' => 'required|file|max:20480', // 20MB max
+            'file' => 'required|file|max:20480|extensions:xlsx,xls,xlsb,xlsm,csv,txt,zip,pdf', // 20MB max
             'processing_notes' => 'nullable|string',
             'is_protected' => 'nullable|boolean',
             'number_of_records' => 'nullable|integer|min:0',
@@ -329,7 +329,7 @@ class FileController extends Controller
             'template_id' => 'nullable|exists:templates,id',
             'database_entity_id' => 'nullable|exists:database_entities,id',
             'project_id' => 'nullable|exists:projects,id',
-            'new_file' => 'nullable|file|max:20480', // 20MB max
+            'new_file' => 'nullable|file|max:20480|extensions:xlsx,xls,xlsb,xlsm,csv,txt,zip,pdf', // 20MB max
             'processing_notes' => 'nullable|string',
             'is_protected' => 'nullable|boolean',
             'number_of_records' => 'nullable|integer|min:0',

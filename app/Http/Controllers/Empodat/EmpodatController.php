@@ -234,6 +234,12 @@ class EmpodatController extends Controller
 
             return back();
         }
+
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+            session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
+
+            return back();
+        }
         // $q = QueryLog::find($query_log_id);
         // dd($query_log_id, $q->query);
         // Generate filename at dispatch time to avoid timing issues
@@ -756,16 +762,7 @@ class EmpodatController extends Controller
         $now = now();
         $bindings = $query->getBindings();
 
-        // Convert boolean values to PostgreSQL-compatible strings before interpolation
-        $formattedBindings = array_map(function ($binding) {
-            if (is_bool($binding)) {
-                return $binding ? 'true' : 'false';
-            }
-
-            return $binding;
-        }, $bindings);
-
-        $sql = vsprintf(str_replace('?', "'%s'", $query->toSql()), $formattedBindings);
+        $sql = QueryLog::sqlWithBindings($query);
         $queryHash = hash('sha256', $sql);
 
         // Check for existing query with same hash

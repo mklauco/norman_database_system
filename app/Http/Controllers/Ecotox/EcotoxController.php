@@ -435,7 +435,7 @@ class EcotoxController extends Controller
         if (! $request->hasAny(['page', 'tab', 'sort', 'filter', 'q'])) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
-            $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
+            $sql = QueryLog::sqlWithBindings($resultsObjects);
 
             try {
                 $queryLogId = QueryLog::insertGetId([

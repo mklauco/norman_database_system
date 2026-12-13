@@ -381,7 +381,7 @@ class LiteratureController extends Controller
         $literatureCount = $this->getDatabaseEntityCount($databaseKey);
         $now = now();
         $bindings = $query->getBindings();
-        $sql = vsprintf(str_replace('?', "'%s'", $query->toSql()), $bindings);
+        $sql = QueryLog::sqlWithBindings($query);
         $queryHash = hash('sha256', $sql);
 
         // Check for existing query with same hash
@@ -443,6 +443,12 @@ class LiteratureController extends Controller
     {
         if (! Auth::check()) {
             session()->flash('error', 'You must be logged in to download the CSV file.');
+
+            return back();
+        }
+
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+            session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
         }

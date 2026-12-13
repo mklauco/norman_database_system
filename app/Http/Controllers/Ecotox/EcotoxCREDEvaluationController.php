@@ -71,7 +71,7 @@ class EcotoxCREDEvaluationController extends Controller
         if (! $request->has('page')) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
-            $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
+            $sql = QueryLog::sqlWithBindings($resultsObjects);
 
             $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))
                 ->where('total_count', $resultsObjectsCount)

@@ -4,10 +4,13 @@ namespace App\Models\Backend;
 
 use App\Models\List\Country;
 use App\Models\User;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 
 class QueryLog extends Model
@@ -29,6 +32,44 @@ class QueryLog extends Model
             'ip_address' => $request->ip(),
             'session_id' => $request->hasSession() ? $request->session()->getId() : null,
         ];
+    }
+
+    /**
+     * The SQL of a search with every value quoted by the database driver, as stored in query_logs.query.
+     * The stored text is run again by the result counters and the CSV exports, so a value must never end its quotes.
+     * Unlike toRawSql(), booleans stay true/false: PostgreSQL rejects "boolean = 1" in plain SQL text.
+     */
+    public static function sqlWithBindings(EloquentBuilder|QueryBuilder $query): string
+    {
+        $base = $query instanceof EloquentBuilder ? $query->toBase() : $query;
+        $grammar = $base->getGrammar();
+        $dateFormat = $grammar->getDateFormat();
+
+        $bindings = array_map(
+            static fn (mixed $value): mixed => $value instanceof DateTimeInterface ? $value->format($dateFormat) : $value,
+            $base->getBindings()
+        );
+
+        return $grammar->substituteBindingsIntoRawSql($base->toSql(), $bindings);
+    }
+
+    /**
+     * Whether the user may start a CSV export of this search log: their own search, or any for admin and super_admin.
+     * Exports run the stored SQL, so a log written by someone else must never reach an export.
+     */
+    public static function isExportableBy(int|string $id, User $user): bool
+    {
+        if (! ctype_digit((string) $id)) {
+            return false;
+        }
+
+        $log = static::query()->select(['id', 'user_id'])->find((int) $id);
+
+        if ($log === null) {
+            return false;
+        }
+
+        return ($log->user_id !== null && (int) $log->user_id === (int) $user->id) || $user->hasAnyRole(['admin', 'super_admin']);
     }
 
     /**

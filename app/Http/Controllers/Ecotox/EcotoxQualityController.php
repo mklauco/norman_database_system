@@ -113,7 +113,7 @@ class EcotoxQualityController extends Controller
             $now = now();
             $query = PNEC3::where('substance_id', $substance->id);
             $bindings = $query->getBindings();
-            $sql = vsprintf(str_replace('?', "'%s'", $query->toSql()), $bindings);
+            $sql = QueryLog::sqlWithBindings($query);
 
             try {
                 $queryLogId = QueryLog::insertGetId([
