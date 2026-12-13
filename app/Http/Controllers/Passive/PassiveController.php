@@ -198,7 +198,7 @@ class PassiveController extends Controller
         if (! $request->has('page')) {
             $now = now();
             $bindings = $resultsObjects->getBindings();
-            $sql = vsprintf(str_replace('?', "'%s'", $resultsObjects->toSql()), $bindings);
+            $sql = QueryLog::sqlWithBindings($resultsObjects);
             // try to find same SQL query in the QueryLog table with same total_count based on the query_hash
             $actual_count = QueryLog::where('query_hash', hash('sha256', $sql))->where('total_count', $resultsObjectsCount)->value('actual_count');
 
@@ -280,6 +280,12 @@ class PassiveController extends Controller
     {
         if (! Auth::check()) {
             session()->flash('error', 'You must be logged in to download the CSV file.');
+
+            return back();
+        }
+
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+            session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
         }

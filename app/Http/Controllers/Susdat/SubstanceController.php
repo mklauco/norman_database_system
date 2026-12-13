@@ -618,7 +618,7 @@ class SubstanceController extends Controller
         $now = now();
         $sql = $substances->toSql();
         $bindings = $substances->getBindings();
-        $fullSql = vsprintf(str_replace('?', "'%s'", $sql), $bindings);
+        $fullSql = QueryLog::sqlWithBindings($substances);
         $queryHash = hash('sha256', $fullSql);
 
         // Check for existing count
@@ -853,6 +853,12 @@ class SubstanceController extends Controller
     {
         if (! Auth::check()) {
             session()->flash('error', 'You must be logged in to download the CSV file.');
+
+            return back();
+        }
+
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+            session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
         }
