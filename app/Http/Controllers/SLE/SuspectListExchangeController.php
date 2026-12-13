@@ -19,7 +19,7 @@ class SuspectListExchangeController extends Controller implements HasMiddleware
     {
         return [
             'auth',
-            'role:admin|super_admin|sle',
+            'role:admin|super_admin',
         ];
     }
 

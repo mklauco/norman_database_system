@@ -105,7 +105,7 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('maintenance', [SystemSettingsController::class, 'maintenance'])->middleware('role:super_admin')->name('backend.system-settings.maintenance');
     });
 
-    Route::resource('users', UserController::class);
+    Route::resource('users', UserController::class)->except(['destroy']);
     Route::get('/user-data', [UserController::class, 'getUserData'])->middleware('auth');
 
     Route::resource('projects', ProjectController::class)->middleware('role:super_admin|admin|project_manager');
@@ -130,7 +130,7 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('files/export-markdown', [FileController::class, 'exportMarkdown'])->name('files.export.markdown');
         Route::get('files/audit-log', [FileAuditController::class, 'index'])->name('files.audits.index');
         Route::get('files/audit-log/{audit}/previous-file', [FileAuditController::class, 'downloadPrevious'])->where('audit', '[0-9]{1,18}')->name('files.audits.previous');
-        Route::resource('files', FileController::class);
+        Route::resource('files', FileController::class)->except(['destroy']);
         Route::get('/file-data', [FileController::class, 'getFileData'])->middleware('auth');
     });
     // Usage statistics (admin, super_admin)
@@ -288,7 +288,7 @@ Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(functi
         Route::get('duplicates/merge-history', [DuplicateController::class, 'mergeHistory'])->name('duplicates.mergeHistory');
         Route::post('duplicates/{id}/restore', [DuplicateController::class, 'restore'])->name('duplicates.restore');
 
-        Route::resource('substances', SubstanceController::class)->only(['create', 'store', 'edit', 'update', 'destroy'])->where(['substance' => '[0-9]{1,18}']);
+        Route::resource('substances', SubstanceController::class)->only(['create', 'store', 'edit', 'update'])->where(['substance' => '[0-9]{1,18}']);
         Route::resource('duplicates', DuplicateController::class)->only(['index']);
 
         Route::get('substances-audited', [SubstanceController::class, 'withAudits'])->name('substances.audited');
@@ -462,7 +462,7 @@ Route::prefix('sle')->middleware('module.access:sle,sle')->group(function () {
     Route::get('slehome/countAll', [SuspectListExchangeHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('slehome.countAll');
 
     // CRUD routes for SuspectListExchangeSource
-    Route::get('sources', [SuspectListExchangeController::class, 'main'])->name('sle.sources.index')->withoutMiddleware(['auth', 'role:admin|super_admin|sle']);
+    Route::get('sources', [SuspectListExchangeController::class, 'main'])->name('sle.sources.index')->withoutMiddleware(['auth', 'role:admin|super_admin']);
     Route::get('sources/database', [SuspectListExchangeController::class, 'index'])->name('sle.sources.database')->middleware('auth');
     Route::get('sources/refresh', [SuspectListExchangeController::class, 'refresh'])->name('sle.sources.refresh')->middleware('auth');
     Route::resource('sources', SuspectListExchangeController::class)->middleware('auth')->except(['index'])->names([
@@ -553,10 +553,6 @@ Route::prefix('passive')->middleware('module.access:passive,passive')->group(fun
     Route::get('search/downloadjob/{query_log_id}', [PassiveController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('passive.search.download');
     Route::get('search/download/{filename}', [PassiveController::class, 'downloadCsv'])->middleware('auth')
         ->name('passive.csv.download');
-    Route::resource('search', PassiveController::class)->middleware(['auth', 'role:super_admin|admin|passive'])->only(['edit', 'update'])->where(['search' => '[0-9]{1,18}'])->names([
-        'edit' => 'passive.search.edit',
-        'update' => 'passive.search.update',
-    ]);
     Route::resource('search', PassiveController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
         'show' => 'passive.search.show',
     ]);
@@ -586,14 +582,8 @@ Route::prefix('bioassays')->middleware('module.access:bioassay,bioassay')->group
     Route::get('search/downloadjob/{query_log_id}', [BioassayController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('bioassay.search.download');
     Route::get('search/download/{filename}', [BioassayController::class, 'downloadCsv'])->middleware('auth')->name('bioassay.csv.download');
 
-    Route::resource('search', BioassayController::class)->where(['search' => '[0-9]{1,18}'])->names([
-        'index' => 'bioassay.search.index',
-        'create' => 'bioassay.search.create',
-        'store' => 'bioassay.search.store',
+    Route::resource('search', BioassayController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
         'show' => 'bioassay.search.show',
-        'edit' => 'bioassay.search.edit',
-        'update' => 'bioassay.search.update',
-        'destroy' => 'bioassay.search.destroy',
     ]);
 
     Route::get('bioassay/countAll', [BioassayHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('bioassay.countAll');
@@ -815,7 +805,7 @@ Route::prefix('empodat_suspect')->middleware(['auth', 'module.access:empodat_sus
         Route::get('/', [EmpodatSuspectStatisticsController::class, 'index'])->name('empodat_suspect.statistics.index');
 
         // Generate all statistics
-        Route::post('generate', [EmpodatSuspectStatisticsController::class, 'generateStatistics'])->name('empodat_suspect.statistics.generate');
+        Route::post('generate', [EmpodatSuspectStatisticsController::class, 'generateStatistics'])->middleware('role:super_admin')->name('empodat_suspect.statistics.generate');
 
         // Individual statistic views
         Route::get('substances-by-sample-code', [EmpodatSuspectStatisticsController::class, 'substancesBySampleCode'])->name('empodat_suspect.statistics.substancesBySampleCode');
