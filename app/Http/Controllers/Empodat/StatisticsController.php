@@ -19,11 +19,31 @@ class StatisticsController extends Controller
      * Get statistics key with scope suffix
      *
      * @param  string  $baseKey  Base key like 'country_year', 'matrix', etc.
-     * @param  string  $scope  'public' or 'all'
+     * @param  string  $scope  'all' selects the admin key, anything else the public one
      */
     private function getStatisticsKey(string $baseKey, string $scope = 'public'): string
     {
-        return $scope === 'public' ? $baseKey : $baseKey.'_all';
+        return $scope === 'all' ? $baseKey.'_all' : $baseKey;
+    }
+
+    /**
+     * Only super_admin, admin and empodat users may view the 'all' scope.
+     */
+    private function canViewAllScope(): bool
+    {
+        return Auth::check() && (
+            Auth::user()->hasRole('super_admin') ||
+            Auth::user()->hasRole('admin') ||
+            Auth::user()->hasRole('empodat')
+        );
+    }
+
+    /**
+     * 'all' only when requested exactly and permitted; every other value is 'public'.
+     */
+    private function resolveScope(?Request $request): string
+    {
+        return $request?->input('scope') === 'all' && $this->canViewAllScope() ? 'all' : 'public';
     }
 
     /**
@@ -36,18 +56,8 @@ class StatisticsController extends Controller
         $allStats = [];
 
         // Determine which scope to display
-        $scope = $request->input('scope', 'public');
-
-        // Only admins can view 'all' scope
-        $canViewAll = Auth::check() && (
-            Auth::user()->hasRole('super_admin') ||
-            Auth::user()->hasRole('admin') ||
-            Auth::user()->hasRole('empodat')
-        );
-
-        if ($scope === 'all' && ! $canViewAll) {
-            $scope = 'public';
-        }
+        $canViewAll = $this->canViewAllScope();
+        $scope = $this->resolveScope($request);
 
         $totalRecords = 0;
 
@@ -109,18 +119,8 @@ class StatisticsController extends Controller
         }
 
         // Determine which scope to display
-        $scope = $request->input('scope', 'public');
-
-        // Only admins can view 'all' scope
-        $canViewAll = Auth::check() && (
-            Auth::user()->hasRole('super_admin') ||
-            Auth::user()->hasRole('admin') ||
-            Auth::user()->hasRole('empodat')
-        );
-
-        if ($scope === 'all' && ! $canViewAll) {
-            $scope = 'public';
-        }
+        $canViewAll = $this->canViewAllScope();
+        $scope = $this->resolveScope($request);
 
         $key = $this->getStatisticsKey('country_year', $scope);
 
@@ -210,18 +210,8 @@ class StatisticsController extends Controller
         }
 
         // Determine which scope to display
-        $scope = $request ? $request->input('scope', 'public') : 'public';
-
-        // Only admins can view 'all' scope
-        $canViewAll = Auth::check() && (
-            Auth::user()->hasRole('super_admin') ||
-            Auth::user()->hasRole('admin') ||
-            Auth::user()->hasRole('empodat')
-        );
-
-        if ($scope === 'all' && ! $canViewAll) {
-            $scope = 'public';
-        }
+        $canViewAll = $this->canViewAllScope();
+        $scope = $this->resolveScope($request);
 
         $key = $this->getStatisticsKey('matrix', $scope);
 
@@ -533,18 +523,8 @@ class StatisticsController extends Controller
         }
 
         // Determine which scope to display
-        $scope = $request ? $request->input('scope', 'public') : 'public';
-
-        // Only admins can view 'all' scope
-        $canViewAll = Auth::check() && (
-            Auth::user()->hasRole('super_admin') ||
-            Auth::user()->hasRole('admin') ||
-            Auth::user()->hasRole('empodat')
-        );
-
-        if ($scope === 'all' && ! $canViewAll) {
-            $scope = 'public';
-        }
+        $canViewAll = $this->canViewAllScope();
+        $scope = $this->resolveScope($request);
 
         $key = $this->getStatisticsKey('substance', $scope);
 
@@ -644,18 +624,8 @@ class StatisticsController extends Controller
         }
 
         // Determine which scope to display
-        $scope = $request ? $request->input('scope', 'public') : 'public';
-
-        // Only admins can view 'all' scope
-        $canViewAll = Auth::check() && (
-            Auth::user()->hasRole('super_admin') ||
-            Auth::user()->hasRole('admin') ||
-            Auth::user()->hasRole('empodat')
-        );
-
-        if ($scope === 'all' && ! $canViewAll) {
-            $scope = 'public';
-        }
+        $canViewAll = $this->canViewAllScope();
+        $scope = $this->resolveScope($request);
 
         $key = $this->getStatisticsKey('quality', $scope);
 

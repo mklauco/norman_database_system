@@ -4,22 +4,34 @@ namespace App\Livewire\Backend;
 
 use App\Models\Backend\QueryLog;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * Counts the records matched by a logged module search (SARS, ARBG, Indoor, Passive, Bioassay).
+ *
+ * Every public property is locked: Livewire keeps them in the page, and an unlocked one
+ * could be changed by the browser. The SQL text of the search is never a property, so it
+ * never leaves the server.
+ */
 class QueryCounter extends Component
 {
+    #[Locked]
     public $queryId; // The ID of the query to execute
 
+    #[Locked]
     public $countResult; // The result of the COUNT operation
 
+    #[Locked]
     public $isLoaded = false; // Flag to indicate if the query has been executed
 
+    #[Locked]
     public $count_again = true; // Flag to indicate if the query has been executed
 
-    public $sqlQuery;
-
+    #[Locked]
     public $resultsCount;
 
+    #[Locked]
     public $loadingMessage = null;
 
     public function mount($queryId, $resultsCount, $count_again)
@@ -46,12 +58,12 @@ class QueryCounter extends Component
             return;
         }
 
-        $this->sqlQuery = $q->query;
+        $sqlQuery = $q->query;
 
         // 2. If user wants to recount
-        if ($this->sqlQuery && $this->count_again) {
+        if ($sqlQuery && $this->count_again) {
             // Reuse an earlier count only when the database total has not changed since it was taken
-            $actualCount = $q->total_count === null ? null : QueryLog::where('query_hash', hash('sha256', $this->sqlQuery))
+            $actualCount = $q->total_count === null ? null : QueryLog::where('query_hash', hash('sha256', $sqlQuery))
                 ->where('total_count', $q->total_count)
                 ->where('actual_count', '>', 0)
                 ->whereNotNull('content->countExecutionTime')
@@ -68,7 +80,7 @@ class QueryCounter extends Component
             }
             // 2b. Otherwise, run a fresh COUNT query
             else {
-                $countQuery = "SELECT COUNT(*) as count FROM ({$this->sqlQuery}) as subquery";
+                $countQuery = "SELECT COUNT(*) as count FROM ({$sqlQuery}) as subquery";
                 $this->countResult = DB::select($countQuery)[0]->count;
                 $executionTimeKey = 'countExecutionTime';
             }

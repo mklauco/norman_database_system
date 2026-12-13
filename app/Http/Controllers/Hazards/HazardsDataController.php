@@ -443,7 +443,7 @@ class HazardsDataController extends Controller
     ): int {
         $now = now();
         $bindings = $filteredQuery->getBindings();
-        $sql = $this->buildDebugSql($filteredQuery->toSql(), $bindings);
+        $sql = QueryLog::sqlWithBindings($filteredQuery);
 
         $queryHash = hash('sha256', $sql);
         $knownActualCount = QueryLog::where('query_hash', $queryHash)
@@ -472,31 +472,6 @@ class HazardsDataController extends Controller
         }
 
         return QueryLog::query()->latest('id')->value('id') ?? 0;
-    }
-
-    private function buildDebugSql(string $sql, array $bindings): string
-    {
-        $safeBindings = array_map(static function ($binding) {
-            if ($binding instanceof \DateTimeInterface) {
-                return $binding->format('Y-m-d H:i:s');
-            }
-
-            if (is_bool($binding)) {
-                return (int) $binding;
-            }
-
-            if (is_null($binding)) {
-                return 'NULL';
-            }
-
-            return str_replace('%', '%%', (string) $binding);
-        }, $bindings);
-
-        try {
-            return vsprintf(str_replace('?', "'%s'", $sql), $safeBindings);
-        } catch (\Throwable) {
-            return $sql;
-        }
     }
 
     private function formatDomainLabel(?string $domain): string

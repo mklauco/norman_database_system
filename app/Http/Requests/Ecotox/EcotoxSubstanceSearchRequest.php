@@ -28,7 +28,7 @@ class EcotoxSubstanceSearchRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'substances' => ['nullable', 'array'],
+            'substances' => ['nullable', 'array', 'max:1000'],
             'substances.*' => ['regex:/^[0-9]{1,18}$/'],
         ];
     }

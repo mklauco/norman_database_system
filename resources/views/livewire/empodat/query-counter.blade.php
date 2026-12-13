@@ -41,19 +41,6 @@
                 @endif
                 @endif
             </span> 
-        </div>        
-        
-        {{-- <div class="ml-1">
-            @if(auth()->check())
-            <button wire:click="downloadCsv" class="btn-download py-2 px-2">
-                Download IDs as CSV
-            </button>
-            @else
-            <button class="py-2 px-2 pointer-events-none opacity-60">
-                Downloads are available for registered users only.
-            </button>
-            @endif
-        </div> --}}
-        
+        </div>
     </div>
 </div>

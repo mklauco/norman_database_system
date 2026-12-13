@@ -27,6 +27,7 @@ class SubstancePicker extends Component
 
     public bool $multiple = true;
 
+    #[Locked]
     public string $scope = 'all';
 
     public string $search = '';
@@ -193,9 +194,7 @@ class SubstancePicker extends Component
 
     public function sortBy(string $column): void
     {
-        $allowed = $this->scope === 'all' ? ['name', 'cas_number', 'code'] : ['name', 'cas_number', 'code', 'records'];
-
-        if (! in_array($column, $allowed, true)) {
+        if (! in_array($column, $this->allowedSorts(), true)) {
             return;
         }
 
@@ -207,6 +206,16 @@ class SubstancePicker extends Component
         }
 
         $this->dialogPage = 1;
+    }
+
+    /**
+     * Columns the dialog may be sorted by in the current scope.
+     *
+     * @return array<int, string>
+     */
+    private function allowedSorts(): array
+    {
+        return $this->scope === 'all' ? ['name', 'cas_number', 'code'] : ['name', 'cas_number', 'code', 'records'];
     }
 
     public function previousPage(): void
@@ -246,7 +255,7 @@ class SubstancePicker extends Component
             $lastPage = max(1, (int) ceil($dialogTotal / self::DIALOG_PER_PAGE));
             $this->dialogPage = min(max(1, $this->dialogPage), $lastPage);
 
-            $sort = $this->dialogSort === 'records' && $this->scope === 'all' ? 'name' : $this->dialogSort;
+            $sort = in_array($this->dialogSort, $this->allowedSorts(), true) ? $this->dialogSort : 'name';
             $dir = $this->dialogDir === 'desc' ? 'desc' : 'asc';
 
             $dialogRows = $this->withRecords($filtered)

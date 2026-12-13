@@ -4,22 +4,34 @@ namespace App\Livewire\Empodat;
 
 use App\Models\Backend\QueryLog;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * Counts the records matched by a logged EMPODAT search.
+ *
+ * Every public property is locked: Livewire keeps them in the page, and an unlocked one
+ * could be changed by the browser. The SQL text of the search is never a property, so it
+ * never leaves the server.
+ */
 class QueryCounter extends Component
 {
+    #[Locked]
     public $queryId; // The ID of the query to execute
 
+    #[Locked]
     public $countResult; // The result of the COUNT operation
 
+    #[Locked]
     public $isLoaded = false; // Flag to indicate if the query has been executed
 
+    #[Locked]
     public $count_again = true; // Flag to indicate if the query has been executed
 
-    public $sqlQuery;
-
+    #[Locked]
     public $empodatsCount;
 
+    #[Locked]
     public $loadingMessage = null;
 
     public function mount($queryId, $empodatsCount, $count_again)
@@ -41,12 +53,12 @@ class QueryCounter extends Component
             return;
         }
 
-        $this->sqlQuery = $q->query;
+        $sqlQuery = $q->query;
 
         // 2. If user wants to recount
-        if ($this->sqlQuery && $this->count_again) {
+        if ($sqlQuery && $this->count_again) {
             // Reuse an earlier count only when the database total has not changed since it was taken
-            $actualCount = $q->total_count === null ? null : QueryLog::where('query_hash', hash('sha256', $this->sqlQuery))
+            $actualCount = $q->total_count === null ? null : QueryLog::where('query_hash', hash('sha256', $sqlQuery))
                 ->where('total_count', $q->total_count)
                 ->where('actual_count', '>', 0)
                 ->whereNotNull('content->countExecutionTime')
@@ -70,7 +82,7 @@ class QueryCounter extends Component
                 }
                 DB::disableQueryLog();
 
-                $countQuery = "SELECT COUNT(*) as count FROM ({$this->sqlQuery}) as subquery";
+                $countQuery = "SELECT COUNT(*) as count FROM ({$sqlQuery}) as subquery";
                 $this->countResult = DB::select($countQuery)[0]->count;
                 $executionTimeKey = 'countExecutionTime';
             }
@@ -95,52 +107,6 @@ class QueryCounter extends Component
 
         // 4. Indicate data has been loaded
         $this->isLoaded = true;
-    }
-
-    public function downloadCsv()
-    {
-        $this->loadingMessage = 'File storing...';
-
-        if (! $this->sqlQuery) {
-            session()->flash('error', 'No query available to execute.');
-
-            return;
-        }
-
-        // Execute the original SQL query to retrieve the list of IDs
-        $query = 'SELECT eid, dct_analysis_id FROM ('.preg_replace('/"empodat_main"\."id"/', '"empodat_main"."id" AS eid', $this->sqlQuery).') as subquery';
-
-        // Fetch data as a cursor to handle large datasets
-        $ids = DB::cursor($query);
-
-        // Define the file path where the CSV will be saved
-        $path = storage_path('app/public/');
-        $name = 'ids_'.$this->queryId.'.csv';
-        $filePath = $path.$name; // Adjust path if needed
-
-        // Open file for writing
-        $file = fopen($filePath, 'w');
-
-        if ($file === false) {
-            session()->flash('error', 'Unable to create file for download.');
-
-            return;
-        }
-
-        // Add headers to the CSV file
-        fputcsv($file, ['empodat_main.id', 'dct_analysis_id']);
-
-        foreach ($ids as $row) {
-            fputcsv($file, [(string) $row->eid, (string) $row->dct_analysis_id]);
-        }
-
-        // Close the file
-        fclose($file);
-
-        // Offer the file as a download link
-        $this->loadingMessage = null;
-
-        return response()->download($filePath, $name)->deleteFileAfterSend();
     }
 
     public function render()
