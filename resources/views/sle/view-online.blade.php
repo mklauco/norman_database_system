@@ -69,7 +69,7 @@
               Back to Database View
             </a>
             
-            @role('admin|super_admin|sle')
+            @role('admin|super_admin')
             <a href="{{ route('sle.sources.refresh') }}" class="btn-create" onclick="return confirm('Are you sure you want to refresh the database with this online data?')">
               <i class="fa fa-download mr-2"></i>
               Update Database with Online Data

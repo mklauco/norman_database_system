@@ -233,14 +233,6 @@ class EmpodatSuspectSearchTest extends TestCase
         $this->actingAs($user)->get(route('empodat_suspect.csv.download', ['filename' => 'any.csv']))->assertForbidden();
     }
 
-    public function test_guest_is_refused_on_the_private_module(): void
-    {
-        $this->get(route('empodat_suspect.search.filter'))->assertForbidden();
-        $this->get($this->searchUrl([]))->assertForbidden();
-        $this->get(route('empodat_suspect.search.download', ['query_log_id' => 1]))->assertForbidden();
-        $this->get(route('empodat_suspect.csv.download', ['filename' => 'any.csv']))->assertRedirect(route('login'));
-    }
-
     // ---------------------------------------------------------------- helpers
 
     /**

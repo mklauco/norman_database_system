@@ -880,8 +880,7 @@ class LiteratureController extends Controller
 
     public function edit($id)
     {
-        // Authorization is now handled by the constructor middleware
-        // TODO: Implement edit logic once database table is created
+        // TODO: Implement edit logic once database table is created. Login is required by the route.
 
         return view('literature.edit', [
             'id' => $id,
@@ -890,10 +889,7 @@ class LiteratureController extends Controller
 
     public function update(Request $request, $id)
     {
-        // Authorization is now handled by the constructor middleware
-        // TODO: Implement update logic once database table is created
-
-        session()->flash('success', 'Literature record updated successfully.');
+        // TODO: Implement update logic once database table is created. Until then nothing is saved.
 
         return redirect()->route('literature.search.show', $id);
     }
