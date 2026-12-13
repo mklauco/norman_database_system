@@ -10,6 +10,10 @@ use Spatie\SimpleExcel\SimpleExcelWriter;
 
 class BatchConversionController extends Controller
 {
+    private const MAX_IDENTIFIERS = 1000;
+
+    private const MAX_PARTIAL_MATCHES = 50;
+
     /**
      * Show the batch conversion form
      */
@@ -35,6 +39,12 @@ class BatchConversionController extends Controller
                 return ! empty($value);
             }
         );
+
+        if (count($identifiers) > self::MAX_IDENTIFIERS) {
+            return back()
+                ->withInput()
+                ->withErrors(['identifiers' => 'Please submit at most '.self::MAX_IDENTIFIERS.' identifiers at a time.']);
+        }
 
         $inputType = $request->input_type;
         $exactMatch = $request->boolean('exact_match');
@@ -200,47 +210,60 @@ class BatchConversionController extends Controller
      */
     private function findSubstance($identifier, $inputType, $exactMatch = false)
     {
+        $pattern = $this->escapeLike((string) $identifier);
+        $partial = '%'.$pattern.'%';
+
         switch ($inputType) {
             case 'cas_no':
                 if ($exactMatch) {
-                    return Substance::where('cas_number', 'ILIKE', $identifier)->get();
+                    return Substance::where('cas_number', 'ILIKE', $pattern)->get();
                 } else {
-                    return Substance::where('cas_number', 'ILIKE', '%'.$identifier.'%')->get();
+                    return Substance::where('cas_number', 'ILIKE', $partial)->limit(self::MAX_PARTIAL_MATCHES)->get();
                 }
 
             case 'substance_name':
                 if ($exactMatch) {
-                    return Substance::where('name', 'ILIKE', $identifier)
-                        ->orWhere('name_dashboard', 'ILIKE', $identifier)
-                        ->orWhere('name_chemspider', 'ILIKE', $identifier)
-                        ->orWhere('name_iupac', 'ILIKE', $identifier)
+                    return Substance::where('name', 'ILIKE', $pattern)
+                        ->orWhere('name_dashboard', 'ILIKE', $pattern)
+                        ->orWhere('name_chemspider', 'ILIKE', $pattern)
+                        ->orWhere('name_iupac', 'ILIKE', $pattern)
                         ->get();
                 } else {
-                    return Substance::where('name', 'ILIKE', '%'.$identifier.'%')
-                        ->orWhere('name_dashboard', 'ILIKE', '%'.$identifier.'%')
-                        ->orWhere('name_chemspider', 'ILIKE', '%'.$identifier.'%')
-                        ->orWhere('name_iupac', 'ILIKE', '%'.$identifier.'%')
+                    return Substance::where('name', 'ILIKE', $partial)
+                        ->orWhere('name_dashboard', 'ILIKE', $partial)
+                        ->orWhere('name_chemspider', 'ILIKE', $partial)
+                        ->orWhere('name_iupac', 'ILIKE', $partial)
+                        ->limit(self::MAX_PARTIAL_MATCHES)
                         ->get();
                 }
 
             case 'std_inchikey':
                 if ($exactMatch) {
-                    return Substance::where('stdinchikey', 'ILIKE', $identifier)->get();
+                    return Substance::where('stdinchikey', 'ILIKE', $pattern)->get();
                 } else {
-                    return Substance::where('stdinchikey', 'ILIKE', '%'.$identifier.'%')->get();
+                    return Substance::where('stdinchikey', 'ILIKE', $partial)->limit(self::MAX_PARTIAL_MATCHES)->get();
                 }
 
             case 'susdat_id':
                 // Remove NS prefix if present and search in code column
-                $cleanIdentifier = ltrim($identifier, 'NS');
+                $cleanIdentifier = $this->escapeLike(ltrim((string) $identifier, 'NS'));
                 if ($exactMatch) {
                     return Substance::where('code', 'ILIKE', $cleanIdentifier)->get();
                 } else {
-                    return Substance::where('code', 'ILIKE', '%'.$cleanIdentifier.'%')->get();
+                    return Substance::where('code', 'ILIKE', '%'.$cleanIdentifier.'%')->limit(self::MAX_PARTIAL_MATCHES)->get();
                 }
 
             default:
                 return null;
         }
+    }
+
+    /**
+     * Escape the LIKE wildcards (backslash, percent, underscore) so user input matches literally
+     * (backslash is the default ESCAPE character in PostgreSQL).
+     */
+    private function escapeLike(string $value): string
+    {
+        return addcslashes($value, '\\%_');
     }
 }

@@ -17,7 +17,7 @@ abstract class Controller extends ListGeneratorController
         if (is_null($id)) {
             return $list;
         } else {
-            return $list[$id];
+            return $list[$id] ?? 'asc';
         }
     }
 

@@ -54,6 +54,12 @@ class FactsheetController extends Controller
                 ->with('error', 'Please select exactly one substance to view its factsheet.');
         }
 
+        // Only a plain numeric id may reach the database (a text value breaks the bigint cast)
+        if ((! is_string($substanceId) && ! is_int($substanceId)) || preg_match('/^[0-9]{1,18}$/', (string) $substanceId) !== 1) {
+            return redirect()->route('factsheets.search.filter')
+                ->with('error', 'Please select exactly one substance to view its factsheet.');
+        }
+
         // Fetch the single substance
         $substance = Substance::find($substanceId);
 

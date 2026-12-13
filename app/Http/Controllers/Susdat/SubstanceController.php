@@ -56,7 +56,7 @@ class SubstanceController extends Controller
         if (! is_null($request->input('order_by_column')) && ! is_null($request->input('order_by_direction'))) {
             $viewColumns = $this->getViewColumns();
             $columnIndex = $request->input('order_by_column');
-            $columnName = $viewColumns[$columnIndex] ?? 'NORMAN SusDat ID';
+            $columnName = $viewColumns[$this->columnIndexKey($columnIndex)] ?? 'NORMAN SusDat ID';
 
             $columnMapping = [
                 '' => 'id',
@@ -456,7 +456,7 @@ class SubstanceController extends Controller
         if (! is_null($request->input('order_by_column')) && ! is_null($request->input('order_by_direction'))) {
             $viewColumns = $this->getViewColumns();
             $columnIndex = $request->input('order_by_column');
-            $columnName = $viewColumns[$columnIndex] ?? 'NORMAN SusDat ID';
+            $columnName = $viewColumns[$this->columnIndexKey($columnIndex)] ?? 'NORMAN SusDat ID';
 
             $columnMapping = [
                 '' => 'id',
@@ -830,6 +830,23 @@ class SubstanceController extends Controller
         return ['id', 'code', 'name', 'cas_number', 'stdinchikey', 'dtxid', 'pubchem_cid', 'molecular_formula', 'smiles', 'mass_iso'];
     }
 
+    /**
+     * Turn a raw order_by_column input into a safe array key; anything that is not a plain non-negative integer
+     * (arrays, text, floats) becomes -1, which matches no column and so falls back to the default.
+     */
+    private function columnIndexKey(mixed $value): int
+    {
+        if (is_int($value) && $value >= 0) {
+            return $value;
+        }
+
+        if (is_string($value) && preg_match('/^[0-9]{1,6}$/', $value) === 1) {
+            return (int) $value;
+        }
+
+        return -1;
+    }
+
     private function getViewColumns()
     {
         return [
@@ -957,7 +974,7 @@ class SubstanceController extends Controller
             if (! is_null($requestData['order_by_column'] ?? null) && ! is_null($requestData['order_by_direction'] ?? null)) {
                 $viewColumns = $this->getViewColumns();
                 $columnIndex = $requestData['order_by_column'];
-                $columnName = $viewColumns[$columnIndex] ?? 'NORMAN SusDat ID';
+                $columnName = $viewColumns[$this->columnIndexKey($columnIndex)] ?? 'NORMAN SusDat ID';
 
                 $columnMapping = [
                     '' => 'id',
