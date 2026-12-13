@@ -140,6 +140,7 @@
                       <input
                         type="file"
                         name="file"
+                        accept=".xlsx,.xls,.xlsb,.xlsm,.csv,.txt,.zip,.pdf"
                         id="file"
                         class="block w-full text-sm text-gray-500 @error('file') border-red-500 @enderror
                               file:mr-4 file:py-2 file:px-4
@@ -179,6 +180,7 @@
                       <input
                         type="file"
                         name="new_file"
+                        accept=".xlsx,.xls,.xlsb,.xlsm,.csv,.txt,.zip,.pdf"
                         id="new_file"
                         class="block w-full text-sm text-gray-500 @error('new_file') border-red-500 @enderror
                               file:mr-4 file:py-2 file:px-4
