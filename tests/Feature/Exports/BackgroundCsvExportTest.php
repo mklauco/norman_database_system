@@ -51,6 +51,18 @@ class BackgroundCsvExportTest extends TestCase
         ];
     }
 
+    /**
+     * EMPODAT Suspect requires login, so a guest is redirected there instead.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function modulesWithoutLoginRequirement(): array
+    {
+        return [
+            'empodat' => ['empodat'],
+        ];
+    }
+
     // ---------------------------------------------------------------- EMPODAT and EMPODAT Suspect
 
     #[DataProvider('sharedEngineModules')]
@@ -145,7 +157,7 @@ class BackgroundCsvExportTest extends TestCase
         );
     }
 
-    #[DataProvider('sharedEngineModules')]
+    #[DataProvider('modulesWithoutLoginRequirement')]
     public function test_guest_click_download_csv_is_refused(string $module): void
     {
         $owner = $this->openModule($module);

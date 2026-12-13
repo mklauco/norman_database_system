@@ -11,7 +11,7 @@
     Sources
   </x-nav-link-header>
 
-  @role('admin|super_admin|sle')
+  @role('admin|super_admin')
   <x-nav-link-header :href="route('sle.sources.database')" :active="request()->is('*database*')">
     Database Management
   </x-nav-link-header>

@@ -35,21 +35,6 @@
                     No File Path
                   </span>
                 @endif
-              @else
-                <form action="{{ route('files.restore', $file) }}" method="POST" class="inline">
-                  @csrf
-                  @method('PATCH')
-                  <button type="submit" class="px-4 py-2 bg-gray-600 text-white rounded-sm hover:bg-gray-700 transition">
-                    Restore
-                  </button>
-                </form>
-                <form action="{{ route('files.forceDestroy', $file) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to permanently delete this file? This action cannot be undone!');">
-                  @csrf
-                  @method('DELETE')
-                  <button type="submit" class="px-4 py-2 bg-gray-800 text-white rounded-sm hover:bg-gray-900 transition">
-                    Delete Forever
-                  </button>
-                </form>
               @endif
             </div>
           </div>

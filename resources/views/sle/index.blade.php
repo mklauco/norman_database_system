@@ -77,7 +77,7 @@
 
           {{-- <!-- Navigation -->
           <div class="mb-4 flex justify-between items-center">
-            @role('admin|super_admin|sle')
+            @role('admin|super_admin')
             <div class="flex space-x-2">
               <a href="{{ route('sle.sources.database') }}" class="btn-submit">
                 <i class="fa fa-database mr-2"></i>

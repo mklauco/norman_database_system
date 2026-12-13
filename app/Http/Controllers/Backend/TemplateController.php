@@ -154,12 +154,12 @@ class TemplateController extends Controller
     }
 
     /**
-     * Download the template file. Every active DCT template is public, as in legacy;
-     * archived versions are for admins only.
+     * Download the template file. Every active DCT template of a public module is public,
+     * as in legacy; templates of a non-public module need login, archived versions are for admins only.
      */
     public function download(Template $template): StreamedResponse|RedirectResponse
     {
-        if (Auth::guest() && ! $template->is_active) {
+        if (Auth::guest() && (! $template->is_active || ($template->databaseEntity && ! $template->databaseEntity->is_public))) {
             return redirect()->guest(route('login'));
         }
 
@@ -183,10 +183,14 @@ class TemplateController extends Controller
      *
      * @param  string  $code
      */
-    public function specificIndex($code): View
+    public function specificIndex($code): View|RedirectResponse
     {
         // Find the database entity by code
         $databaseEntity = DatabaseEntity::where('code', $code)->firstOrFail();
+
+        if (Auth::guest() && ! $databaseEntity->is_public) {
+            return redirect()->guest(route('login'));
+        }
 
         // Get active templates for this database entity
         $templates = Template::with(['databaseEntity', 'creator'])

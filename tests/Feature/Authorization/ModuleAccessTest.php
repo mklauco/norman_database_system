@@ -162,7 +162,17 @@ class ModuleAccessTest extends TestCase
         }
     }
 
-    #[DataProvider('moduleCodes')]
+    /**
+     * Modules whose home a guest reaches without login. EMPODAT Suspect requires login, so a guest is redirected there.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string}>
+     */
+    public static function modulesWithoutLoginRequirement(): array
+    {
+        return array_diff_key(self::moduleCodes(), ['empodat_suspect' => true]);
+    }
+
+    #[DataProvider('modulesWithoutLoginRequirement')]
     public function test_private_module_home_is_forbidden_for_guest(string $code, string $role, string $prefix, string $homeRoute): void
     {
         DatabaseEntity::factory()->private()->create(['code' => $code]);

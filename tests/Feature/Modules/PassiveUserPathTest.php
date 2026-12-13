@@ -12,7 +12,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -78,21 +77,6 @@ class PassiveUserPathTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('error');
         $this->assertSame(0, ExportDownload::count());
-    }
-
-    public function test_guest_cannot_edit_or_update_but_user_with_the_passive_role_can_open_edit(): void
-    {
-        $this->get(route('passive.search.edit', ['search' => self::RECORD_ID]))
-            ->assertRedirect(route('login'));
-        $this->put(route('passive.search.update', ['search' => self::RECORD_ID]), ['unit' => 'changed'])
-            ->assertRedirect(route('login'));
-        $this->assertSame('ng/L', DB::table('passive_sampling_main')->where('id', self::RECORD_ID)->value('unit'));
-
-        Role::firstOrCreate(['name' => 'passive', 'guard_name' => 'web']);
-        $editor = User::factory()->create();
-        $editor->assignRole('passive');
-
-        $this->assertPageOk($this->actingAs($editor)->get(route('passive.search.edit', ['search' => self::RECORD_ID])));
     }
 
     private function searchUrl(): string

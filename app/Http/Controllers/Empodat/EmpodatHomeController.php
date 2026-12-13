@@ -74,6 +74,10 @@ class EmpodatHomeController extends Controller
         // Find the database entity by code
         $databaseEntity = DatabaseEntity::where('code', $code)->firstOrFail();
 
+        if (auth()->guest() && ! $databaseEntity->is_public) {
+            return redirect()->guest(route('login'));
+        }
+
         // Get active templates for this database entity
         $templates = Template::with(['databaseEntity', 'creator'])
             ->where('database_entity_id', $databaseEntity->id)

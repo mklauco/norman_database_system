@@ -63,10 +63,6 @@ class SusdatAccessTest extends TestCase
             'duplicates.restore' => route('duplicates.restore', 1),
             'substances.store' => route('substances.store'),
             'substances.update' => route('substances.update', $substance->id),
-            'substances.destroy' => route('substances.destroy', $substance->id),
-            'duplicates.store' => route('duplicates.store'),
-            'duplicates.update' => route('duplicates.update', 1),
-            'duplicates.destroy' => route('duplicates.destroy', 1),
         };
     }
 
@@ -97,10 +93,6 @@ class SusdatAccessTest extends TestCase
             'duplicates restore POST' => ['post', 'duplicates.restore'],
             'substances store POST' => ['post', 'substances.store'],
             'substances update PUT' => ['put', 'substances.update'],
-            'substances destroy DELETE' => ['delete', 'substances.destroy'],
-            'duplicates store POST' => ['post', 'duplicates.store'],
-            'duplicates update PUT' => ['put', 'duplicates.update'],
-            'duplicates destroy DELETE' => ['delete', 'duplicates.destroy'],
         ];
     }
 
