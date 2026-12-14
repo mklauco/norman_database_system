@@ -890,4 +890,8 @@ Route::prefix('bioactivity')->name('bioactivity.')->middleware(['auth', 'module.
 
 Route::get('/send-test-email', [EmailTestController::class, 'sendTestEmail'])->middleware(['auth', 'role:super_admin']);
 
+Route::post('/csp-report', \App\Http\Controllers\CspReportController::class)
+    ->middleware('throttle:20,1')
+    ->name('csp.report');
+
 require __DIR__.'/auth.php';

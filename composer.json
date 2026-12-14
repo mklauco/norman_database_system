@@ -21,7 +21,8 @@
         "spatie/laravel-data": "^4.11",
         "spatie/laravel-permission": "^6.7",
         "spatie/simple-excel": "^3.7",
-        "stevebauman/location": "^7.6"
+        "stevebauman/location": "^7.6",
+        "symfony/html-sanitizer": "^8.2"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.13",

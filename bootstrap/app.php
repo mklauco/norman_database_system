@@ -29,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureAuthenticatedUserIsVerified::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\LogUserActivity::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogUserActivity::class);
+        $middleware->web(append: [\App\Http\Middleware\ContentSecurityPolicy::class]);
+        $middleware->validateCsrfTokens(except: ['csp-report']);
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,

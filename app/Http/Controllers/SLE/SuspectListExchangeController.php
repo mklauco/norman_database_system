@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SLE;
 
 use App\Http\Controllers\Controller;
 use App\Models\SLE\SuspectListExchangeSource;
+use App\Services\SleHtmlSanitizer;
 use DOMDocument;
 use DOMXPath;
 use Illuminate\Http\Request;
@@ -61,7 +62,7 @@ class SuspectListExchangeController extends Controller implements HasMiddleware
             $response = Http::get('https://www.norman-network.com/nds/SLE/index_body.php');
 
             if ($response->successful()) {
-                $htmlContent = $response->body();
+                $htmlContent = app(SleHtmlSanitizer::class)->sanitize($response->body());
 
                 // Parse HTML
                 $dom = new DOMDocument;
@@ -273,7 +274,7 @@ class SuspectListExchangeController extends Controller implements HasMiddleware
             $response = Http::get('https://www.norman-network.com/nds/SLE/index_body.php');
 
             if ($response->successful()) {
-                $htmlContent = $response->body();
+                $htmlContent = app(SleHtmlSanitizer::class)->sanitize($response->body());
 
                 // Parse HTML
                 $dom = new DOMDocument;
