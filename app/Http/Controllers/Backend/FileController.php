@@ -10,6 +10,7 @@ use App\Models\Backend\Template;
 use App\Models\DatabaseEntity;
 use App\Services\EmpodatSuspect\PrioritisationCoverage;
 use App\Services\FileRescanService;
+use App\Support\SpreadsheetCell;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -568,7 +569,7 @@ class FileController extends Controller
 
             $query->chunk(500, function ($files) use ($out) {
                 foreach ($files as $file) {
-                    fputcsv($out, [
+                    fputcsv($out, SpreadsheetCell::row([
                         $file->id,
                         $file->original_name ?? $file->name ?? '',
                         $file->project->name ?? '',
@@ -580,7 +581,7 @@ class FileController extends Controller
                         $file->is_deleted ? 'Yes' : 'No',
                         $file->uploader ? trim($file->uploader->first_name.' '.$file->uploader->last_name) : '',
                         $file->uploaded_at ? $file->uploaded_at->format('Y-m-d') : '',
-                    ]);
+                    ]));
                 }
             });
 

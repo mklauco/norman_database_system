@@ -166,6 +166,7 @@ class UserController extends Controller implements HasMiddleware
             'roles' => 'required|array',
             'roles.*' => 'string',
             'projects' => 'nullable',
+            'username' => \App\Http\Requests\ProfileUpdateRequest::usernameRules(),
         ];
         $request->validate($validation_array);
 
@@ -276,9 +277,10 @@ class UserController extends Controller implements HasMiddleware
             'roles.*' => 'string',
             'projects' => 'nullable',
         ];
+        $user = User::findOrFail($id);
+        $validation_array['username'] = \App\Http\Requests\ProfileUpdateRequest::usernameRules($user);
         $request->validate($validation_array);
 
-        $user = User::findOrFail($id);
         Gate::authorize('update', $user);
 
         $forbiddenRoles = $this->roleAssignment->forbiddenRequestedRoles(auth()->user(), $request['roles']);

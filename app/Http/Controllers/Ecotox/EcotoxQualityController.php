@@ -178,7 +178,7 @@ class EcotoxQualityController extends Controller
             default => 'Votes saved; no candidate has a vote of 1 or more',
         };
 
-        return $back->with('success', e($message));
+        return $back->with('success', $message);
     }
 
     /**
@@ -855,8 +855,30 @@ class EcotoxQualityController extends Controller
             'tableRows' => $tableRows,
             'isSuperAdmin' => Auth::check() && Auth::user()->hasRole('super_admin'),
             'searchParameters' => $request->all(),
-            'returnUrl' => $request->get('returnUrl'),
+            'returnUrl' => $this->safeReturnUrl($request->get('returnUrl')),
         ]);
+    }
+
+    /**
+     * Return URL accepted only as a relative path or a link to this host.
+     */
+    private function safeReturnUrl(mixed $url): ?string
+    {
+        if (! is_string($url) || $url === '') {
+            return null;
+        }
+
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_contains($url, '\\')) {
+            return $url;
+        }
+
+        $host = parse_url($url, PHP_URL_HOST);
+        if (is_string($host) && in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)
+            && strcasecmp($host, request()->getHost()) === 0) {
+            return $url;
+        }
+
+        return null;
     }
 
     /**

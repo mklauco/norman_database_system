@@ -28,8 +28,10 @@
 
 
 
-  <script src="https://code.jquery.com/jquery-3.5.0.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/js/select2.min.js"></script>
+  <script src="https://code.jquery.com/jquery-3.5.0.min.js"
+    integrity="sha384-LVoNJ6yst/aLxKvxwp6s2GAabqPczfWh6xzm38S/YtjUyZ+3aTKOnD/OJVGYLZDl" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/js/select2.min.js"
+    integrity="sha384-G0GDRbnjku69lu+u8lJ7+Yk/tx6WoelGZWGMBYN7YzWdU+yu07XXjmO2rNS72/Px" crossorigin="anonymous"></script>
 
 
 

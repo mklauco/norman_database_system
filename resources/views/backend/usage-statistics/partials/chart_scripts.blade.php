@@ -1,5 +1,6 @@
 @push('scripts')
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+    integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
   <script>
     window.usageCharts = [];
     window.usagePalette = ['#84cc16', '#10b981', '#f59e0b', '#14b8a6', '#f97316', '#f43f5e', '#d946ef', '#a855f7', '#78716c', '#eab308', '#ef4444', '#22c55e', '#4d7c0f', '#b45309', '#9d174d'];

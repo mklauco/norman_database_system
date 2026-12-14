@@ -104,10 +104,13 @@ class QueryLog extends Model
         return \Carbon\Carbon::parse($value)->timezone('Europe/Berlin')->format('Y-m-d G:i:s');
     }
 
+    /**
+     * HTML-escaped, colourised query; the stored text is escaped before our own markup is added.
+     */
     public function getFormattedQueryAttribute()
     {
 
-        $formattedQuery = Str::of($this->query)
+        $formattedQuery = Str::of(e($this->query))
             ->lower() // Convert the entire query to lowercase
             ->replace('select', 'SELECT<br>')
             ->replace('from', '<br>FROM<br>')
@@ -119,7 +122,7 @@ class QueryLog extends Model
             ->replace('order by', 'ORDER BY<br>')
             ->replace('group by', 'GROUP BY<br>')
             ->replace(' limit ', 'LIMIT<br>')
-            ->replace('", ', '",<br>')
+            ->replace('&quot;, ', '&quot;,<br>')
             ->replace('*, ', '*,<br>')
             ->replace(' as ', ' AS ')
             ->replace(' on ', ' ON ')
