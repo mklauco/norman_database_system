@@ -164,6 +164,7 @@ class TemplateController extends Controller
         }
 
         abort_unless(Auth::guest() || $template->is_active || Auth::user()->hasAnyRole(['super_admin', 'admin']), 403);
+        abort_unless(! $template->databaseEntity || $template->databaseEntity->canBeAccessedBy(Auth::user()), 403);
 
         $disk = $this->versions->disk($template);
 
@@ -191,6 +192,8 @@ class TemplateController extends Controller
         if (Auth::guest() && ! $databaseEntity->is_public) {
             return redirect()->guest(route('login'));
         }
+
+        abort_unless($databaseEntity->canBeAccessedBy(Auth::user()), 403);
 
         // Get active templates for this database entity
         $templates = Template::with(['databaseEntity', 'creator'])

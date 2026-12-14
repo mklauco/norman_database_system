@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Susdat;
 use App\Http\Controllers\Controller;
 use App\Models\Susdat\Substance;
 use App\Services\Backend\DirectDownloadRecorder;
+use App\Support\SpreadsheetCell;
 use Illuminate\Http\Request;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 
@@ -146,13 +147,13 @@ class BatchConversionController extends Controller
             // Add data rows with input identifier as first column
             foreach ($results as $result) {
                 if ($result['found']) {
-                    fputcsv($output, [
+                    fputcsv($output, SpreadsheetCell::row([
                         $result['input'],
                         'NS'.$result['susdat_id'],
                         $result['substance_name'] ?? '-',
                         $result['cas_no'] ?? '-',
                         $result['std_inchikey'] ?? '-',
-                    ]);
+                    ]));
                 }
             }
 
@@ -199,7 +200,7 @@ class BatchConversionController extends Controller
 
         // Create XLSX file
         $writer = SimpleExcelWriter::create($tempPath);
-        $writer->addRows($exportData);
+        $writer->addRows(SpreadsheetCell::rows($exportData));
         $writer->close();
 
         return response()->download($tempPath, $filename)->deleteFileAfterSend(true);

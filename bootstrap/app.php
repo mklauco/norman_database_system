@@ -21,18 +21,23 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Only the reverse proxy on the private Docker network may set X-Forwarded-* headers.
         $middleware->trustProxies(at: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1']);
+        // Exact production hosts, anchored: Symfony matches these as unanchored regexes. Reset and verify links use the request host.
+        $middleware->trustHosts(at: ['^norman-databases\.org$', '^www\.norman-databases\.org$', '^nds\.mkassets\.sk$'], subdomains: false);
         $middleware->authenticateSessions();
         $middleware->prependToGroup('api', \App\Http\Middleware\AlwaysAcceptJson::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureUserIsActive::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureAuthenticatedUserIsVerified::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\LogUserActivity::class);
         $middleware->appendToGroup('api', \App\Http\Middleware\LogUserActivity::class);
+        $middleware->web(append: [\App\Http\Middleware\ContentSecurityPolicy::class]);
+        $middleware->validateCsrfTokens(except: ['csp-report']);
         $middleware->alias([
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'module.access' => \App\Http\Middleware\CheckModuleAccess::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
+            'search.page' => \App\Http\Middleware\LimitSearchPage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

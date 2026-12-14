@@ -8,7 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Empodat\StoreSearchTimingRequest;
 use App\Models\Backend\QueryLog;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 class SearchTimingController extends Controller
 {
@@ -27,6 +29,10 @@ class SearchTimingController extends Controller
             return response()->noContent();
         }
 
+        if (! $this->belongsToRequester($queryLog, $request)) {
+            return response()->noContent();
+        }
+
         $content = json_decode((string) $queryLog->content, true);
         $content = is_array($content) ? $content : [];
 
@@ -41,6 +47,23 @@ class SearchTimingController extends Controller
         $queryLog->save();
 
         return response()->noContent();
+    }
+
+    /**
+     * Whether the search was made by the current requester: the same logged-in user,
+     * or, for a guest search, the same session.
+     */
+    private function belongsToRequester(QueryLog $queryLog, Request $request): bool
+    {
+        if ($queryLog->user_id !== null) {
+            return Auth::id() !== null && (int) Auth::id() === (int) $queryLog->user_id;
+        }
+
+        if (! $request->hasSession() || $queryLog->session_id === null) {
+            return false;
+        }
+
+        return hash_equals((string) $queryLog->session_id, $request->session()->getId());
     }
 
     private function format(int $milliseconds): string

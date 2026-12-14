@@ -9,6 +9,7 @@ use App\Http\Requests\Backend\UserActivityTimelineRequest;
 use App\Models\Backend\UserActivityLog;
 use App\Models\User;
 use App\Services\Backend\UserActivityStatisticsService;
+use App\Support\SpreadsheetCell;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -121,7 +122,7 @@ class UserActivityController extends Controller
         $tempPath = storage_path('app/temp/'.uniqid('usage_', true).'.xlsx');
 
         $writer = SimpleExcelWriter::create($tempPath);
-        $writer->addRows($rows);
+        $writer->addRows(SpreadsheetCell::rows($rows));
         $writer->close();
 
         return response()->download($tempPath, $filename)->deleteFileAfterSend(true);

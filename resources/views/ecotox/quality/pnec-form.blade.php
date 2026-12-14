@@ -66,9 +66,9 @@
       <!-- Primary information -->
       <div class="grid grid-cols-3 gap-4">
         <div class="col-span-1">
-          @if (!empty(request()->get('returnUrl')))
+          @if (!empty($returnUrl))
             <div class="mb-4">
-              <a href="{{ request()->get('returnUrl') }}"
+              <a href="{{ $returnUrl }}"
                 class="inline-flex items-center px-4 py-2 text-sm font-medium text-gray-800 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-slate-500">
                 ← Go Back to Search Results
               </a>
