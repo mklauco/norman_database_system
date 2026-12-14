@@ -3,6 +3,7 @@
 namespace App\Livewire\Empodat;
 
 use App\Models\Backend\QueryLog;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -83,7 +84,23 @@ class QueryCounter extends Component
                 DB::disableQueryLog();
 
                 $countQuery = "SELECT COUNT(*) as count FROM ({$sqlQuery}) as subquery";
-                $this->countResult = DB::select($countQuery)[0]->count;
+                try {
+                    $this->countResult = DB::transaction(function () use ($countQuery) {
+                        DB::statement('SET LOCAL statement_timeout = 300000');
+
+                        return DB::select($countQuery)[0]->count;
+                    });
+                } catch (QueryException $e) {
+                    if (($e->errorInfo[0] ?? $e->getCode()) !== '57014') {
+                        throw $e;
+                    }
+
+                    $this->countResult = 'Count of records for this search took longer than 5 minutes and was cancelled.';
+                    $this->isLoaded = true;
+
+                    return;
+                }
+
                 $executionTimeKey = 'countExecutionTime';
             }
 

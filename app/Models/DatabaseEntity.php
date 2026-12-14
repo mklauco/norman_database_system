@@ -96,6 +96,20 @@ class DatabaseEntity extends Model
     }
 
     /**
+     * Same rule as the module.access middleware: a public module is open to everyone (guests included);
+     * a non-public one needs admin, super_admin or the module's own role, which is named after the
+     * entity code (routes/web.php always declares `module.access:<code>,<code>`).
+     */
+    public function canBeAccessedBy(?User $user): bool
+    {
+        if ($this->is_public) {
+            return true;
+        }
+
+        return $user !== null && $user->hasAnyRole(['super_admin', 'admin', (string) $this->code]);
+    }
+
+    /**
      * Get the route for the database entity dashboard.
      *
      * @return string|null

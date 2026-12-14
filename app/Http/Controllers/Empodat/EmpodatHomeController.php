@@ -78,6 +78,8 @@ class EmpodatHomeController extends Controller
             return redirect()->guest(route('login'));
         }
 
+        abort_unless($databaseEntity->canBeAccessedBy(auth()->user()), 403);
+
         // Get active templates for this database entity
         $templates = Template::with(['databaseEntity', 'creator'])
             ->where('database_entity_id', $databaseEntity->id)

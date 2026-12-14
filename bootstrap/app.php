@@ -37,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'module.access' => \App\Http\Middleware\CheckModuleAccess::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
+            'search.page' => \App\Http\Middleware\LimitSearchPage::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -68,7 +68,6 @@ class ContentSecurityPolicy
                 'https://unpkg.com',
                 'https://cdn.jsdelivr.net',
                 'https://code.jquery.com',
-                'https://cdn.tailwindcss.com',
                 'https://www.googletagmanager.com',
             ], $devHttp),
             'style-src' => array_merge([
