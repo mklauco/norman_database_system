@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Only the reverse proxy on the private Docker network may set X-Forwarded-* headers.
         $middleware->trustProxies(at: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.1']);
+        // Exact production hosts, anchored: Symfony matches these as unanchored regexes. Reset and verify links use the request host.
+        $middleware->trustHosts(at: ['^norman-databases\.org$', '^www\.norman-databases\.org$', '^nds\.mkassets\.sk$'], subdomains: false);
         $middleware->authenticateSessions();
         $middleware->prependToGroup('api', \App\Http\Middleware\AlwaysAcceptJson::class);
         $middleware->appendToGroup('web', \App\Http\Middleware\EnsureUserIsActive::class);

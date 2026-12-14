@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\UsageStatisticsRequest;
 use App\Models\User;
 use App\Services\Backend\UsageStatisticsService;
+use App\Support\SpreadsheetCell;
 use Illuminate\Contracts\View\View;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -111,7 +112,7 @@ class UsageStatisticsController extends Controller
         $tempPath = storage_path('app/temp/'.uniqid('usage_', true).'.xlsx');
 
         $writer = SimpleExcelWriter::create($tempPath);
-        $writer->addRows($rows);
+        $writer->addRows(SpreadsheetCell::rows($rows));
         $writer->close();
 
         return response()->download($tempPath, $filename)->deleteFileAfterSend(true);
