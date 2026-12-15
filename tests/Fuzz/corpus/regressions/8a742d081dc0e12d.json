@@ -1,0 +1,23 @@
+{
+    "check": "outcome_page",
+    "cause": "page_redirect_changed_other_params",
+    "detail": "Location: http://nds.mkassets.sk/empodat/search/search?page=1",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?substances=&page=%25252e%25252e%25252fetc%25252fpasswd%3Cmc6e28695de%3E'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c3Vic3RhbmNlcw==",
+                "b64:"
+            ],
+            [
+                "b64:cGFnZQ==",
+                "b64:JTI1MmUlMjUyZSUyNTJmZXRjJTI1MmZwYXNzd2Q8bWM2ZTI4Njk1ZGU+"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

@@ -1,0 +1,25 @@
+{
+    "check": "lw_robustness",
+    "cause": "server_error: call_clearFilters HTTP 0",
+    "detail": "",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of empodat.file-search-test from the page, edited: \\\"unchanged\\\">\",\"updates\":{},\"calls\":[{\"path\":\"\",\"method\":\"clearFilters\",\"params\":[1.5]}]}]}' 'http://127.0.0.1:8001/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "component": "b64:ZW1wb2RhdC5maWxlLXNlYXJjaC10ZXN0",
+        "case": "b64:cm9idXN0",
+        "name": "b64:Y2FsbF9jbGVhckZpbHRlcnM=",
+        "updates": [],
+        "calls": [
+            {
+                "path": "b64:",
+                "method": "b64:Y2xlYXJGaWx0ZXJz",
+                "params": [
+                    1.5
+                ]
+            }
+        ]
+    }
+}

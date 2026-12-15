@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: substances",
+    "detail": "results page served although substances: not a list",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?substances[1%0D%0AX-Injected%3A%20yes%3Cmb4ae23c8bb%3E]=93847'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c3Vic3RhbmNlc1sxDQpYLUluamVjdGVkOiB5ZXM8bWI0YWUyM2M4YmI+XQ==",
+                "b64:OTM4NDc="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

@@ -4,8 +4,11 @@ namespace App\Providers;
 
 use App\Rules\NotExamplePassword;
 use App\Rules\PasswordWithoutNorman;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -43,6 +46,20 @@ class AppServiceProvider extends ServiceProvider
     {
         //
         Paginator::useBootstrapFive();
+
+        RateLimiter::for('susdat-batch-convert', function (Request $request): Limit {
+            $limit = $request->user()
+                ? Limit::perMinute(30)->by('user:'.$request->user()->getAuthIdentifier())
+                : Limit::perMinute(10)->by('ip:'.$request->ip());
+
+            return $limit->response(function (Request $request, array $headers) {
+                $seconds = (int) ($headers['Retry-After'] ?? 60);
+
+                return back()
+                    ->withInput()
+                    ->withErrors(['identifiers' => "Too many conversions, please try again in {$seconds} seconds."]);
+            });
+        });
 
         // Implicitly grant "Super Admin" role all permissions
         // This works in the app by using gate-related functions like auth()->user->can() and @can()

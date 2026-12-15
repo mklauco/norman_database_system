@@ -1,0 +1,45 @@
+{
+    "check": "meta_param_order",
+    "cause": "consistency_request_failed: HTTP 302",
+    "detail": "a request of the consistency case did not return a results page",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?fileSearch=%5B%22682%22%2C%22251%22%5D&year_from=2022&displayOption=0'",
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?fileSearch=%5B%22682%22%2C%22251%22%5D&year_from=2022&displayOption=0'"
+    ],
+    "descriptor": {
+        "kind": "b64:bWV0YQ==",
+        "label": "b64:bWV0YV9wYXJhbV9vcmRlcg==",
+        "rel": "b64:ZXE=",
+        "requests": [
+            [
+                [
+                    "b64:ZmlsZVNlYXJjaA==",
+                    "b64:WyI2ODIiLCIyNTEiXQ=="
+                ],
+                [
+                    "b64:eWVhcl9mcm9t",
+                    "b64:MjAyMg=="
+                ],
+                [
+                    "b64:ZGlzcGxheU9wdGlvbg==",
+                    "b64:MA=="
+                ]
+            ],
+            [
+                [
+                    "b64:ZmlsZVNlYXJjaA==",
+                    "b64:WyI2ODIiLCIyNTEiXQ=="
+                ],
+                [
+                    "b64:eWVhcl9mcm9t",
+                    "b64:MjAyMg=="
+                ],
+                [
+                    "b64:ZGlzcGxheU9wdGlvbg==",
+                    "b64:MA=="
+                ]
+            ]
+        ]
+    }
+}

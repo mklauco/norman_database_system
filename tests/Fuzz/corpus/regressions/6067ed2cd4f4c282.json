@@ -1,0 +1,21 @@
+{
+    "check": "lw_robustness",
+    "cause": "server_error: type_confusion_selectedIds HTTP 500",
+    "detail": "\n\n\n    \n    \n    Error - 500\n    \n\n    \n        \n            \n                \n                    \n                \n            \n            Error - 500\n            Something went wrong\n            P",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of shared.substance-picker from the page, edited: \\\"unchanged\\\">\",\"updates\":{\"selectedIds\":[\"<script>\"]},\"calls\":[]}]}' 'http://127.0.0.1:8001/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "component": "b64:c2hhcmVkLnN1YnN0YW5jZS1waWNrZXI=",
+        "case": "b64:cm9idXN0",
+        "name": "b64:dHlwZV9jb25mdXNpb25fc2VsZWN0ZWRJZHM=",
+        "updates": {
+            "selectedIds": [
+                "b64:PHNjcmlwdD4="
+            ]
+        },
+        "calls": []
+    }
+}

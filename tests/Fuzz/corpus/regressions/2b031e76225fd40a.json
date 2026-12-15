@@ -1,0 +1,61 @@
+{
+    "check": "meta_repeat",
+    "cause": "consistency_request_failed: HTTP 302",
+    "detail": "a request of the consistency case did not return a results page",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?sourceSearch=%5B%22118%22%2C%2289%22%2C%2261%22%5D&fileSearch[]=682&fileSearch[]=390&fileSearch[]=526&displayOption=0'",
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?sourceSearch=%5B%22118%22%2C%2289%22%2C%2261%22%5D&fileSearch[]=682&fileSearch[]=390&fileSearch[]=526&displayOption=0'"
+    ],
+    "descriptor": {
+        "kind": "b64:bWV0YQ==",
+        "label": "b64:bWV0YV9yZXBlYXQ=",
+        "rel": "b64:ZXE=",
+        "requests": [
+            [
+                [
+                    "b64:c291cmNlU2VhcmNo",
+                    "b64:WyIxMTgiLCI4OSIsIjYxIl0="
+                ],
+                [
+                    "b64:ZmlsZVNlYXJjaFtd",
+                    "b64:Njgy"
+                ],
+                [
+                    "b64:ZmlsZVNlYXJjaFtd",
+                    "b64:Mzkw"
+                ],
+                [
+                    "b64:ZmlsZVNlYXJjaFtd",
+                    "b64:NTI2"
+                ],
+                [
+                    "b64:ZGlzcGxheU9wdGlvbg==",
+                    "b64:MA=="
+                ]
+            ],
+            [
+                [
+                    "b64:c291cmNlU2VhcmNo",
+                    "b64:WyIxMTgiLCI4OSIsIjYxIl0="
+                ],
+                [
+                    "b64:ZmlsZVNlYXJjaFtd",
+                    "b64:Njgy"
+                ],
+                [
+                    "b64:ZmlsZVNlYXJjaFtd",
+                    "b64:Mzkw"
+                ],
+                [
+                    "b64:ZmlsZVNlYXJjaFtd",
+                    "b64:NTI2"
+                ],
+                [
+                    "b64:ZGlzcGxheU9wdGlvbg==",
+                    "b64:MA=="
+                ]
+            ]
+        ]
+    }
+}

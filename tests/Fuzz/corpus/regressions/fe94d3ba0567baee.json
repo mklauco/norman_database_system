@@ -1,0 +1,19 @@
+{
+    "check": "lw_robustness",
+    "cause": "server_error: type_confusion_dialogOpen HTTP 0",
+    "detail": "",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of shared.substance-picker from the page, edited: \\\"unchanged\\\">\",\"updates\":{\"dialogOpen\":-1},\"calls\":[]}]}' 'http://127.0.0.1:8001/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "component": "b64:c2hhcmVkLnN1YnN0YW5jZS1waWNrZXI=",
+        "case": "b64:cm9idXN0",
+        "name": "b64:dHlwZV9jb25mdXNpb25fZGlhbG9nT3Blbg==",
+        "updates": {
+            "dialogOpen": -1
+        },
+        "calls": []
+    }
+}

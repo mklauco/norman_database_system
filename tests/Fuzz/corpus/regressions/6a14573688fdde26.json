@@ -1,0 +1,24 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: id_from",
+    "detail": "box says: The selected fileSearch.1 is invalid. / The selected fileSearch.2 is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?id_from=5%00&fileSearch[]=562'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:aWRfZnJvbQ==",
+                "b64:NQA="
+            ],
+            [
+                "b64:ZmlsZVNlYXJjaFtd",
+                "b64:NTYy"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

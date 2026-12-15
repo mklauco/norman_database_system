@@ -23,6 +23,7 @@ use App\Models\SLE\SuspectListExchangeSource;
 use App\Models\Susdat\Category;
 use App\Models\Susdat\Substance;
 use App\Services\EmpodatSuspect\MatrixMetadataLabeller;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -361,9 +362,12 @@ class EmpodatSuspectController extends Controller
             ], $mainRequest));
 
         } catch (\Exception $e) {
-            Log::error('Empodat Suspect search failed: '.$e->getMessage(), [
+            Log::error('Empodat Suspect search failed', [
+                'exception' => $e::class,
+                'code' => $e->getCode(),
+                'message' => $e instanceof QueryException ? null : $e->getMessage(),
+                'query_log_id' => $queryLogId ?? null,
                 'request' => $request->all(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             return redirect()->route('empodat_suspect.search.filter')
@@ -568,7 +572,10 @@ class EmpodatSuspectController extends Controller
             return $queryLogId;
 
         } catch (\Exception $e) {
-            Log::error('Query logging failed: '.$e->getMessage(), [
+            Log::error('Query logging failed', [
+                'exception' => $e::class,
+                'code' => $e->getCode(),
+                'message' => $e instanceof QueryException ? null : $e->getMessage(),
                 'query_hash' => $queryHash,
                 'user_id' => Auth::id(),
             ]);

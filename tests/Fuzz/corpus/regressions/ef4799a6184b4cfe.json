@@ -1,0 +1,14 @@
+{
+    "check": "outcome_good",
+    "cause": "results_page_shows_error_box",
+    "detail": "An error occurred while processing your request.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [],
+        "actor": "b64:YW5vbg=="
+    }
+}
