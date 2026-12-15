@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Empodat;
 
 use App\Actions\Empodat\GenerateEmpodatStatisticsAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Empodat\SearchEmpodatRequest;
 use App\Jobs\Empodat\EmpodatCsvExportJob;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\File;
@@ -446,7 +447,7 @@ class EmpodatController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchEmpodatRequest $request)
     {
         try {
             // Set database timeout to prevent connection resets

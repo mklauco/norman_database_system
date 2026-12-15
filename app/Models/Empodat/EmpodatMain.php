@@ -13,6 +13,7 @@ use App\Services\Empodat\EmpodatRecordDisplay;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 
 class EmpodatMain extends Model
 {
@@ -244,7 +245,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->whereIn('matrix_id', $matrixIds);
+        return $query->whereIn('empodat_main.matrix_id', $matrixIds);
     }
 
     /**
@@ -256,7 +257,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->whereIn('substance_id', $substanceIds);
+        return $query->whereIn('empodat_main.substance_id', $substanceIds);
     }
 
     /**
@@ -278,7 +279,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->whereIn('concentration_indicator_id', $indicatorIds);
+        return $query->whereIn('empodat_main.concentration_indicator_id', $indicatorIds);
     }
 
     /**
@@ -342,7 +343,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        $sources = \Illuminate\Support\Facades\DB::table('empodat_data_sources')->select('empodat_data_sources.id');
+        $sources = DB::table('empodat_data_sources')->select('empodat_data_sources.id');
 
         if (! empty($typeIds)) {
             $sources->whereIn('empodat_data_sources.type_data_source_id', $typeIds);
@@ -457,7 +458,7 @@ class EmpodatMain extends Model
         // (no files row matches) and probes empodat_main_file_id_id_idx
         // instead of scanning empodat_main.
         return $query->whereNotExists(function ($exists) use ($user): void {
-            $exists->select(\Illuminate\Support\Facades\DB::raw(1))
+            $exists->select(DB::raw(1))
                 ->from('files as hidden_files')
                 ->whereColumn('hidden_files.id', 'empodat_main.file_id')
                 ->where(function ($hidden) use ($user): void {
@@ -493,7 +494,7 @@ class EmpodatMain extends Model
         $hidden->orWhere(function ($protected) use ($userId): void {
             $protected->where('hidden_files.is_protected', true)
                 ->whereNotExists(function ($member) use ($userId): void {
-                    $member->select(\Illuminate\Support\Facades\DB::raw(1))
+                    $member->select(DB::raw(1))
                         ->from('project_user')
                         ->whereColumn('project_user.project_id', 'hidden_files.project_id')
                         ->where('project_user.user_id', $userId);
