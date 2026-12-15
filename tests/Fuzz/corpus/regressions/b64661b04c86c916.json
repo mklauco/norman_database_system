@@ -1,0 +1,19 @@
+{
+    "check": "db_count",
+    "cause": "wrong_count",
+    "detail": "expected 66129, page shows 95816",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?sourceSearch=%5B%22120%22%2C%222%22%2C%2295%22%5D'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c291cmNlU2VhcmNo",
+                "b64:WyIxMjAiLCIyIiwiOTUiXQ=="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

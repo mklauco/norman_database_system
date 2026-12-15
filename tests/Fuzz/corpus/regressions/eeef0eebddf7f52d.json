@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: qualityAnalyticalMethodsSearch",
+    "detail": "results page served although qualityAnalyticalMethodsSearch: keyed array, not a list",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?qualityAnalyticalMethodsSearch[1%27%20OR%20%271%27%3D%271%3Cm921f702e9f%3E]=3'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:cXVhbGl0eUFuYWx5dGljYWxNZXRob2RzU2VhcmNoWzEnIE9SICcxJz0nMTxtOTIxZjcwMmU5Zj5d",
+                "b64:Mw=="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

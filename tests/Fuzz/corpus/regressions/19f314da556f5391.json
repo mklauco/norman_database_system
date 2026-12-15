@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: concentrationIndicatorSearch",
+    "detail": "box says: The concentrationIndicatorSearch.0 field format is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?concentrationIndicatorSearch[]=%24%7B7%2A7%7D%3Cmc345f8bf07%3E'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:Y29uY2VudHJhdGlvbkluZGljYXRvclNlYXJjaFtd",
+                "b64:JHs3Kjd9PG1jMzQ1ZjhiZjA3Pg=="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

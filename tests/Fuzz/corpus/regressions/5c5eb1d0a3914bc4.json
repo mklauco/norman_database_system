@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: qualityAnalyticalMethodsSearch",
+    "detail": "box says: The qualityAnalyticalMethodsSearch.0 field format is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?qualityAnalyticalMethodsSearch=%5B%22%27%5C%22%60%5C%5C%3Cm3d923c56ad%3E%22%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:cXVhbGl0eUFuYWx5dGljYWxNZXRob2RzU2VhcmNo",
+                "b64:WyInXCJgXFw8bTNkOTIzYzU2YWQ+Il0="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

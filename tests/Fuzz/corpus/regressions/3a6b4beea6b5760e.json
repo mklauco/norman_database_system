@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: fileSearch",
+    "detail": "box says: The fileSearch.0 field format is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?fileSearch=%5B%22%7B%7B7%2A7%7D%7D%3Cmd412e4469b%3E%22%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:ZmlsZVNlYXJjaA==",
+                "b64:WyJ7ezcqN319PG1kNDEyZTQ0NjliPiJd"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

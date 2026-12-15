@@ -1,0 +1,19 @@
+{
+    "check": "lw_robustness",
+    "cause": "server_error: type_confusion_selectedFiles HTTP 500",
+    "detail": "{\n    \"message\": \"App\\\\Livewire\\\\Empodat\\\\FileSearchTest::{closure:App\\\\Livewire\\\\Empodat\\\\FileSearchTest::idRangesText():91}(): Argument #1 ($file) must be of type array, float given\",\n    \"exception",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of empodat.file-search-test from the page, edited: \\\"unchanged\\\">\",\"updates\":{\"selectedFiles\":1.0e+20},\"calls\":[]}]}' 'http://127.0.0.1:8001/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "component": "b64:ZW1wb2RhdC5maWxlLXNlYXJjaC10ZXN0",
+        "case": "b64:cm9idXN0",
+        "name": "b64:dHlwZV9jb25mdXNpb25fc2VsZWN0ZWRGaWxlcw==",
+        "updates": {
+            "selectedFiles": 1.0e+20
+        },
+        "calls": []
+    }
+}

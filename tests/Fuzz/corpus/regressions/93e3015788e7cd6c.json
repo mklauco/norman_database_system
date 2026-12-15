@@ -1,0 +1,19 @@
+{
+    "check": "outcome_good",
+    "cause": "good_input_rejected",
+    "detail": "redirected to http://nds.mkassets.sk/empodat/search/filter",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?fileSearch=%5B%22683%22%2C%22438%22%5D'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:ZmlsZVNlYXJjaA==",
+                "b64:WyI2ODMiLCI0MzgiXQ=="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

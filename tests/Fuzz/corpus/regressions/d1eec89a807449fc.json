@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: matrixSearch",
+    "detail": "box says: The matrixSearch.0 field format is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?matrixSearch=%5B%5B3%5D%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:bWF0cml4U2VhcmNo",
+                "b64:W1szXV0="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

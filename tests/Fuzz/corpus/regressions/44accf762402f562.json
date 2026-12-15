@@ -1,0 +1,24 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: substances",
+    "detail": "box says: The country search field must be a list. / The type data sources search field must be a list. / The selected fileSearch.1 is invalid. / The selected fileSearch.2 is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?substances[]=&countrySearch=null'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c3Vic3RhbmNlc1td",
+                "b64:"
+            ],
+            [
+                "b64:Y291bnRyeVNlYXJjaA==",
+                "b64:bnVsbA=="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

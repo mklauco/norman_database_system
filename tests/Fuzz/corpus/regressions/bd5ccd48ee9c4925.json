@@ -1,0 +1,24 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_names_wrong_field: year_from (fault was year_to)",
+    "detail": "box says: The year from field must be less than or equal to 6. / The year to field format is invalid. / The year to field must be an integer. / The year to field must be between 1900 and 2026.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?year_from=1990&year_to=%5B2020%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:eWVhcl9mcm9t",
+                "b64:MTk5MA=="
+            ],
+            [
+                "b64:eWVhcl90bw==",
+                "b64:WzIwMjBd"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

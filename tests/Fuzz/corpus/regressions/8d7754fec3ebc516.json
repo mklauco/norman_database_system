@@ -1,0 +1,24 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: qualityAnalyticalMethodsSearch",
+    "detail": "box says: The year from field must be an integer. / The data source organisation search field must be an array.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?dataSourceOrganisationSearch=%5B&qualityAnalyticalMethodsSearch[]=-1'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:ZGF0YVNvdXJjZU9yZ2FuaXNhdGlvblNlYXJjaA==",
+                "b64:Ww=="
+            ],
+            [
+                "b64:cXVhbGl0eUFuYWx5dGljYWxNZXRob2RzU2VhcmNoW10=",
+                "b64:LTE="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

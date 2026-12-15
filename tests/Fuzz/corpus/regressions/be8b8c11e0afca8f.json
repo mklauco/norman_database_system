@@ -1,0 +1,19 @@
+{
+    "check": "health_log",
+    "cause": "log_error: App\\Models\\Empodat\\EmpodatMain::scopeBySubstances(): Argument #N ($substanceIds) must be o",
+    "detail": "App\\Models\\Empodat\\EmpodatMain::scopeBySubstances(): Argument #2 ($substanceIds) must be of type array, null given, called in /Users/mk/w/norman_database_system/.claude/worktrees/eager-driscoll-fe38a2/vendor/laravel/framework/src/Illuminate/Database/Eloquent/Model.php on line 1757 {\"exception\":\"[obj",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?substances='"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c3Vic3RhbmNlcw==",
+                "b64:"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

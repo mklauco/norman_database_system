@@ -1,0 +1,19 @@
+{
+    "check": "health_time",
+    "cause": "livewire_component_swapped_slower_than_30_s_or_no_answer",
+    "detail": "0.0 s Failed to connect to 127.0.0.1 port 8001 after 0 ms: Could not connect to server",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of empodat.query-counter from the page, edited: \\\"name\\\">\",\"updates\":{},\"calls\":[]}]}' 'http://127.0.0.1:8001/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "component": "b64:ZW1wb2RhdC5xdWVyeS1jb3VudGVy",
+        "case": "b64:dGFtcGVyX3NuYXBzaG90",
+        "name": "b64:Y29tcG9uZW50X3N3YXBwZWQ=",
+        "snapshotOp": "b64:bmFtZQ==",
+        "value": "b64:c2hhcmVkLnN1YnN0YW5jZS1waWNrZXI=",
+        "updates": [],
+        "calls": []
+    }
+}

@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: substances",
+    "detail": "results page served although substances: not a list",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?substances[a%25%27--%3Cm24215a527e%3E]=93840'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c3Vic3RhbmNlc1thJSctLTxtMjQyMTVhNTI3ZT5d",
+                "b64:OTM4NDA="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}
