@@ -487,7 +487,7 @@ class EmpodatController extends Controller
             // Apply filters that use JOINs first to optimize query plan
             $empodats = $empodats->byCountries($searchInputs['countrySearch'])
                 ->byMatrices($searchInputs['matrixSearch'])
-                ->bySubstances($request->input('substances', []))
+                ->bySubstances($request->input('substances') ?? [])
                 ->byConcentrationIndicators($searchInputs['concentrationIndicatorSearch'])
                 ->byYearRange($request->input('year_from'), $request->input('year_to'))
                 ->byCategories($searchInputs['categoriesSearch'])
@@ -632,7 +632,7 @@ class EmpodatController extends Controller
 
         // Substance parameters
         if (! empty($request->input('substances'))) {
-            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances'))->pluck('name');
+            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances') ?? [])->pluck('name');
         }
 
         // Data source parameters

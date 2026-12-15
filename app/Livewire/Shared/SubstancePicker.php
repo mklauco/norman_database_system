@@ -8,6 +8,7 @@ use App\Models\Susdat\Substance;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Locked;
@@ -20,6 +21,12 @@ class SubstancePicker extends Component
     private const DIALOG_PER_PAGE = 50;
 
     private const MIN_CHARS = 3;
+
+    private const MAX_CHARS = 255;
+
+    private const MAX_SELECTED = 500;
+
+    private const STATEMENT_TIMEOUT_MS = 5000;
 
     private const SCOPES = ['all', 'ecotox', 'pnec', 'quality', 'hazards'];
 
@@ -230,39 +237,48 @@ class SubstancePicker extends Component
 
     public function render(): View
     {
-        $term = trim($this->search);
+        $term = $this->cleanTerm($this->search);
         $searchable = mb_strlen($term) >= self::MIN_CHARS;
 
         $results = collect();
         $total = 0;
-
-        if ($searchable) {
-            $filtered = $this->filteredQuery($term);
-            $total = (clone $filtered)->count();
-            $results = $this->withRecords($filtered)
-                ->orderBy('name')
-                ->orderBy('id')
-                ->limit(self::INLINE_LIMIT)
-                ->get();
-        }
-
         $dialogRows = collect();
         $lastPage = 1;
 
-        if ($this->dialogOpen && $searchable) {
-            $filtered = $this->filteredQuery($term);
-            $dialogTotal = (clone $filtered)->count();
-            $lastPage = max(1, (int) ceil($dialogTotal / self::DIALOG_PER_PAGE));
-            $this->dialogPage = min(max(1, $this->dialogPage), $lastPage);
+        if ($searchable) {
+            try {
+                DB::transaction(function () use ($term, &$results, &$total, &$dialogRows, &$lastPage): void {
+                    DB::statement('SET LOCAL statement_timeout = '.self::STATEMENT_TIMEOUT_MS);
 
-            $sort = in_array($this->dialogSort, $this->allowedSorts(), true) ? $this->dialogSort : 'name';
-            $dir = $this->dialogDir === 'desc' ? 'desc' : 'asc';
+                    $filtered = $this->filteredQuery($term);
+                    $total = (clone $filtered)->count();
+                    $results = $this->withRecords($filtered)
+                        ->orderBy('name')
+                        ->orderBy('id')
+                        ->limit(self::INLINE_LIMIT)
+                        ->get();
 
-            $dialogRows = $this->withRecords($filtered)
-                ->orderBy($sort, $dir)
-                ->orderBy('id')
-                ->forPage($this->dialogPage, self::DIALOG_PER_PAGE)
-                ->get();
+                    if ($this->dialogOpen) {
+                        $lastPage = max(1, (int) ceil($total / self::DIALOG_PER_PAGE));
+                        $this->dialogPage = min(max(1, $this->dialogPage), $lastPage);
+
+                        $sort = in_array($this->dialogSort, $this->allowedSorts(), true) ? $this->dialogSort : 'name';
+                        $dir = $this->dialogDir === 'desc' ? 'desc' : 'asc';
+
+                        $dialogRows = $this->withRecords($this->filteredQuery($term))
+                            ->orderBy($sort, $dir)
+                            ->orderBy('id')
+                            ->forPage($this->dialogPage, self::DIALOG_PER_PAGE)
+                            ->get();
+                    }
+                });
+            } catch (QueryException $e) {
+                report($e);
+                $results = collect();
+                $total = 0;
+                $dialogRows = collect();
+                $lastPage = 1;
+            }
         }
 
         return view('livewire.shared.substance-picker', [
@@ -279,6 +295,20 @@ class SubstancePicker extends Component
     }
 
     /**
+     * Trimmed search text, cut to the maximum length, without control characters.
+     */
+    private function cleanTerm(mixed $value): string
+    {
+        if (! is_string($value)) {
+            return '';
+        }
+
+        $clean = preg_replace('/[\\x00-\\x1F\\x7F]/u', '', $value) ?? '';
+
+        return trim(mb_substr(trim($clean), 0, self::MAX_CHARS));
+    }
+
+    /**
      * @return Collection<int, Substance>
      */
     private function loadSelected(): Collection
@@ -288,7 +318,7 @@ class SubstancePicker extends Component
         }
 
         $rows = $this->withRecords(Substance::query())
-            ->whereIn('id', $this->selectedIds)
+            ->whereIn('id', array_slice($this->selectedIds, 0, self::MAX_SELECTED))
             ->get()
             ->keyBy('id');
 

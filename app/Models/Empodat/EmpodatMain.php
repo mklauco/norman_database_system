@@ -299,7 +299,8 @@ class EmpodatMain extends Model
     }
 
     /**
-     * Scope to filter by substance categories (optimized with JOIN)
+     * Scope to filter by substance categories. A subquery keeps each record
+     * counted once even when its substance is in several selected categories.
      */
     public function scopeByCategories($query, array $categoryIds)
     {
@@ -307,15 +308,16 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->join('susdat_substances', 'empodat_main.substance_id', '=', 'susdat_substances.id')
-            ->join('susdat_category_substance', 'susdat_substances.id', '=', 'susdat_category_substance.substance_id')
-            ->whereIn('susdat_category_substance.category_id', $categoryIds)
-            ->select('empodat_main.*')
-            ->distinct();
+        return $query->whereIn('empodat_main.substance_id', function ($sub) use ($categoryIds) {
+            $sub->select('substance_id')
+                ->from('susdat_category_substance')
+                ->whereIn('category_id', $categoryIds);
+        });
     }
 
     /**
-     * Scope to filter by SLE sources (optimized with JOIN)
+     * Scope to filter by SLE sources. A subquery keeps each record counted
+     * once even when its substance is in several selected sources.
      */
     public function scopeBySources($query, array $sourceIds)
     {
@@ -323,11 +325,11 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->join('susdat_substances as subs_source', 'empodat_main.substance_id', '=', 'subs_source.id')
-            ->join('susdat_source_substance', 'subs_source.id', '=', 'susdat_source_substance.substance_id')
-            ->whereIn('susdat_source_substance.source_id', $sourceIds)
-            ->select('empodat_main.*')
-            ->distinct();
+        return $query->whereIn('empodat_main.substance_id', function ($sub) use ($sourceIds) {
+            $sub->select('substance_id')
+                ->from('susdat_source_substance')
+                ->whereIn('source_id', $sourceIds);
+        });
     }
 
     /**

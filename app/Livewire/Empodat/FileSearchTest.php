@@ -3,10 +3,22 @@
 namespace App\Livewire\Empodat;
 
 use App\Models\Backend\File;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 class FileSearchTest extends Component
 {
+    private const MIN_CHARS = 3;
+
+    private const MAX_CHARS = 255;
+
+    private const MAX_RESULTS = 200;
+
+    private const MAX_SELECTED = 500;
+
+    private const STATEMENT_TIMEOUT_MS = 5000;
+
     public $search = '';
 
     public $selectedFileIds = [];       // Track selected file IDs
@@ -30,17 +42,30 @@ class FileSearchTest extends Component
         $results = [];
         $resultsAvailable = false;
 
-        // Trim the search string to remove any leading/trailing whitespace
-        $searchTerm = trim($this->search);
+        $searchTerm = is_string($this->search) ? $this->search : '';
+        $searchTerm = preg_replace('/[\\x00-\\x1F\\x7F]/u', '', $searchTerm) ?? '';
+        $searchTerm = trim(mb_substr(trim($searchTerm), 0, self::MAX_CHARS));
 
-        if (strlen($searchTerm) > 2) {
-            $results = File::orderBy('original_name', 'asc')
-                ->where('database_entity_id', 2) // Only empodat files
-                ->where(function ($query) use ($searchTerm) {
-                    $query->where('name', 'ilike', '%'.$searchTerm.'%')
-                        ->orWhere('original_name', 'ilike', '%'.$searchTerm.'%');
-                })
-                ->get();
+        if (mb_strlen($searchTerm) >= self::MIN_CHARS) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $searchTerm).'%';
+
+            try {
+                $results = DB::transaction(function () use ($like) {
+                    DB::statement('SET LOCAL statement_timeout = '.self::STATEMENT_TIMEOUT_MS);
+
+                    return File::orderBy('original_name', 'asc')
+                        ->where('database_entity_id', 2) // Only empodat files
+                        ->where(function ($query) use ($like) {
+                            $query->where('name', 'ilike', $like)
+                                ->orWhere('original_name', 'ilike', $like);
+                        })
+                        ->limit(self::MAX_RESULTS)
+                        ->get();
+                });
+            } catch (QueryException $e) {
+                report($e);
+                $results = collect();
+            }
 
             $resultsAvailable = true;
 
@@ -72,8 +97,9 @@ class FileSearchTest extends Component
 
     public function applyFileFilter()
     {
-        // Remove duplicates
-        $this->selectedFileIds = array_unique($this->selectedFileIds);
+        $ids = is_array($this->selectedFileIds) ? $this->selectedFileIds : [];
+        $ids = array_filter($ids, fn ($id): bool => is_scalar($id) && ctype_digit((string) $id) && strlen((string) $id) <= 18);
+        $this->selectedFileIds = array_slice(array_values(array_unique(array_map('intval', $ids))), 0, self::MAX_SELECTED);
 
         $ranges = File::empodatIdRanges($this->selectedFileIds)->keyBy('id');
 
