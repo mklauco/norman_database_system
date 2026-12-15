@@ -1,0 +1,19 @@
+{
+    "check": "lw_text",
+    "cause": "text_search_failed: unicode HTTP 0",
+    "detail": "",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of empodat.file-search-test from the page, edited: \\\"unchanged\\\">\",\"updates\":{\"search\":\"\\u4e2d\\u6587 caf\\u00e9 \\ud83d\\ude00<m54f17edc05>\"},\"calls\":[]}]}' 'http://127.0.0.1:8001/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "component": "b64:ZW1wb2RhdC5maWxlLXNlYXJjaC10ZXN0",
+        "case": "b64:dGV4dA==",
+        "name": "b64:dW5pY29kZQ==",
+        "updates": {
+            "search": "b64:5Lit5paHIGNhZsOpIPCfmIA8bTU0ZjE3ZWRjMDU+"
+        },
+        "calls": []
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: substances",
+    "detail": "box says: The fileSearch.1 field must be an integer.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?substances[%40php%20echo%201%3B%20%40endphp%3Cmb42a6f1091%3E]=9054&fileSearch=%5B%22383%22%2C%22%5Cuff15%5Cuff15%22%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:c3Vic3RhbmNlc1tAcGhwIGVjaG8gMTsgQGVuZHBocDxtYjQyYTZmMTA5MT5d",
+                "b64:OTA1NA=="
+            ],
+            [
+                "b64:ZmlsZVNlYXJjaA==",
+                "b64:WyIzODMiLCJcdWZmMTVcdWZmMTUiXQ=="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

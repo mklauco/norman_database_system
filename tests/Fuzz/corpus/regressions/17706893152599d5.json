@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: dataSourceOrganisationSearch",
+    "detail": "box says: The dataSourceOrganisationSearch.0 field format is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?dataSourceOrganisationSearch[]=1.5'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:ZGF0YVNvdXJjZU9yZ2FuaXNhdGlvblNlYXJjaFtd",
+                "b64:MS41"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

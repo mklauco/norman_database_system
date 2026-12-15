@@ -13,6 +13,7 @@ use App\Services\Empodat\EmpodatRecordDisplay;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 
 class EmpodatMain extends Model
 {
@@ -244,7 +245,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->whereIn('matrix_id', $matrixIds);
+        return $query->whereIn('empodat_main.matrix_id', $matrixIds);
     }
 
     /**
@@ -256,7 +257,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->whereIn('substance_id', $substanceIds);
+        return $query->whereIn('empodat_main.substance_id', $substanceIds);
     }
 
     /**
@@ -278,7 +279,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->whereIn('concentration_indicator_id', $indicatorIds);
+        return $query->whereIn('empodat_main.concentration_indicator_id', $indicatorIds);
     }
 
     /**
@@ -298,7 +299,8 @@ class EmpodatMain extends Model
     }
 
     /**
-     * Scope to filter by substance categories (optimized with JOIN)
+     * Scope to filter by substance categories. A subquery keeps each record
+     * counted once even when its substance is in several selected categories.
      */
     public function scopeByCategories($query, array $categoryIds)
     {
@@ -306,15 +308,16 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->join('susdat_substances', 'empodat_main.substance_id', '=', 'susdat_substances.id')
-            ->join('susdat_category_substance', 'susdat_substances.id', '=', 'susdat_category_substance.substance_id')
-            ->whereIn('susdat_category_substance.category_id', $categoryIds)
-            ->select('empodat_main.*')
-            ->distinct();
+        return $query->whereIn('empodat_main.substance_id', function ($sub) use ($categoryIds) {
+            $sub->select('substance_id')
+                ->from('susdat_category_substance')
+                ->whereIn('category_id', $categoryIds);
+        });
     }
 
     /**
-     * Scope to filter by SLE sources (optimized with JOIN)
+     * Scope to filter by SLE sources. A subquery keeps each record counted
+     * once even when its substance is in several selected sources.
      */
     public function scopeBySources($query, array $sourceIds)
     {
@@ -322,11 +325,11 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        return $query->join('susdat_substances as subs_source', 'empodat_main.substance_id', '=', 'subs_source.id')
-            ->join('susdat_source_substance', 'subs_source.id', '=', 'susdat_source_substance.substance_id')
-            ->whereIn('susdat_source_substance.source_id', $sourceIds)
-            ->select('empodat_main.*')
-            ->distinct();
+        return $query->whereIn('empodat_main.substance_id', function ($sub) use ($sourceIds) {
+            $sub->select('substance_id')
+                ->from('susdat_source_substance')
+                ->whereIn('source_id', $sourceIds);
+        });
     }
 
     /**
@@ -342,7 +345,7 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        $sources = \Illuminate\Support\Facades\DB::table('empodat_data_sources')->select('empodat_data_sources.id');
+        $sources = DB::table('empodat_data_sources')->select('empodat_data_sources.id');
 
         if (! empty($typeIds)) {
             $sources->whereIn('empodat_data_sources.type_data_source_id', $typeIds);
@@ -457,7 +460,7 @@ class EmpodatMain extends Model
         // (no files row matches) and probes empodat_main_file_id_id_idx
         // instead of scanning empodat_main.
         return $query->whereNotExists(function ($exists) use ($user): void {
-            $exists->select(\Illuminate\Support\Facades\DB::raw(1))
+            $exists->select(DB::raw(1))
                 ->from('files as hidden_files')
                 ->whereColumn('hidden_files.id', 'empodat_main.file_id')
                 ->where(function ($hidden) use ($user): void {
@@ -493,7 +496,7 @@ class EmpodatMain extends Model
         $hidden->orWhere(function ($protected) use ($userId): void {
             $protected->where('hidden_files.is_protected', true)
                 ->whereNotExists(function ($member) use ($userId): void {
-                    $member->select(\Illuminate\Support\Facades\DB::raw(1))
+                    $member->select(DB::raw(1))
                         ->from('project_user')
                         ->whereColumn('project_user.project_id', 'hidden_files.project_id')
                         ->where('project_user.user_id', $userId);

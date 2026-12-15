@@ -23,6 +23,12 @@
             </p>
           </div>
           
+          @if(! empty($notice))
+          <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            {{ $notice }}
+          </div>
+          @endif
+
           <!-- Back Button -->
           <div class="mb-6">
             <div class="flex flex-wrap gap-3">
@@ -47,7 +53,8 @@
           <!-- Results Summary -->
           @php
             $foundCount = collect($results)->where('found', true)->count();
-            $notFoundCount = collect($results)->where('found', false)->count();
+            $notSearchedCount = collect($results)->filter(fn ($r) => ! empty($r['note']))->count();
+            $notFoundCount = collect($results)->where('found', false)->count() - $notSearchedCount;
           @endphp
           
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -170,6 +177,8 @@
                   <td class="py-1 px-2">
                     @if($result['found'])
                       <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800">Found</span>
+                    @elseif(! empty($result['note']))
+                      <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800">{{ $result['note'] }}</span>
                     @else
                       <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800">Not Found</span>
                     @endif

@@ -1,0 +1,24 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: typeDataSourcesSearch,qualityAnalyticalMethodsSearch",
+    "detail": "results page served although typeDataSourcesSearch: id 519 is not offered by the form; qualityAnalyticalMethodsSearch: item is not a whole number",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?typeDataSourcesSearch=%5B%225%22%2C%22519%22%5D&qualityAnalyticalMethodsSearch[]=%2B4'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:dHlwZURhdGFTb3VyY2VzU2VhcmNo",
+                "b64:WyI1IiwiNTE5Il0="
+            ],
+            [
+                "b64:cXVhbGl0eUFuYWx5dGljYWxNZXRob2RzU2VhcmNoW10=",
+                "b64:KzQ="
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

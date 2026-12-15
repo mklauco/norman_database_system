@@ -1,0 +1,20 @@
+{
+    "check": "health_log",
+    "cause": "log_error: Query logging failed: SQLSTATE[N]: Undefined column: N ERROR:  column \"ip_address\" of ",
+    "detail": "Query logging failed: SQLSTATE[42703]: Undefined column: 7 ERROR:  column \"ip_address\" of relation \"query_logs\" does not exist",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?dataSourceOrganisationSearch=%7B%220%22%3A100%7D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:ZGF0YVNvdXJjZU9yZ2FuaXNhdGlvblNlYXJjaA==",
+                "b64:eyIwIjoxMDB9"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

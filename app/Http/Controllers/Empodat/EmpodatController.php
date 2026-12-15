@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Empodat;
 
 use App\Actions\Empodat\GenerateEmpodatStatisticsAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Empodat\SearchEmpodatRequest;
 use App\Jobs\Empodat\EmpodatCsvExportJob;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\File;
@@ -25,6 +26,7 @@ use App\Models\Susdat\Category;
 use App\Models\Susdat\Substance;
 use App\Services\Empodat\EmpodatRecordDisplay;
 use App\Services\Empodat\EmpodatSearchPaginator;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -446,7 +448,7 @@ class EmpodatController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchEmpodatRequest $request)
     {
         try {
             // Set database timeout to prevent connection resets
@@ -486,7 +488,7 @@ class EmpodatController extends Controller
             // Apply filters that use JOINs first to optimize query plan
             $empodats = $empodats->byCountries($searchInputs['countrySearch'])
                 ->byMatrices($searchInputs['matrixSearch'])
-                ->bySubstances($request->input('substances', []))
+                ->bySubstances($request->input('substances') ?? [])
                 ->byConcentrationIndicators($searchInputs['concentrationIndicatorSearch'])
                 ->byYearRange($request->input('year_from'), $request->input('year_to'))
                 ->byCategories($searchInputs['categoriesSearch'])
@@ -571,9 +573,12 @@ class EmpodatController extends Controller
             ], $mainRequest));
 
         } catch (\Exception $e) {
-            Log::error('Empodat search failed: '.$e->getMessage(), [
+            Log::error('Empodat search failed', [
+                'exception' => $e::class,
+                'code' => $e->getCode(),
+                'message' => $e instanceof QueryException ? null : $e->getMessage(),
+                'query_log_id' => $queryLogId ?? null,
                 'request' => $request->all(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             // Return to filter page with error message
@@ -631,7 +636,7 @@ class EmpodatController extends Controller
 
         // Substance parameters
         if (! empty($request->input('substances'))) {
-            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances'))->pluck('name');
+            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances') ?? [])->pluck('name');
         }
 
         // Data source parameters
@@ -784,7 +789,10 @@ class EmpodatController extends Controller
                 'updated_at' => $now,
             ]);
         } catch (\Exception $e) {
-            Log::error('Query logging failed: '.$e->getMessage(), [
+            Log::error('Query logging failed', [
+                'exception' => $e::class,
+                'code' => $e->getCode(),
+                'message' => $e instanceof QueryException ? null : $e->getMessage(),
                 'query_hash' => $queryHash,
                 'user_id' => Auth::id(),
             ]);

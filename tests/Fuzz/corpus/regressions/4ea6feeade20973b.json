@@ -1,0 +1,20 @@
+{
+    "check": "outcome_bad",
+    "cause": "red_box_does_not_name: typeDataSourcesSearch",
+    "detail": "box says: The typeDataSourcesSearch.1 field format is invalid.",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8001/empodat/search/search?typeDataSourcesSearch=%5B5%2C%22abc%22%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: nds.mkassets.sk' 'http://127.0.0.1:8001/empodat/search/filter' | grep -A6 'bg-red-100'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "pairs": [
+            [
+                "b64:dHlwZURhdGFTb3VyY2VzU2VhcmNo",
+                "b64:WzUsImFiYyJd"
+            ]
+        ],
+        "actor": "b64:YW5vbg=="
+    }
+}

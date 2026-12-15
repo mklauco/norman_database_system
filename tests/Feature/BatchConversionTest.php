@@ -7,7 +7,9 @@ namespace Tests\Feature;
 use App\Models\DatabaseEntity;
 use App\Models\Susdat\Substance;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
 
@@ -24,7 +26,7 @@ class BatchConversionTest extends TestCase
         DatabaseEntity::factory()->public()->create(['code' => 'susdat']);
 
         $this->methanol = Substance::factory()->create([
-            'code' => '70123',
+            'code' => '00070123',
             'name' => 'Methanol',
             'cas_number' => '67-56-1',
             'stdinchikey' => 'OKKJLVBELUTLKV-UHFFFAOYSA-N',
@@ -40,6 +42,58 @@ class BatchConversionTest extends TestCase
         $response->assertOk();
 
         return $response->viewData('results');
+    }
+
+    /**
+     * Converts and counts the queries that read susdat_substances during the request.
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: int}
+     */
+    private function convertedResultsWithQueryCount(array $payload): array
+    {
+        $substanceQueries = 0;
+        $counting = true;
+
+        DB::listen(function (QueryExecuted $query) use (&$substanceQueries, &$counting): void {
+            if ($counting && str_contains($query->sql, 'susdat_substances')) {
+                $substanceQueries++;
+            }
+        });
+
+        $results = $this->convertedResults($payload);
+        $counting = false;
+
+        return [$results, $substanceQueries];
+    }
+
+    /**
+     * Asserts every listed input is a plain "not found" row (not a "not searched" row).
+     *
+     * @param  array<int, array<string, mixed>>  $results
+     * @param  array<int, string>  $inputs
+     */
+    private function assertNotFound(array $results, array $inputs): void
+    {
+        foreach ($inputs as $input) {
+            $row = collect($results)->firstWhere('input', $input);
+
+            $this->assertNotNull($row, "No result row for input [{$input}]");
+            $this->assertFalse($row['found'], "Input [{$input}] must not be found");
+            $this->assertNull($row['susdat_id'], "Input [{$input}] must have no SUSDAT ID");
+            $this->assertNull($row['note'], "Input [{$input}] must be not found, not skipped");
+        }
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $results
+     */
+    private function assertFindsMethanol(array $results, string $input): void
+    {
+        $row = collect($results)->firstWhere('input', $input);
+
+        $this->assertNotNull($row, "No result row for input [{$input}]");
+        $this->assertTrue($row['found'], "Input [{$input}] must be found");
+        $this->assertSame($this->methanol->code, $row['susdat_id']);
     }
 
     public function test_batch_form_opens_and_posts_to_convert_route(): void
@@ -65,14 +119,14 @@ class BatchConversionTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Methanol');
-        $response->assertSee('NS70123');
+        $response->assertSee('NS00070123');
 
         $results = $response->viewData('results');
         $this->assertCount(2, $results);
 
         $found = collect($results)->firstWhere('input', 'NS70123');
         $this->assertTrue($found['found']);
-        $this->assertSame('70123', $found['susdat_id']);
+        $this->assertSame('00070123', $found['susdat_id']);
         $this->assertSame('Methanol', $found['substance_name']);
 
         $missing = collect($results)->firstWhere('input', 'NS99999');
@@ -105,7 +159,7 @@ class BatchConversionTest extends TestCase
         $this->assertTrue($found['found']);
         $this->assertSame('Methanol', $found['substance_name']);
         $this->assertSame('67-56-1', $found['cas_no']);
-        $this->assertSame('70123', $found['susdat_id']);
+        $this->assertSame('00070123', $found['susdat_id']);
 
         $other = collect($results)->firstWhere('input', '64-17-5');
         $this->assertFalse($other['found']);
@@ -153,13 +207,13 @@ class BatchConversionTest extends TestCase
         $this->assertTrue($results[0]['found']);
         $this->assertSame('Methanol', $results[0]['substance_name']);
         $this->assertSame('OKKJLVBELUTLKV-UHFFFAOYSA-N', $results[0]['std_inchikey']);
-        $this->assertSame('70123', $results[0]['susdat_id']);
+        $this->assertSame('00070123', $results[0]['susdat_id']);
     }
 
     public function test_multi_line_input_returns_all_matching_substances(): void
     {
         $ethanol = Substance::factory()->create([
-            'code' => '70456',
+            'code' => '00070456',
             'name' => 'Ethanol',
             'cas_number' => '64-17-5',
             'stdinchikey' => 'LFQSCWFLJHTTHZ-UHFFFAOYSA-N',
@@ -199,6 +253,91 @@ class BatchConversionTest extends TestCase
         ])->assertSessionHasErrors('identifiers');
     }
 
+    public function test_wrong_cas_numbers_are_not_found_and_malformed_ones_never_reach_the_database(): void
+    {
+        $malformedExact = ['67561', 'CAS 67-56-1', '6-56-1', '67-56-1-1', '1234567890-12-3', "';--", '<script>alert(1)</script>', '𠺗𠺗'];
+
+        [$exact, $exactQueries] = $this->convertedResultsWithQueryCount([
+            'identifiers' => implode("\n", ['67-56-2', ...$malformedExact]),
+            'input_type' => 'cas_no',
+            'exact_match' => '1',
+        ]);
+
+        $this->assertCount(9, $exact);
+        $this->assertNotFound($exact, ['67-56-2', ...$malformedExact]);
+        $this->assertSame(1, $exactQueries, 'Exact mode runs one combined query, only for the well-formed CAS');
+
+        $malformedPartial = ['abc', '12', '67-56-1;', '67-56-1x', '1234567890123', '𠺗'];
+
+        [$partial, $partialQueries] = $this->convertedResultsWithQueryCount([
+            'identifiers' => implode("\n", ['56-1', '99-99-9', ...$malformedPartial]),
+            'input_type' => 'cas_no',
+        ]);
+
+        $this->assertCount(8, $partial);
+        $this->assertFindsMethanol($partial, '56-1');
+        $this->assertNotFound($partial, ['99-99-9', ...$malformedPartial]);
+        $this->assertSame(2, $partialQueries, 'Partial mode queries only the 2 well-formed lines');
+    }
+
+    public function test_wrong_inchikeys_are_not_found_and_malformed_ones_never_reach_the_database(): void
+    {
+        $malformedExact = [
+            'OKKJLVBELUTLKV',
+            'OKKJLVBELUTLKV-UHFFFAOYSA',
+            'OKKJLVBELUTLKV1UHFFFAOYSA-N',
+            'OKKJLVBELUTLKV-UHFFFAOYSA-NN',
+            "';--",
+            '<script>alert(1)</script>',
+            '𠺗',
+        ];
+
+        [$exact, $exactQueries] = $this->convertedResultsWithQueryCount([
+            'identifiers' => implode("\n", ['okkjlvbelutlkv-uhfffaoysa-n', 'OKKJLVBELUTLKV-UHFFFAOYSA-X', ...$malformedExact]),
+            'input_type' => 'std_inchikey',
+            'exact_match' => '1',
+        ]);
+
+        $this->assertCount(9, $exact);
+        $this->assertFindsMethanol($exact, 'okkjlvbelutlkv-uhfffaoysa-n');
+        $this->assertNotFound($exact, ['OKKJLVBELUTLKV-UHFFFAOYSA-X', ...$malformedExact]);
+        $this->assertSame(1, $exactQueries, 'Exact mode runs one combined query, only for the well-formed keys');
+
+        $malformedPartial = ['OK', 'OKKJ1', '𠺗𠺗𠺗', "OKKJ';--"];
+
+        [$partial, $partialQueries] = $this->convertedResultsWithQueryCount([
+            'identifiers' => implode("\n", ['OKKJLVBELUTLKV', 'ZZZZZZZZ', ...$malformedPartial]),
+            'input_type' => 'std_inchikey',
+        ]);
+
+        $this->assertCount(6, $partial);
+        $this->assertFindsMethanol($partial, 'OKKJLVBELUTLKV');
+        $this->assertNotFound($partial, ['ZZZZZZZZ', ...$malformedPartial]);
+        $this->assertSame(2, $partialQueries, 'Partial mode queries only the 2 well-formed lines');
+    }
+
+    public function test_wrong_norman_ids_are_not_found_and_susid_is_always_an_exact_lookup(): void
+    {
+        $valid = ['NS00070123', 'ns70123', '70123'];
+        $wellFormedAbsent = ['NS99999999', 'NS7012'];
+        $malformed = ['NS123456789', 'NSX70123', 'N70123', 'NS-70123', '70123.5', "NS70123';--", '𠺗'];
+
+        foreach ([['exact_match' => '1'], []] as $mode) {
+            [$results, $queries] = $this->convertedResultsWithQueryCount([
+                'identifiers' => implode("\n", [...$valid, ...$wellFormedAbsent, ...$malformed]),
+                'input_type' => 'susdat_id',
+                ...$mode,
+            ]);
+
+            $this->assertCount(12, $results);
+            foreach ($valid as $input) {
+                $this->assertFindsMethanol($results, $input);
+            }
+            $this->assertNotFound($results, [...$wellFormedAbsent, ...$malformed]);
+            $this->assertSame(1, $queries, 'SUSID runs one combined exact query, also without the exact-match checkbox');
+        }
+    }
+
     public function test_csv_download_contains_header_and_found_row_only(): void
     {
         $this->post(route('susdat.batch.convert'), [
@@ -225,7 +364,7 @@ class BatchConversionTest extends TestCase
             $lines[0],
         );
         $this->assertSame(
-            ['67-56-1', 'NS70123', 'Methanol', '67-56-1', 'OKKJLVBELUTLKV-UHFFFAOYSA-N'],
+            ['67-56-1', 'NS00070123', 'Methanol', '67-56-1', 'OKKJLVBELUTLKV-UHFFFAOYSA-N'],
             $lines[1],
         );
     }
@@ -256,7 +395,7 @@ class BatchConversionTest extends TestCase
 
             $this->assertCount(1, $rows);
             $this->assertSame('67-56-1', (string) $rows[0]['Input Identifier']);
-            $this->assertSame('NS70123', $rows[0]['SUSDAT ID']);
+            $this->assertSame('NS00070123', $rows[0]['SUSDAT ID']);
             $this->assertSame('Methanol', $rows[0]['Substance Name']);
             $this->assertSame('67-56-1', $rows[0]['CAS No.']);
             $this->assertSame('OKKJLVBELUTLKV-UHFFFAOYSA-N', $rows[0]['StdInChIKey']);

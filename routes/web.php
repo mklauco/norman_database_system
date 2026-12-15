@@ -307,7 +307,7 @@ Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(functi
 
     // Batch Conversion Routes
     Route::get('batch', [App\Http\Controllers\Susdat\BatchConversionController::class, 'index'])->name('susdat.batch.index');
-    Route::post('batch/convert', [App\Http\Controllers\Susdat\BatchConversionController::class, 'convert'])->name('susdat.batch.convert');
+    Route::post('batch/convert', [App\Http\Controllers\Susdat\BatchConversionController::class, 'convert'])->middleware('throttle:susdat-batch-convert')->name('susdat.batch.convert');
     Route::get('batch/update', [App\Http\Controllers\Susdat\BatchConversionController::class, 'update'])->name('susdat.batch.update');
     Route::get('batch/download/csv', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadCsv'])->middleware('auth')->name('susdat.batch.download.csv');
     Route::get('batch/download/xlsx', [App\Http\Controllers\Susdat\BatchConversionController::class, 'downloadXlsx'])->middleware('auth')->name('susdat.batch.download.xlsx');
