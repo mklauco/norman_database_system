@@ -26,6 +26,7 @@ use App\Models\Susdat\Category;
 use App\Models\Susdat\Substance;
 use App\Services\Empodat\EmpodatRecordDisplay;
 use App\Services\Empodat\EmpodatSearchPaginator;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -572,9 +573,12 @@ class EmpodatController extends Controller
             ], $mainRequest));
 
         } catch (\Exception $e) {
-            Log::error('Empodat search failed: '.$e->getMessage(), [
+            Log::error('Empodat search failed', [
+                'exception' => $e::class,
+                'code' => $e->getCode(),
+                'message' => $e instanceof QueryException ? null : $e->getMessage(),
+                'query_log_id' => $queryLogId ?? null,
                 'request' => $request->all(),
-                'trace' => $e->getTraceAsString(),
             ]);
 
             // Return to filter page with error message
@@ -785,7 +789,10 @@ class EmpodatController extends Controller
                 'updated_at' => $now,
             ]);
         } catch (\Exception $e) {
-            Log::error('Query logging failed: '.$e->getMessage(), [
+            Log::error('Query logging failed', [
+                'exception' => $e::class,
+                'code' => $e->getCode(),
+                'message' => $e instanceof QueryException ? null : $e->getMessage(),
                 'query_hash' => $queryHash,
                 'user_id' => Auth::id(),
             ]);
