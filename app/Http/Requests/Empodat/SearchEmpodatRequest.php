@@ -19,6 +19,7 @@ use App\Models\Susdat\Substance;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
+use Illuminate\Validation\Rules\In;
 
 class SearchEmpodatRequest extends FormRequest
 {
@@ -86,27 +87,21 @@ class SearchEmpodatRequest extends FormRequest
      *
      * @return array<int, mixed>
      */
-    private function idItemRules(Exists $exists): array
+    private function idItemRules(Exists|In|null $rule): array
     {
-        return ['regex:/^[1-9][0-9]{0,9}$/', $exists];
+        return array_filter(['regex:/^[1-9][0-9]{0,9}$/', $rule]);
     }
 
     /**
-     * Files the filter form offers: EMPODAT files that are not deleted and, unless the user may see protected files, not protected.
+     * Files the filter form offers: the EMPODAT files visible to the user (one query per request, only when fileSearch is filled).
      */
-    private function offeredFilesRule(): Exists
+    private function offeredFilesRule(): ?In
     {
-        $user = $this->user();
-        $seesProtected = $user !== null && ($user->hasRole('super_admin') || $user->hasRole('admin') || $user->hasRole('empodat'));
+        if (! $this->filled('fileSearch')) {
+            return null;
+        }
 
-        return Rule::exists(File::class, 'id')->where(function ($query) use ($seesProtected): void {
-            $query->where('database_entity_id', File::EMPODAT_DATABASE_ENTITY_ID)
-                ->where('is_deleted', false);
-
-            if (! $seesProtected) {
-                $query->where('is_protected', false);
-            }
-        });
+        return Rule::in(File::query()->empodat()->visibleTo($this->user())->pluck('id')->all());
     }
 
     /**

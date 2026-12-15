@@ -4,7 +4,9 @@ namespace App\Models\Backend;
 
 use App\Models\DatabaseEntity;
 use App\Models\Empodat\EmpodatMain;
+use App\Models\EmpodatSuspect\EmpodatSuspectMain;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -142,7 +145,7 @@ class File extends Model implements Auditable
      */
     public function empodatSuspectRecords()
     {
-        return $this->hasMany(\App\Models\EmpodatSuspect\EmpodatSuspectMain::class, 'file_id');
+        return $this->hasMany(EmpodatSuspectMain::class, 'file_id');
     }
 
     /**
@@ -167,6 +170,47 @@ class File extends Model implements Auditable
     public function scopeByProject($query, $projectId)
     {
         return $query->where('project_id', $projectId);
+    }
+
+    /**
+     * Scope to EMPODAT files.
+     */
+    public function scopeEmpodat(Builder $query): Builder
+    {
+        return $query->where('files.database_entity_id', self::EMPODAT_DATABASE_ENTITY_ID);
+    }
+
+    /**
+     * Scope to files whose records the user may see.
+     *
+     * Positive form of EmpodatMain::applyHiddenFileConditions(): the two must change together.
+     * They are equivalent only because files.is_deleted and files.is_protected are NOT NULL.
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if ($user && $user->hasRole('super_admin')) {
+            return $query;
+        }
+
+        $query->where('files.is_deleted', false);
+
+        if ($user && ($user->hasRole('admin') || $user->hasRole('empodat'))) {
+            return $query;
+        }
+
+        if (is_null($user)) {
+            return $query->where('files.is_protected', false);
+        }
+
+        return $query->where(function (Builder $visible) use ($user): void {
+            $visible->where('files.is_protected', false)
+                ->orWhereExists(function ($member) use ($user): void {
+                    $member->select(DB::raw(1))
+                        ->from('project_user')
+                        ->whereColumn('project_user.project_id', 'files.project_id')
+                        ->where('project_user.user_id', $user->id);
+                });
+        });
     }
 
     /**
@@ -340,7 +384,7 @@ class File extends Model implements Auditable
             return false;
         }
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->exists($this->file_path);
+        return Storage::disk('public')->exists($this->file_path);
     }
 
     /**

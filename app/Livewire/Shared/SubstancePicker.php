@@ -37,16 +37,18 @@ class SubstancePicker extends Component
     #[Locked]
     public string $scope = 'all';
 
-    public string $search = '';
+    public ?string $search = '';
 
     public string $searchType = 'any';
 
     /** @var array<int, int> */
+    #[Locked]
     public array $selectedIds = [];
 
     public bool $dialogOpen = false;
 
     /** @var array<int, int> */
+    #[Locked]
     public array $tempIds = [];
 
     public int $dialogPage = 1;
@@ -115,6 +117,32 @@ class SubstancePicker extends Component
         return $this->multiple ? $ids : array_slice($ids, 0, 1);
     }
 
+    public function updating(string $property, mixed $value): void
+    {
+        $valid = match ($property) {
+            'search' => $value === null || is_string($value),
+            'searchType' => is_string($value),
+            'experimentalOnly' => is_bool($value),
+            default => true,
+        };
+
+        abort_unless($valid, 400);
+    }
+
+    /**
+     * Validates a client supplied id: a positive whole number, as int or digit string.
+     */
+    private function validId(mixed $id): int
+    {
+        $valid = is_int($id)
+            ? $id > 0
+            : (is_string($id) && ctype_digit($id) && strlen($id) <= 18);
+
+        abort_unless($valid && (int) $id > 0, 400);
+
+        return (int) $id;
+    }
+
     public function updatedSearchType(string $value): void
     {
         if (! in_array($value, self::SEARCH_TYPES, true)) {
@@ -122,8 +150,10 @@ class SubstancePicker extends Component
         }
     }
 
-    public function pick(int $id): void
+    public function pick(mixed $id): void
     {
+        $id = $this->validId($id);
+
         if ($id <= 0) {
             return;
         }
@@ -142,8 +172,10 @@ class SubstancePicker extends Component
         $this->search = '';
     }
 
-    public function removeSubstance(int $id): void
+    public function removeSubstance(mixed $id): void
     {
+        $id = $this->validId($id);
+
         $this->selectedIds = array_values(array_diff($this->selectedIds, [$id]));
     }
 
@@ -167,8 +199,10 @@ class SubstancePicker extends Component
         $this->tempIds = [];
     }
 
-    public function toggleTemp(int $id): void
+    public function toggleTemp(mixed $id): void
     {
+        $id = $this->validId($id);
+
         if ($id <= 0) {
             return;
         }

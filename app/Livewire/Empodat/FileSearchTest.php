@@ -5,6 +5,7 @@ namespace App\Livewire\Empodat;
 use App\Models\Backend\File;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class FileSearchTest extends Component
@@ -23,10 +24,13 @@ class FileSearchTest extends Component
 
     public $selectedFileIds = [];       // Track selected file IDs
 
+    #[Locked]
     public $selectedFiles = [];         // Store selected file data
 
+    #[Locked]
     public $existingFiles = [];         // For initialization
 
+    #[Locked]
     public $currentResults = [];        // Store current search results
 
     public function mount($existingFiles = [])
@@ -54,7 +58,8 @@ class FileSearchTest extends Component
                     DB::statement('SET LOCAL statement_timeout = '.self::STATEMENT_TIMEOUT_MS);
 
                     return File::orderBy('original_name', 'asc')
-                        ->where('database_entity_id', 2) // Only empodat files
+                        ->empodat()
+                        ->visibleTo(auth()->user())
                         ->where(function ($query) use ($like) {
                             $query->where('name', 'ilike', $like)
                                 ->orWhere('original_name', 'ilike', $like);
@@ -104,7 +109,8 @@ class FileSearchTest extends Component
         $ranges = File::empodatIdRanges($this->selectedFileIds)->keyBy('id');
 
         $this->selectedFiles = File::whereIn('id', $this->selectedFileIds)
-            ->where('database_entity_id', 2) // Only empodat files
+            ->empodat()
+            ->visibleTo(auth()->user())
             ->get()
             ->map(function ($file) use ($ranges) {
                 return [
