@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Gate;
+use Laravel\Telescope\EntryType;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
 use Laravel\Telescope\TelescopeApplicationServiceProvider;
@@ -17,6 +18,10 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         // Telescope::night();
 
         $this->hideSensitiveRequestDetails();
+
+        Telescope::filter(function (IncomingEntry $entry): bool {
+            return $entry->type !== EntryType::QUERY || ($entry->content['slow'] ?? false);
+        });
 
         // $isLocal = $this->app->environment('local');
 
