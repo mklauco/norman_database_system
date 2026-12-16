@@ -4,7 +4,7 @@ use App\Jobs\Empodat\GenerateEmpodatStatisticsJob;
 use App\Jobs\EmpodatSuspect\GenerateEmpodatSuspectStatisticsJob;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('telescope:prune --hours=72')->daily();
+Schedule::command('telescope:prune --hours=336')->daily();
 
 Schedule::job(new GenerateEmpodatStatisticsJob)->dailyAt('00:00')->timezone('Europe/Bratislava')->name('empodat:generate-statistics');
 
