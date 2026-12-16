@@ -23,6 +23,8 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
             return $entry->type !== EntryType::QUERY || ($entry->content['slow'] ?? false);
         });
 
+        Telescope::tag(fn (IncomingEntry $entry): array => $this->requestTags($entry));
+
         // $isLocal = $this->app->environment('local');
 
         // Telescope::filter(function (IncomingEntry $entry) use ($isLocal) {
@@ -33,6 +35,44 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         //            $entry->isScheduledTask() ||
         //            $entry->hasMonitoredTag();
         // });
+    }
+
+    /**
+     * Tags that make request entries searchable in the Telescope "Search Tag" box.
+     *
+     * @return list<string>
+     */
+    protected function requestTags(IncomingEntry $entry): array
+    {
+        if ($entry->type !== EntryType::REQUEST) {
+            return [];
+        }
+
+        $tags = [];
+
+        if (($entry->content['duration'] ?? 0) >= 500) {
+            $tags[] = 'slow';
+        }
+
+        if ($entry->user === null) {
+            $tags[] = 'guest';
+        }
+
+        if (! empty($entry->content['ip_address'])) {
+            $tags[] = 'ip:'.$entry->content['ip_address'];
+        }
+
+        $routeName = request()->route()?->getName();
+
+        if ($routeName !== null) {
+            $tags[] = 'route:'.$routeName;
+        }
+
+        if (($entry->content['response_status'] ?? 0) >= 500) {
+            $tags[] = 'error';
+        }
+
+        return $tags;
     }
 
     /**
