@@ -15,6 +15,7 @@ use App\Models\List\QualityEmpodatAnalyticalMethods;
 use App\Models\List\TypeDataSource;
 use App\Models\SLE\SuspectListExchangeSource;
 use App\Models\Susdat\Category;
+use App\Http\Requests\Backend\QueryLogIndexRequest;
 use Illuminate\Http\Request;
 
 class QueryLogController extends Controller
@@ -22,7 +23,7 @@ class QueryLogController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(QueryLogIndexRequest $request)
     {
         //
 
@@ -60,7 +61,7 @@ class QueryLogController extends Controller
         // get max id from query log
         $maxId = QueryLog::max('id');
 
-        $activeModule = $request->query('module');
+        $activeModule = $request->validated('module');
 
         $query = QueryLog::with('users')
             ->where('id', '>=', max($maxId - 100, 0));
@@ -69,7 +70,7 @@ class QueryLogController extends Controller
             if ($activeModule === 'arbg') {
                 $query->where('database_key', 'like', 'arbg.%');
             } else {
-                $query->where('database_key', 'like', $activeModule.'%');
+                $query->where('database_key', 'like', str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $activeModule).'%');
             }
         }
 

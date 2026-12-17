@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Literature;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Literature\SearchLiteratureRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\Project;
 use App\Models\Backend\QueryLog;
@@ -25,6 +26,8 @@ class LiteratureController extends Controller
 {
     public function filter(Request $request)
     {
+        $prefillErrors = $this->sanitizePrefillInput($request);
+
         // Get all countries that have literature records
         $countries = Country::query()
             ->join('literature_temp_main', 'list_countries.id', '=', 'literature_temp_main.country_id')
@@ -139,7 +142,7 @@ class LiteratureController extends Controller
             ->get()
             ->keyBy('id');
 
-        return view('literature.filter', [
+        $view = view('literature.filter', [
             'request' => $request,
             'countryList' => $countryList,
             'speciesList' => $speciesList,
@@ -151,10 +154,14 @@ class LiteratureController extends Controller
             'projectList' => $projectList,
             'categories' => $categories,
         ]);
+
+        return $prefillErrors === [] ? $view : $view->withErrors($prefillErrors);
     }
 
-    public function search(Request $request)
+    public function search(SearchLiteratureRequest $request)
     {
+        $validated = $request->validated();
+
         try {
             // Define search fields with their default values
             $searchFields = [
@@ -170,7 +177,7 @@ class LiteratureController extends Controller
             ];
 
             // Process all search inputs
-            $searchInputs = $this->processSearchInput($request, $searchFields);
+            $searchInputs = $this->processSearchInput($validated, $searchFields);
 
             // Build query
             $literatureRecords = LiteratureTempMain::query();
@@ -178,7 +185,7 @@ class LiteratureController extends Controller
             // Apply filters using the scopes
             $literatureRecords = $literatureRecords
                 ->byCountries($searchInputs['countrySearch'])
-                ->bySubstances($request->input('substances', []))
+                ->bySubstances($validated['substances'] ?? [])
                 ->bySpecies($searchInputs['speciesSearch'])
                 ->byTypeOfNumericQuantity($searchInputs['typeOfNumericQuantitySearch'])
                 ->byClasses($searchInputs['classSearch'])
@@ -189,10 +196,10 @@ class LiteratureController extends Controller
                 ->byProjects($searchInputs['projectSearch']);
 
             // Build search parameters for display
-            $searchParameters = $this->buildSearchParameters($searchInputs, $request);
+            $searchParameters = $this->buildSearchParameters($searchInputs, $validated);
 
             // Prepare request data for logging
-            $mainRequest = $this->prepareRequestData($request, $searchInputs);
+            $mainRequest = $this->prepareRequestData($validated, $searchInputs);
 
             // Log query if not paginated request
             $queryLogId = $this->logQuery($literatureRecords, $mainRequest, $request);
@@ -246,30 +253,61 @@ class LiteratureController extends Controller
     }
 
     /**
-     * Process search inputs from request, handling both array and JSON string formats
+     * Prefill values of the filter form: input flashed by a failed search wins over the query string; lists that are not
+     * valid are emptied and reported by name (red box), so a hand-edited URL cannot break the page.
+     *
+     * @return array<string, string>
      */
-    private function processSearchInput(Request $request, array $fields): array
+    private function sanitizePrefillInput(Request $request): array
+    {
+        $clean = [];
+        $errors = [];
+
+        foreach ([...SearchLiteratureRequest::LIST_FIELDS, 'substances'] as $field) {
+            $fromOld = old($field) !== null;
+            $value = $fromOld ? old($field) : $request->input($field);
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if (is_string($value) && $field !== 'substances') {
+                $value = json_decode($value, true);
+            }
+
+            if (! is_array($value)) {
+                $clean[$field] = [];
+                if (! $fromOld) {
+                    $errors[$field] = 'The '.$field.' field must be a list; it was ignored.';
+                }
+
+                continue;
+            }
+
+            $clean[$field] = array_values(array_filter($value, 'is_scalar'));
+        }
+
+        $displayOption = old('displayOption', $request->input('displayOption'));
+        $clean['displayOption'] = in_array($displayOption, ['0', '1'], true) ? $displayOption : '1';
+
+        $request->merge($clean);
+
+        return $errors;
+    }
+
+    /**
+     * Take the validated search inputs (lists already decoded), falling back to the default of each field.
+     *
+     * @param  array<string, mixed>  $validated
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function processSearchInput(array $validated, array $fields): array
     {
         $processed = [];
 
         foreach ($fields as $field => $defaultValue) {
-            $value = $request->input($field);
-
-            if (is_null($value)) {
-                $processed[$field] = $defaultValue;
-            } elseif (is_array($value)) {
-                $processed[$field] = $value;
-            } else {
-                // For simple string values, use the value directly
-                // Only try JSON decoding for fields that might contain JSON arrays
-                if (str_ends_with($field, 'Search') || str_ends_with($field, '[]')) {
-                    $decoded = json_decode($value, true);
-                    $processed[$field] = $decoded ?? $defaultValue;
-                } else {
-                    // Use the string value as-is for simple fields
-                    $processed[$field] = $value;
-                }
-            }
+            $processed[$field] = $validated[$field] ?? $defaultValue;
         }
 
         return $processed;
@@ -278,7 +316,7 @@ class LiteratureController extends Controller
     /**
      * Build search parameters for display in the view
      */
-    private function buildSearchParameters(array $searchInputs, Request $request): array
+    private function buildSearchParameters(array $searchInputs, array $validated): array
     {
         $searchParameters = [];
 
@@ -313,8 +351,8 @@ class LiteratureController extends Controller
         }
 
         // Substance parameters
-        if (! empty($request->input('substances'))) {
-            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances'))->pluck('name');
+        if (! empty($validated['substances'])) {
+            $searchParameters['substances'] = Substance::whereIn('id', $validated['substances'])->pluck('name');
         }
 
         // Category parameters
@@ -338,11 +376,11 @@ class LiteratureController extends Controller
     /**
      * Prepare request data for logging
      */
-    private function prepareRequestData(Request $request, array $searchInputs): array
+    private function prepareRequestData(array $validated, array $searchInputs): array
     {
         $requestData = array_merge($searchInputs, [
-            'displayOption' => $request->input('displayOption'),
-            'substances' => $request->input('substances'),
+            'displayOption' => $validated['displayOption'] ?? null,
+            'substances' => $validated['substances'] ?? null,
         ]);
 
         return $requestData;
@@ -447,7 +485,7 @@ class LiteratureController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'literature')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();

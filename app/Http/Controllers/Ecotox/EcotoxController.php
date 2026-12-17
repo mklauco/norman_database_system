@@ -30,7 +30,7 @@ class EcotoxController extends Controller
      *
      * @var array<string, array{label: string, description: string, matrix_habitat: list<string>, acute_or_chronic: list<string>}>
      */
-    private const RESULT_TABS = [
+    public const RESULT_TABS = [
         'freshwater-acute' => [
             'label' => 'Freshwater - Acute',
             'description' => 'Tests marked acute or sub-acute, in freshwater or other habitats.',
@@ -71,7 +71,7 @@ class EcotoxController extends Controller
      *
      * @var array<string, string>
      */
-    private const FILTER_COLUMNS = [
+    public const FILTER_COLUMNS = [
         'taxonomic_group' => 'Taxonomic group',
         'scientific_name' => 'Scientific name',
         'endpoint' => 'Endpoint',
@@ -93,7 +93,7 @@ class EcotoxController extends Controller
      *
      * @var array<string, string>
      */
-    private const EDITOR_FILTER_COLUMNS = [
+    public const EDITOR_FILTER_COLUMNS = [
         'reliability_study' => 'Reliability score',
         'use_study' => 'Use of study',
     ];
@@ -103,7 +103,7 @@ class EcotoxController extends Controller
      *
      * @var list<string>
      */
-    private const SORT_COLUMNS = [
+    public const SORT_COLUMNS = [
         'ecotox_id', 'taxonomic_group', 'scientific_name', 'endpoint', 'duration', 'effect_measurement', 'test_type',
         'standard_test', 'test_item', 'ph', 'exposure_regime', 'purity', 'concentration_qualifier',
         'concentration_value', 'measured_or_nominal', 'reference_id',
@@ -114,7 +114,7 @@ class EcotoxController extends Controller
      *
      * @var list<string>
      */
-    private const EDITOR_SORT_COLUMNS = ['reliability_study', 'use_study', 'editor'];
+    public const EDITOR_SORT_COLUMNS = ['reliability_study', 'use_study', 'editor'];
 
     /**
      * Columns the search box looks in (legacy global search of `cca_ecotoxShow.js`); every visitor.
@@ -412,9 +412,7 @@ class EcotoxController extends Controller
             // If no substances specified, merge empty array to avoid errors
             $request->merge(['substances' => []]);
             // Return early as we require at least one substance
-            session()->flash('info', 'Please select at least one substance to search.');
-
-            return redirect()->route('ecotox.data.search.filter');
+            return redirect()->route('ecotox.data.search.filter')->withErrors(['substances' => EcotoxSubstanceSearchRequest::MESSAGE]);
         }
 
         // Start with a base query with necessary relationships
@@ -613,9 +611,7 @@ class EcotoxController extends Controller
 
         if ($substances === []) {
             $request->merge(['substances' => []]);
-            session()->flash('info', 'Please select at least one substance to search.');
-
-            return redirect()->route('ecotox.data.search.filter');
+            return redirect()->route('ecotox.data.search.filter')->withErrors(['substances' => EcotoxSubstanceSearchRequest::MESSAGE]);
         }
 
         $isEditor = Auth::check() && Auth::user()->hasAnyRole(['super_admin', 'admin', 'ecotox']);

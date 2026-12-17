@@ -105,10 +105,10 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('maintenance', [SystemSettingsController::class, 'maintenance'])->middleware('role:super_admin')->name('backend.system-settings.maintenance');
     });
 
-    Route::resource('users', UserController::class)->except(['destroy']);
+    Route::resource('users', UserController::class)->except(['destroy'])->where(['user' => '[0-9]{1,18}']);
     Route::get('/user-data', [UserController::class, 'getUserData'])->middleware('auth');
 
-    Route::resource('projects', ProjectController::class)->middleware('role:super_admin|admin|project_manager');
+    Route::resource('projects', ProjectController::class)->middleware('role:super_admin|admin|project_manager')->where(['project' => '[0-9]{1,18}']);
 
     // Template management. `templates.download` stays outside this group (it is in the public
     // `backend` group below): everyone, guests included, can download an active DCT template, as in
@@ -117,12 +117,12 @@ Route::prefix('backend')->middleware('auth')->group(function () {
     // down and is intentionally not role-gated here.
     // Templates are never deleted, only archived.
     Route::middleware('role:super_admin|admin')->group(function () {
-        Route::resource('templates', TemplateController::class)->except(['destroy']);
-        Route::get('templates/{template}/new-version', [TemplateController::class, 'createVersion'])->name('templates.versions.create');
-        Route::post('templates/{template}/new-version', [TemplateController::class, 'storeVersion'])->name('templates.versions.store');
-        Route::patch('templates/{template}/archive', [TemplateController::class, 'archive'])->name('templates.archive');
-        Route::get('templates/{template}/restore', [TemplateController::class, 'confirmRestore'])->name('templates.restore.confirm');
-        Route::patch('templates/{template}/restore', [TemplateController::class, 'restore'])->name('templates.restore');
+        Route::resource('templates', TemplateController::class)->except(['destroy'])->where(['template' => '[0-9]{1,18}']);
+        Route::get('templates/{template}/new-version', [TemplateController::class, 'createVersion'])->where('template', '[0-9]{1,18}')->name('templates.versions.create');
+        Route::post('templates/{template}/new-version', [TemplateController::class, 'storeVersion'])->where('template', '[0-9]{1,18}')->name('templates.versions.store');
+        Route::patch('templates/{template}/archive', [TemplateController::class, 'archive'])->where('template', '[0-9]{1,18}')->name('templates.archive');
+        Route::get('templates/{template}/restore', [TemplateController::class, 'confirmRestore'])->where('template', '[0-9]{1,18}')->name('templates.restore.confirm');
+        Route::patch('templates/{template}/restore', [TemplateController::class, 'restore'])->where('template', '[0-9]{1,18}')->name('templates.restore');
     });
     // File management. None of these are linked from outside the admin Files pages.
     Route::middleware('role:super_admin|admin')->group(function () {
@@ -130,14 +130,14 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('files/export-markdown', [FileController::class, 'exportMarkdown'])->name('files.export.markdown');
         Route::get('files/audit-log', [FileAuditController::class, 'index'])->name('files.audits.index');
         Route::get('files/audit-log/{audit}/previous-file', [FileAuditController::class, 'downloadPrevious'])->where('audit', '[0-9]{1,18}')->name('files.audits.previous');
-        Route::resource('files', FileController::class)->except(['destroy']);
+        Route::resource('files', FileController::class)->except(['destroy'])->where(['file' => '[0-9]{1,18}']);
         Route::get('/file-data', [FileController::class, 'getFileData'])->middleware('auth');
     });
     // Usage statistics (admin, super_admin)
     Route::prefix('usage-statistics')->middleware('role:super_admin|admin')->group(function () {
         Route::get('/', [UsageStatisticsController::class, 'index'])->name('usage-statistics.index');
         Route::get('users', [UsageStatisticsController::class, 'users'])->name('usage-statistics.users');
-        Route::get('users/{user}', [UsageStatisticsController::class, 'showUser'])->name('usage-statistics.users.show');
+        Route::get('users/{user}', [UsageStatisticsController::class, 'showUser'])->where('user', '[0-9]{1,18}')->name('usage-statistics.users.show');
         Route::get('guest', [UsageStatisticsController::class, 'guest'])->name('usage-statistics.guest');
         Route::get('logins', [UsageStatisticsController::class, 'logins'])->name('usage-statistics.logins');
         Route::get('export/{table}', [UsageStatisticsController::class, 'export'])
@@ -145,7 +145,7 @@ Route::prefix('backend')->middleware('auth')->group(function () {
             ->name('usage-statistics.export');
         Route::middleware('role:super_admin')->group(function () {
             Route::get('activity', [UserActivityController::class, 'index'])->name('usage-statistics.activity');
-            Route::get('activity/users/{user}', [UserActivityController::class, 'show'])->name('usage-statistics.activity.user');
+            Route::get('activity/users/{user}', [UserActivityController::class, 'show'])->where('user', '[0-9]{1,18}')->name('usage-statistics.activity.user');
             Route::get('activity/export/{table}', [UserActivityController::class, 'export'])
                 ->whereIn('table', ['activity-timeline'])
                 ->name('usage-statistics.activity.export');
@@ -172,9 +172,9 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::middleware(['role:super_admin|server_payment_admin'])->group(function () {
             Route::get('create', [ServerPaymentController::class, 'create'])->name('backend.server-payments.create');
             Route::post('/', [ServerPaymentController::class, 'store'])->name('backend.server-payments.store');
-            Route::get('{serverPayment}/edit', [ServerPaymentController::class, 'edit'])->name('backend.server-payments.edit');
-            Route::put('{serverPayment}', [ServerPaymentController::class, 'update'])->name('backend.server-payments.update');
-            Route::delete('{serverPayment}', [ServerPaymentController::class, 'destroy'])->name('backend.server-payments.destroy');
+            Route::get('{serverPayment}/edit', [ServerPaymentController::class, 'edit'])->where('serverPayment', '[0-9]{1,18}')->name('backend.server-payments.edit');
+            Route::put('{serverPayment}', [ServerPaymentController::class, 'update'])->where('serverPayment', '[0-9]{1,18}')->name('backend.server-payments.update');
+            Route::delete('{serverPayment}', [ServerPaymentController::class, 'destroy'])->where('serverPayment', '[0-9]{1,18}')->name('backend.server-payments.destroy');
         });
     });
 
@@ -183,10 +183,10 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('backend.notifications.index');
         Route::get('create', [NotificationController::class, 'create'])->name('backend.notifications.create');
         Route::post('/', [NotificationController::class, 'store'])->name('backend.notifications.store');
-        Route::get('{notification}/edit', [NotificationController::class, 'edit'])->name('backend.notifications.edit');
-        Route::put('{notification}', [NotificationController::class, 'update'])->name('backend.notifications.update');
-        Route::delete('{notification}', [NotificationController::class, 'destroy'])->name('backend.notifications.destroy');
-        Route::patch('{notification}/turn-off', [NotificationController::class, 'turnOff'])->name('backend.notifications.turn-off');
+        Route::get('{notification}/edit', [NotificationController::class, 'edit'])->where('notification', '[0-9]{1,18}')->name('backend.notifications.edit');
+        Route::put('{notification}', [NotificationController::class, 'update'])->where('notification', '[0-9]{1,18}')->name('backend.notifications.update');
+        Route::delete('{notification}', [NotificationController::class, 'destroy'])->where('notification', '[0-9]{1,18}')->name('backend.notifications.destroy');
+        Route::patch('{notification}/turn-off', [NotificationController::class, 'turnOff'])->where('notification', '[0-9]{1,18}')->name('backend.notifications.turn-off');
     });
 
     // Empodat Station Management routes (admin and super_admin)
@@ -223,14 +223,17 @@ Route::prefix('backend')->group(function () {
     // Explicit auth + role middleware on each route below: this prefix group carries only
     // `web`, so nothing here can rely on a parent group for protection.
     Route::get('files/{file}/download', [FileController::class, 'download'])
+        ->where('file', '[0-9]{1,18}')
         ->middleware(['auth', 'role:super_admin|admin'])
         ->name('files.download');
     Route::post('files/{file}/rescan', [FileController::class, 'rescan'])
+        ->where('file', '[0-9]{1,18}')
         ->middleware(['auth', 'role:super_admin|admin'])
         ->name('files.rescan');
     // The controller's own super_admin check should not be the single
     // thing standing between an anonymous POST and a queued production job.
     Route::post('files/{file}/refresh-prioritisation', [FileController::class, 'refreshPrioritisation'])
+        ->where('file', '[0-9]{1,18}')
         ->middleware(['auth', 'role:super_admin'])
         ->name('files.refresh_prioritisation');
     Route::get('templates/entity/{code}', [TemplateController::class, 'specificIndex'])->name('templates.specific.index');
@@ -286,7 +289,7 @@ Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(functi
         Route::get('duplicates/records/{pivot}/{pivot_value}', [DuplicateController::class, 'records'])->name('duplicates.records');
         Route::post('duplicates/records/handle', [DuplicateController::class, 'handleDuplicates'])->name('duplicates.handleDuplicates');
         Route::get('duplicates/merge-history', [DuplicateController::class, 'mergeHistory'])->name('duplicates.mergeHistory');
-        Route::post('duplicates/{id}/restore', [DuplicateController::class, 'restore'])->name('duplicates.restore');
+        Route::post('duplicates/{id}/restore', [DuplicateController::class, 'restore'])->where('id', '[0-9]{1,18}')->name('duplicates.restore');
 
         Route::resource('substances', SubstanceController::class)->only(['create', 'store', 'edit', 'update'])->where(['substance' => '[0-9]{1,18}']);
         Route::resource('duplicates', DuplicateController::class)->only(['index']);

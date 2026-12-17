@@ -237,7 +237,7 @@ class EmpodatController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'empodat')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Bioactivity;
 
+use App\Http\Middleware\LimitSearchPage;
 use Closure;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class BioactivitySearchRequest extends FormRequest
 {
+    protected $redirectRoute = 'bioactivity.search.filter';
+
     public function authorize(): bool
     {
         return true;
@@ -25,8 +29,17 @@ class BioactivitySearchRequest extends FormRequest
             $value = $this->input($field);
 
             if (is_string($value)) {
+                if (trim($value) === '') {
+                    $merge[$field] = [];
+
+                    continue;
+                }
+
                 $decoded = json_decode($value, true);
-                $merge[$field] = is_array($decoded) ? $decoded : [];
+
+                if (is_array($decoded)) {
+                    $merge[$field] = array_values(array_filter($decoded, fn (mixed $item): bool => $item !== '' && $item !== null));
+                }
             }
         }
 
@@ -67,7 +80,27 @@ class BioactivitySearchRequest extends FormRequest
                     $fail('The selected bioassay is invalid.');
                 }
             }],
-            'page' => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.LimitSearchPage::DEFAULT_MAX_PAGE],
+        ];
+    }
+
+    /**
+     * The results page accepts an empty search; an export without any criterion would dump the whole table.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if (! $this->routeIs('bioactivity.search.export') || $validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $batch = trim((string) $this->input('batch', ''));
+
+                if ($batch === '' && ! $this->filled('compounds') && ! $this->filled('endpoints') && ! $this->filled('adverse_effects') && ! $this->filled('effect_types') && ! $this->filled('assays')) {
+                    $validator->errors()->add('search', 'Please select at least one search criterion.');
+                }
+            },
         ];
     }
 }

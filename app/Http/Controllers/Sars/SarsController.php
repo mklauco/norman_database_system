@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Sars;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Sars\SearchSarsRequest;
+use App\Http\Requests\Sars\UpdateSarsRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -18,6 +20,8 @@ class SarsController extends Controller
     //
     public function filter(Request $request)
     {
+        $this->prefillFromOldInput($request, ['countrySearch', 'matrixSearch', 'laboratorySearch'], ['year_from', 'year_to', 'displayOption']);
+
         // extract distinct values of the country column from SarsMain model
         $countryList = SarsMain::distinct()
             ->orderBy('name_of_country')
@@ -50,20 +54,55 @@ class SarsController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    /**
+     * After a validation redirect, put the flashed input back into the request so the filter form is refilled; non-scalar items are dropped.
+     *
+     * @param  list<string>  $listFields
+     * @param  list<string>  $scalarFields
+     */
+    private function prefillFromOldInput(Request $request, array $listFields, array $scalarFields): void
     {
+        $prefill = [];
 
-        if (is_array($request->input('countrySearch'))) {
-            $countrySearch = $request->input('countrySearch');
-        } else {
-            $countrySearch = json_decode($request->input('countrySearch'));
+        foreach ($listFields as $field) {
+            $old = old($field);
+
+            if ($old === null) {
+                continue;
+            }
+
+            if (is_string($old)) {
+                $decoded = json_decode($old, true);
+                $old = is_array($decoded) ? $decoded : [];
+            }
+
+            $prefill[$field] = is_array($old)
+                ? array_values(array_map(
+                    static fn (mixed $item): string => (string) $item,
+                    array_filter($old, static fn (mixed $item): bool => is_string($item) || is_int($item) || is_float($item))
+                ))
+                : [];
         }
 
-        if (is_array($request->input('matrixSearch'))) {
-            $matrixSearch = $request->input('matrixSearch');
-        } else {
-            $matrixSearch = json_decode($request->input('matrixSearch'));
+        foreach ($scalarFields as $field) {
+            $old = old($field);
+
+            if ($old !== null) {
+                $prefill[$field] = is_string($old) || is_int($old) ? (string) $old : '';
+            }
         }
+
+        if ($prefill !== []) {
+            $request->merge($prefill);
+        }
+    }
+
+    public function search(SearchSarsRequest $request)
+    {
+        $validated = $request->validated();
+        $countrySearch = $validated['countrySearch'] ?? null;
+        $matrixSearch = $validated['matrixSearch'] ?? null;
+        $laboratorySearch = $validated['laboratorySearch'] ?? null;
 
         $sarsObjects = SarsMain::query();
 
@@ -76,6 +115,11 @@ class SarsController extends Controller
         if (! empty($matrixSearch)) {
             $sarsObjects = $sarsObjects->whereIn('sample_matrix', $matrixSearch);
             $searchParameters['matrixSearch'] = $matrixSearch;
+        }
+
+        if (! empty($laboratorySearch)) {
+            $sarsObjects = $sarsObjects->whereIn('data_provider', $laboratorySearch);
+            $searchParameters['laboratorySearch'] = $laboratorySearch;
         }
 
         if ($request->filled('year_from')) {
@@ -94,6 +138,7 @@ class SarsController extends Controller
         $main_request = [
             'countrySearch' => $countrySearch,
             'matrixSearch' => $matrixSearch,
+            'laboratorySearch' => $laboratorySearch,
             'displayOption' => $request->input('displayOption'),
             'year_from' => $request->input('year_from'),
             'year_to' => $request->input('year_to'),
@@ -184,7 +229,7 @@ class SarsController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'sars')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
@@ -264,6 +309,10 @@ class SarsController extends Controller
               ? $requestData['matrixSearch']
               : json_decode($requestData['matrixSearch'] ?? '[]', true);
 
+            $laboratorySearch = is_array($requestData['laboratorySearch'] ?? null)
+              ? $requestData['laboratorySearch']
+              : json_decode($requestData['laboratorySearch'] ?? '[]', true);
+
             // Apply the same filters as in the search method
             if (! empty($countrySearch)) {
                 $baseQuery->whereIn('name_of_country', $countrySearch);
@@ -271,6 +320,10 @@ class SarsController extends Controller
 
             if (! empty($matrixSearch)) {
                 $baseQuery->whereIn('sample_matrix', $matrixSearch);
+            }
+
+            if (! empty($laboratorySearch)) {
+                $baseQuery->whereIn('data_provider', $laboratorySearch);
             }
 
             if (! empty($requestData['year_from'])) {
@@ -435,21 +488,11 @@ class SarsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $id)
+    public function update(UpdateSarsRequest $request, $id)
     {
-        if (! auth()->check() ||
-            ! (auth()->user()->hasRole('super_admin') ||
-              auth()->user()->hasRole('admin') ||
-              auth()->user()->hasRole('sars'))) {
-            session()->flash('error', 'You do not have permission to update SARS records.');
-
-            return redirect()->route('sars.search.search');
-        }
-
         $sars = SarsMain::findOrFail($id);
 
-        // Update the record with the request data
-        $sars->update($request->all());
+        $sars->update($request->validated());
 
         session()->flash('success', 'SARS record updated successfully.');
 

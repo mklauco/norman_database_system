@@ -95,6 +95,10 @@
             </table>
             </div>
 
+            <div class="mt-4">
+              {{ $duplicates->links('pagination::tailwind') }}
+            </div>
+
           @elseif(isset($duplicates) && $duplicates->count() == 0)
             {{-- No Duplicates Found --}}
             <div class="text-center py-8">

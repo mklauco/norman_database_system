@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\Log;
 class EmpodatSuspectCsvExportJob extends AbstractCsvExportJob
 {
     /**
+     * files.database_entity_id of EMPODAT Suspect files
+     */
+    private const SUSPECT_DATABASE_ENTITY_ID = 18;
+
+    /**
      * Optimized batch sizes for efficient processing
      */
     protected $initialBatchSize = 500;
@@ -288,7 +293,14 @@ class EmpodatSuspectCsvExportJob extends AbstractCsvExportJob
 
         // Apply file filter
         if (! empty($request['fileSearch']) && is_array($request['fileSearch'])) {
-            $baseQuery->whereIn('empodat_suspect_main.file_id', $request['fileSearch']);
+            $exportUser = $this->user instanceof \App\Models\User ? $this->user : null;
+            $exportFileIds = \App\Models\Backend\File::query()
+                ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
+                ->visibleTo($exportUser)
+                ->whereIn('files.id', $request['fileSearch'])
+                ->pluck('files.id')
+                ->all();
+            $baseQuery->whereIn('empodat_suspect_main.file_id', $exportFileIds);
         }
 
         // Apply category filter (via substance relationship)

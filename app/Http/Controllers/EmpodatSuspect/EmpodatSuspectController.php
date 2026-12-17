@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\EmpodatSuspect;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EmpodatSuspect\SearchEmpodatSuspectRequest;
 use App\Jobs\EmpodatSuspect\EmpodatSuspectCsvExportJob;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
@@ -38,11 +39,44 @@ class EmpodatSuspectController extends Controller
     private const MAX_DOWNLOAD_RECORDS = 700000;
 
     /**
+     * files.database_entity_id of EMPODAT Suspect files
+     */
+    private const SUSPECT_DATABASE_ENTITY_ID = 18;
+
+    /**
      * Show the filter form for Empodat Suspect search
      * Mimics the Empodat filter functionality
      */
+    /**
+     * Refill the filter form from the flashed input of a failed search validation,
+     * dropping anything that is not a scalar (or a list of scalars).
+     */
+    private function restoreOldFilterInput(Request $request): void
+    {
+        $old = $request->session()->getOldInput();
+        if (! is_array($old) || $old === []) {
+            return;
+        }
+
+        $restored = [];
+        foreach (['fileSearch', 'countrySearch', 'matrixSearch', 'sourceSearch', 'categoriesSearch', 'confidenceLevelSearch', 'concentrationIndicatorSearch', 'typeDataSourcesSearch', 'dataSourceOrganisationSearch', 'dataSourceLaboratorySearch', 'analyticalMethodSearch', 'qualityAnalyticalMethodsSearch', 'substances'] as $field) {
+            if (isset($old[$field]) && is_array($old[$field])) {
+                $restored[$field] = array_values(array_filter($old[$field], 'is_scalar'));
+            }
+        }
+        foreach (['year_from', 'year_to', 'displayOption'] as $field) {
+            if (isset($old[$field]) && is_scalar($old[$field])) {
+                $restored[$field] = $old[$field];
+            }
+        }
+
+        $request->merge($restored);
+    }
+
     public function filter(Request $request)
     {
+        $this->restoreOldFilterInput($request);
+
         // Get countries that have empodat_suspect data (via the materialized view)
         $countries = SearchCountries::with('country')
             ->whereIn('country_id', function ($query) {
@@ -139,7 +173,9 @@ class EmpodatSuspectController extends Controller
             $user = Auth::user();
             if ($user->hasRole(['admin', 'super_admin', 'empodat_suspect'])) {
                 $showFileFilter = true;
-                $files = \App\Models\Backend\File::where('database_entity_id', 18)
+                $files = \App\Models\Backend\File::query()
+                    ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
+                    ->visibleTo($user)
                     ->orderBy('id', 'asc')
                     ->get();
                 foreach ($files as $file) {
@@ -179,7 +215,7 @@ class EmpodatSuspectController extends Controller
      * Search Empodat Suspect data using the materialized view
      * Mimics the Empodat search functionality
      */
-    public function search(Request $request)
+    public function search(SearchEmpodatSuspectRequest $request)
     {
         try {
             // Set database timeout
@@ -817,7 +853,7 @@ class EmpodatSuspectController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'empodat_suspect')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
@@ -966,7 +1002,14 @@ class EmpodatSuspectController extends Controller
         }
 
         if (! empty($searchInputs['fileSearch'])) {
-            $query->whereIn('file_id', $searchInputs['fileSearch']);
+            $exportUser = Auth::user();
+            $exportFileIds = \App\Models\Backend\File::query()
+                ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
+                ->visibleTo($exportUser)
+                ->whereIn('files.id', (array) $searchInputs['fileSearch'])
+                ->pluck('files.id')
+                ->all();
+            $query->whereIn('file_id', $exportFileIds);
         }
 
         if (! empty($searchInputs['categoriesSearch'])) {

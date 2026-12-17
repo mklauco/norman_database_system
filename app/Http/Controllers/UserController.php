@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Backend\UserListRequest;
 use App\Models\Backend\Project;
 use App\Models\User;
 use App\Services\UserRoleAssignment;
@@ -28,9 +29,9 @@ class UserController extends Controller implements HasMiddleware
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(UserListRequest $request)
     {
-        $perPage = $request->input('per_page', 50);
+        $perPage = (int) ($request->validated('per_page') ?? 50);
 
         $users = User::with(['roles', 'permissions', 'projects'])
             ->orderBy('last_name', 'desc')
@@ -61,13 +62,13 @@ class UserController extends Controller implements HasMiddleware
 
     // In UserController.php
     // In UserController.php
-    public function getUserData(Request $request)
+    public function getUserData(UserListRequest $request)
     {
-        $perPage = $request->input('per_page', 25);
-        $search = $request->input('search', '');
-        $sort = $request->input('sort', 'id');
-        $direction = $request->input('direction', 'asc');
-        $role = $request->input('role', '');
+        $perPage = (int) ($request->validated('per_page') ?? 25);
+        $search = $request->validated('search') ?? '';
+        $sort = $request->validated('sort') ?? 'id';
+        $direction = $request->validated('direction') ?? 'asc';
+        $role = $request->validated('role') ?? '';
 
         \Log::debug('User data search parameters', [
             'search' => $search,
@@ -81,10 +82,11 @@ class UserController extends Controller implements HasMiddleware
 
         // Apply search
         if (! empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('first_name', 'like', "%{$search}%")
-                    ->orWhere('last_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], (string) $search).'%';
+            $query->where(function ($q) use ($like) {
+                $q->where('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like)
+                    ->orWhere('email', 'like', $like);
             });
 
             \Log::debug('Applied search filter', ['sql' => $query->toSql()]);

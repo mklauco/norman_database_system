@@ -96,9 +96,7 @@ class EcotoxQualityController extends Controller
 
         if ($substance === null) {
             $request->merge(['substances' => []]);
-            session()->flash('info', EcotoxSubstanceSearchRequest::MESSAGE);
-
-            return redirect()->route('ecotox.quality.search.filter');
+            return redirect()->route('ecotox.quality.search.filter')->withErrors(['substances' => EcotoxSubstanceSearchRequest::MESSAGE]);
         }
 
         $result = $this->result($request, $substance);
@@ -250,9 +248,7 @@ class EcotoxQualityController extends Controller
 
         if ($substance === null) {
             $request->merge(['substances' => []]);
-            session()->flash('info', EcotoxSubstanceSearchRequest::MESSAGE);
-
-            return redirect()->route('ecotox.quality.search.filter');
+            return redirect()->route('ecotox.quality.search.filter')->withErrors(['substances' => EcotoxSubstanceSearchRequest::MESSAGE]);
         }
 
         $result = $this->result($request, $substance);

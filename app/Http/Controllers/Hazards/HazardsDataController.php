@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Hazards;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Hazards\SearchHazardsDataRequest;
 use App\Models\Backend\QueryLog;
 use App\Models\Hazards\ComptoxSubstanceData;
 use App\Models\Susdat\Substance;
@@ -68,8 +69,36 @@ class HazardsDataController extends Controller
         return redirect()->route('hazardshome.index');
     }
 
+    /**
+     * Refill the filter form from the flashed input of a failed search validation,
+     * dropping anything that is not a scalar (or a list of scalars).
+     */
+    private function restoreOldFilterInput(Request $request): void
+    {
+        $old = $request->session()->getOldInput();
+        if (! is_array($old) || $old === []) {
+            return;
+        }
+
+        $restored = [];
+        foreach (['substances', 'dataDomainSearch', 'referenceTypeSearch', 'assessmentClassSearch'] as $field) {
+            if (isset($old[$field]) && is_array($old[$field])) {
+                $restored[$field] = array_values(array_filter($old[$field], 'is_scalar'));
+            }
+        }
+        foreach (['displayLayout'] as $field) {
+            if (isset($old[$field]) && is_scalar($old[$field])) {
+                $restored[$field] = $old[$field];
+            }
+        }
+
+        $request->merge($restored);
+    }
+
     public function filter(Request $request)
     {
+        $this->restoreOldFilterInput($request);
+
         $dataDomains = Cache::remember('hazards.filter.data_domain', self::FILTER_CACHE_SECONDS, static fn () => ComptoxSubstanceData::query()
             ->active()
             ->whereNotNull('data_domain')
@@ -117,7 +146,7 @@ class HazardsDataController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchHazardsDataRequest $request)
     {
         $displayLayout = $this->resolveDisplayLayout($request);
         $searchParameters = [
@@ -132,26 +161,20 @@ class HazardsDataController extends Controller
 
         $substances = array_slice(
             array_values(array_filter(
-                $this->normalizeArrayInput($request->input('substances')),
+                $this->normalizeArrayInput($request->validated('substances')),
                 static fn ($id) => is_int($id) || (is_string($id) && ctype_digit($id))
             )),
             0,
             self::MAX_SELECTED_SUBSTANCES
         );
-        if (! empty($substances)) {
-            $resultsQuery->whereIn('susdat_substance_id', $substances);
-            $selectedSubstances = Substance::whereIn('id', $substances)
-                ->orderBy('name')
-                ->limit(self::MAX_SELECTED_SUBSTANCES)
-                ->get();
-            $searchParameters['substances'] = $selectedSubstances->pluck('name');
-        } else {
-            session()->flash('info', 'Please select at least one substance to search.');
+        $resultsQuery->whereIn('susdat_substance_id', $substances);
+        $selectedSubstances = Substance::whereIn('id', $substances)
+            ->orderBy('name')
+            ->limit(self::MAX_SELECTED_SUBSTANCES)
+            ->get();
+        $searchParameters['substances'] = $selectedSubstances->pluck('name');
 
-            return redirect()->route('hazards.data.search.filter');
-        }
-
-        $dataDomains = $this->normalizeArrayInput($request->input('dataDomainSearch'));
+        $dataDomains = $this->normalizeArrayInput($request->validated('dataDomainSearch'));
         if (! empty($dataDomains)) {
             $resultsQuery->whereIn('data_domain', $dataDomains);
             $searchParameters['data_domain'] = array_map(function ($domain) {
@@ -166,31 +189,31 @@ class HazardsDataController extends Controller
             }, $dataDomains);
         }
 
-        $referenceTypes = $this->normalizeArrayInput($request->input('referenceTypeSearch'));
+        $referenceTypes = $this->normalizeArrayInput($request->validated('referenceTypeSearch'));
         if (! empty($referenceTypes)) {
             $resultsQuery->whereIn('reference_type', $referenceTypes);
             $searchParameters['reference_type'] = $referenceTypes;
         }
 
-        $assessmentClasses = $this->normalizeArrayInput($request->input('assessmentClassSearch'));
+        $assessmentClasses = $this->normalizeArrayInput($request->validated('assessmentClassSearch'));
         if (! empty($assessmentClasses)) {
             $resultsQuery->whereIn('assessment_class', $assessmentClasses);
             $searchParameters['assessment_class'] = $assessmentClasses;
         }
 
-        $normanParameters = $this->normalizeArrayInput($request->input('normanParameterSearch'));
+        $normanParameters = $this->normalizeArrayInput($request->validated('normanParameterSearch'));
         if (! empty($normanParameters)) {
             $resultsQuery->whereIn('norman_parameter_name', $normanParameters);
             $searchParameters['norman_parameter'] = $normanParameters;
         }
 
-        $specificParameters = $this->normalizeArrayInput($request->input('specificParameterSearch'));
+        $specificParameters = $this->normalizeArrayInput($request->validated('specificParameterSearch'));
         if (! empty($specificParameters)) {
             $resultsQuery->whereIn('specific_parameter_name', $specificParameters);
             $searchParameters['specific_parameter'] = $specificParameters;
         }
 
-        $testTypes = array_map('strval', $this->normalizeArrayInput($request->input('testTypeSearch')));
+        $testTypes = array_map('strval', $this->normalizeArrayInput($request->validated('testTypeSearch')));
         if (! empty($testTypes)) {
             $resultsQuery->whereIn('test_type', $testTypes);
             $searchParameters['test_type'] = array_map(static function ($testType) {
@@ -202,7 +225,7 @@ class HazardsDataController extends Controller
             }, $testTypes);
         }
 
-        $sourceRecordTypes = $this->normalizeArrayInput($request->input('sourceRecordTypeSearch'));
+        $sourceRecordTypes = $this->normalizeArrayInput($request->validated('sourceRecordTypeSearch'));
         if (! empty($sourceRecordTypes)) {
             $resultsQuery->whereIn('source_record_type', $sourceRecordTypes);
         }

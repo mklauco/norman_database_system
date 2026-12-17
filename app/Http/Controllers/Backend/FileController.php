@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Actions\EmpodatSuspect\QueueEmpodatSuspectCommand;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\FileListRequest;
 use App\Models\Backend\File;
 use App\Models\Backend\Project;
 use App\Models\Backend\Template;
@@ -38,22 +39,22 @@ class FileController extends Controller
      *
      * @return \Illuminate\View\View
      */
-    public function index(Request $request)
+    public function index(FileListRequest $request)
     {
-        $perPage = $request->input('per_page', 100);
-        $search = $request->input('search', '');
-        $sort = $request->input('sort', 'id');
-        $direction = $request->input('direction', 'desc');
-        $databaseEntityId = $request->input('database_entity_id', '');
+        $perPage = (int) ($request->validated('per_page') ?? 100);
+        $search = $request->validated('search') ?? '';
+        $sort = $request->validated('sort') ?? 'id';
+        $direction = $request->validated('direction') ?? 'desc';
+        $databaseEntityId = $request->validated('database_entity_id') ?? '';
 
         $query = File::with(['template', 'databaseEntity', 'uploader', 'project']);
 
         // Apply search
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('original_name', 'ilike', "%{$search}%")
-                    ->orWhere('description', 'ilike', "%{$search}%");
+                $q->where('name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
+                    ->orWhere('original_name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
+                    ->orWhere('description', 'ilike', '%'.$this->escapeLike((string) $search).'%');
             });
         }
 
@@ -113,23 +114,23 @@ class FileController extends Controller
      *
      * @return \Illuminate\Http\JsonResponse
      */
-    public function getFileData(Request $request)
+    public function getFileData(FileListRequest $request)
     {
-        $perPage = $request->input('per_page', 100);
-        $search = $request->input('search', '');
-        $sort = $request->input('sort', 'id');
-        $direction = $request->input('direction', 'desc');
-        $entityId = $request->input('database_entity_id', '');
-        $projectId = $request->input('project_id', '');
+        $perPage = (int) ($request->validated('per_page') ?? 100);
+        $search = $request->validated('search') ?? '';
+        $sort = $request->validated('sort') ?? 'id';
+        $direction = $request->validated('direction') ?? 'desc';
+        $entityId = $request->validated('database_entity_id') ?? '';
+        $projectId = $request->validated('project_id') ?? '';
 
         $query = File::with(['template', 'databaseEntity', 'uploader', 'project']);
 
         // Apply search
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('original_name', 'ilike', "%{$search}%")
-                    ->orWhere('description', 'ilike', "%{$search}%");
+                $q->where('name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
+                    ->orWhere('original_name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
+                    ->orWhere('description', 'ilike', '%'.$this->escapeLike((string) $search).'%');
             });
         }
 
@@ -150,6 +151,14 @@ class FileController extends Controller
         $results = $query->paginate($perPage);
 
         return response()->json($results);
+    }
+
+    /**
+     * Escapes the LIKE wildcards so the user's text is matched literally.
+     */
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
     /**
@@ -508,20 +517,20 @@ class FileController extends Controller
     /**
      * Build the filtered query used for exports (mirrors index filters).
      */
-    private function buildExportQuery(Request $request)
+    private function buildExportQuery(FileListRequest $request)
     {
-        $search = $request->input('search', '');
-        $databaseEntityId = $request->input('database_entity_id', '');
-        $sort = $request->input('sort', 'id');
-        $direction = $request->input('direction', 'desc');
+        $search = $request->validated('search') ?? '';
+        $databaseEntityId = $request->validated('database_entity_id') ?? '';
+        $sort = $request->validated('sort') ?? 'id';
+        $direction = $request->validated('direction') ?? 'desc';
 
         $query = File::with(['databaseEntity', 'uploader', 'project']);
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                    ->orWhere('original_name', 'ilike', "%{$search}%")
-                    ->orWhere('description', 'ilike', "%{$search}%");
+                $q->where('name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
+                    ->orWhere('original_name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
+                    ->orWhere('description', 'ilike', '%'.$this->escapeLike((string) $search).'%');
             });
         }
 
@@ -542,7 +551,7 @@ class FileController extends Controller
     /**
      * Export the filtered files list as CSV.
      */
-    public function exportCsv(Request $request): StreamedResponse
+    public function exportCsv(FileListRequest $request): StreamedResponse
     {
         if (app()->bound('debugbar')) {
             app('debugbar')->disable();
@@ -592,7 +601,7 @@ class FileController extends Controller
     /**
      * Export the filtered files list as Markdown table (download as .md).
      */
-    public function exportMarkdown(Request $request): StreamedResponse
+    public function exportMarkdown(FileListRequest $request): StreamedResponse
     {
         if (app()->bound('debugbar')) {
             app('debugbar')->disable();

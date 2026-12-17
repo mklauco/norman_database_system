@@ -16,6 +16,11 @@ use Illuminate\Support\Facades\Auth;
 class EcotoxCREDEvaluationController extends Controller
 {
     /**
+     * The most records one CRED search page lists (the page has no paging).
+     */
+    private const MAX_ROWS = 10000;
+
+    /**
      * Display a listing of the resource.
      */
     public function index()
@@ -57,9 +62,7 @@ class EcotoxCREDEvaluationController extends Controller
             $searchParameters['substances'] = Substance::whereIn('id', $substances)->pluck('name');
         } else {
             $request->merge(['substances' => []]);
-            session()->flash('info', 'Please select at least one substance to search.');
-
-            return redirect()->route('ecotox.credevaluation.search.filter');
+            return redirect()->route('ecotox.credevaluation.search.filter')->withErrors(['substances' => EcotoxSubstanceSearchRequest::MESSAGE]);
         }
 
         $main_request = $request->all();
@@ -99,7 +102,12 @@ class EcotoxCREDEvaluationController extends Controller
             $queryLogId = $this->ownQueryLogId($request, 'ecotox.ecotox');
         }
 
-        $resultsObjects = $resultsObjects->get();
+        $resultsObjects = $resultsObjects->limit(self::MAX_ROWS + 1)->get();
+
+        if ($resultsObjects->count() > self::MAX_ROWS) {
+            $resultsObjects = $resultsObjects->take(self::MAX_ROWS)->values();
+            session()->now('info', sprintf('Only the first %s records are shown. Narrow your search by selecting fewer substances.', number_format(self::MAX_ROWS, 0, '.', ' ')));
+        }
 
         $references = EcotoxHarmonised::query()
             ->whereIn('ecotox_id', $resultsObjects->pluck('ecotox_id')->filter()->unique()->all())

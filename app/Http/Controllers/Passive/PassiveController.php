@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Passive;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Passive\SearchPassiveRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -113,6 +114,8 @@ class PassiveController extends Controller
 
     public function filter(Request $request)
     {
+        $this->prefillFromOldInput($request, ['countrySearch', 'matrixSearch', 'substances'], ['year_from', 'year_to', 'displayOption']);
+
         $countryIds = PassiveSamplingMain::distinct('country_id')
             ->whereNotNull('country_id')
             ->pluck('country_id')
@@ -145,7 +148,50 @@ class PassiveController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    /**
+     * After a validation redirect, put the flashed input back into the request so the filter form is refilled; non-scalar items are dropped.
+     *
+     * @param  list<string>  $listFields
+     * @param  list<string>  $scalarFields
+     */
+    private function prefillFromOldInput(Request $request, array $listFields, array $scalarFields): void
+    {
+        $prefill = [];
+
+        foreach ($listFields as $field) {
+            $old = old($field);
+
+            if ($old === null) {
+                continue;
+            }
+
+            if (is_string($old)) {
+                $decoded = json_decode($old, true);
+                $old = is_array($decoded) ? $decoded : [];
+            }
+
+            $prefill[$field] = is_array($old)
+                ? array_values(array_map(
+                    static fn (mixed $item): string => (string) $item,
+                    array_filter($old, static fn (mixed $item): bool => is_string($item) || is_int($item) || is_float($item))
+                ))
+                : [];
+        }
+
+        foreach ($scalarFields as $field) {
+            $old = old($field);
+
+            if ($old !== null) {
+                $prefill[$field] = is_string($old) || is_int($old) ? (string) $old : '';
+            }
+        }
+
+        if ($prefill !== []) {
+            $request->merge($prefill);
+        }
+    }
+
+    public function search(SearchPassiveRequest $request)
     {
 
         // Define the input fields to process
@@ -156,11 +202,7 @@ class PassiveController extends Controller
         See more details at BioassayController.php method search()
         */
         foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
-
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
+            ${$field} = $request->validated($field) ?? [];
         }
         $searchParameters = [];
 
@@ -181,9 +223,10 @@ class PassiveController extends Controller
             $searchParameters['matrixSearch'] = PassiveDataMatrix::whereIn('id', $matrixSearch)->pluck('name');
         }
 
-        if (! empty($request->input('substances'))) {
-            $resultsObjects = $resultsObjects->whereIn('passive_sampling_main.substance_id', $request->input('substances'));
-            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances'))->pluck('name');
+        $substances = $request->validated('substances') ?? [];
+        if (! empty($substances)) {
+            $resultsObjects = $resultsObjects->whereIn('passive_sampling_main.substance_id', $substances);
+            $searchParameters['substances'] = Substance::whereIn('id', $substances)->pluck('name');
         } else {
             // TASK fix this:
             $request->merge(['substances' => []]);
@@ -284,7 +327,7 @@ class PassiveController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'passive')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
