@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Auth;
 
+use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
-use App\Rules\PersonName;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
@@ -39,13 +40,13 @@ class RegisterRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:100', new PersonName],
-            'last_name' => ['required', 'string', 'max:100', new PersonName],
+            'first_name' => ProfileUpdateRequest::personNameRules('first_name'),
+            'last_name' => ProfileUpdateRequest::personNameRules('last_name'),
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'indisposable', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ];

@@ -8,6 +8,12 @@
       <div class="p-4 sm:p-8 bg-white shadow-sm sm:rounded-lg">
         <div class="max-w">
 
+          @if(session('api_token_error'))
+          <div class="mb-6 p-4 bg-red-100 border border-red-400 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300 rounded-sm" role="alert">
+            {{ session('api_token_error') }}
+          </div>
+          @endif
+
           @if(session('new_api_token'))
           <div class="mb-6 p-4 border-2 border-amber-400 bg-amber-50 rounded-sm" role="alert">
             <p class="text-base font-bold text-amber-900">
@@ -87,10 +93,14 @@
           <h2 class="text-lg font-medium text-gray-900 px-2">
             {{ 'Create a new API token'}}
           </h2>
-          <form action="{{ route('apiresources.store') }}" method="POST" class="flex space-x-2">
+          <p class="px-2 mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $activeTokenCount }} of {{ $maxActiveTokens }} active tokens</p>
+          <form action="{{ route('apiresources.store') }}" method="POST" class="flex items-center space-x-2">
             @csrf
             <input type="hidden" name="user_id" value="{{ $user->id }}">
-            <button type="submit" class="btn-submit">Create API token</button>
+            <button type="submit" class="btn-submit disabled:opacity-50 disabled:cursor-not-allowed" @disabled($activeTokenCount >= $maxActiveTokens)>Create API token</button>
+            @if($activeTokenCount >= $maxActiveTokens)
+            <span class="text-sm text-red-700 dark:text-red-300">Limit reached. Delete a token to create a new one.</span>
+            @endif
           </form>
         </div>
       </div>
