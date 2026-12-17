@@ -38,12 +38,12 @@ Three files in `.github/workflows/`:
 - **Host:** `145.223.117.219`
 - **OS user:** `deployer` (uid 1002, GID `developers`/`deployer`)
 - **App root:** `/opt/projects/norman_database_system/`
-- **Docker stack:** 6 containers (5 app/queue/scheduler + 1 nginx)
+- **Docker stack:** 8 containers (7 app/queue/scheduler + 1 nginx)
   - `nds-app` — PHP-FPM (PHP 8.4)
   - `nds-app-schedule` — `php artisan schedule:work`
   - `nds-app-queue-default` — queue: `default,high`
   - `nds-app-queue-medium` — queue: `medium`
-  - `nds-app-queue-exports` — queue: `exports` (long-running, large memory)
+  - `task-app-queue-exports` — queue: `exports` (long-running, large memory); runs 3 replicas, container names `<project>-task-app-queue-exports-1..3` (compose project name = directory name)
   - `nds-webserver` — nginx:alpine
 - **External network:** `mkassets_docker_network` — shared with other projects on the host (incl. PostgreSQL DB)
 - **Database:** PostgreSQL — runs in a separate container (NOT in this docker-compose stack), reached via `mkassets_docker_network`
