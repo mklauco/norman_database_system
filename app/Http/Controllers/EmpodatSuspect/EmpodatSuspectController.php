@@ -38,6 +38,11 @@ class EmpodatSuspectController extends Controller
     private const MAX_DOWNLOAD_RECORDS = 700000;
 
     /**
+     * files.database_entity_id of EMPODAT Suspect files
+     */
+    private const SUSPECT_DATABASE_ENTITY_ID = 18;
+
+    /**
      * Show the filter form for Empodat Suspect search
      * Mimics the Empodat filter functionality
      */
@@ -139,7 +144,9 @@ class EmpodatSuspectController extends Controller
             $user = Auth::user();
             if ($user->hasRole(['admin', 'super_admin', 'empodat_suspect'])) {
                 $showFileFilter = true;
-                $files = \App\Models\Backend\File::where('database_entity_id', 18)
+                $files = \App\Models\Backend\File::query()
+                    ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
+                    ->visibleTo($user)
                     ->orderBy('id', 'asc')
                     ->get();
                 foreach ($files as $file) {
@@ -209,6 +216,19 @@ class EmpodatSuspectController extends Controller
 
             // Process all search inputs
             $searchInputs = $this->processSearchInput($request, $searchFields);
+
+            if (! empty($searchInputs['fileSearch'])) {
+                $visibleFileIds = $this->visibleSuspectFileIds(Auth::user());
+                $submittedFileIds = is_array($searchInputs['fileSearch']) ? $searchInputs['fileSearch'] : [$searchInputs['fileSearch']];
+
+                foreach ($submittedFileIds as $submittedFileId) {
+                    if (! is_scalar($submittedFileId) || ! in_array((string) $submittedFileId, $visibleFileIds, true)) {
+                        return redirect()->route('empodat_suspect.search.filter')
+                            ->withErrors(['fileSearch' => 'The selected source file is not available. Please choose files from the offered list.'])
+                            ->withInput();
+                    }
+                }
+            }
 
             // STEP 1: Determine if we should use the materialized view
             // The materialized view contains station/country/matrix/year combinations
@@ -373,6 +393,21 @@ class EmpodatSuspectController extends Controller
             return redirect()->route('empodat_suspect.search.filter')
                 ->with('error', 'Search failed due to a database error. Please try again with fewer filters or contact support.');
         }
+    }
+
+    /**
+     * IDs (as strings) of the EMPODAT Suspect files the user may see; guest included.
+     *
+     * @return array<int, string>
+     */
+    private function visibleSuspectFileIds(?\App\Models\User $user): array
+    {
+        return \App\Models\Backend\File::query()
+            ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
+            ->visibleTo($user)
+            ->pluck('files.id')
+            ->map(fn ($id): string => (string) $id)
+            ->all();
     }
 
     /**
@@ -817,7 +852,7 @@ class EmpodatSuspectController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'empodat_suspect')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
@@ -966,7 +1001,14 @@ class EmpodatSuspectController extends Controller
         }
 
         if (! empty($searchInputs['fileSearch'])) {
-            $query->whereIn('file_id', $searchInputs['fileSearch']);
+            $exportUser = Auth::user();
+            $exportFileIds = \App\Models\Backend\File::query()
+                ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
+                ->visibleTo($exportUser)
+                ->whereIn('files.id', (array) $searchInputs['fileSearch'])
+                ->pluck('files.id')
+                ->all();
+            $query->whereIn('file_id', $exportFileIds);
         }
 
         if (! empty($searchInputs['categoriesSearch'])) {

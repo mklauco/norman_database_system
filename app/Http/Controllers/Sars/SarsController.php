@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Sars;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Sars\UpdateSarsRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -435,21 +436,11 @@ class SarsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $id)
+    public function update(UpdateSarsRequest $request, $id)
     {
-        if (! auth()->check() ||
-            ! (auth()->user()->hasRole('super_admin') ||
-              auth()->user()->hasRole('admin') ||
-              auth()->user()->hasRole('sars'))) {
-            session()->flash('error', 'You do not have permission to update SARS records.');
-
-            return redirect()->route('sars.search.search');
-        }
-
         $sars = SarsMain::findOrFail($id);
 
-        // Update the record with the request data
-        $sars->update($request->all());
+        $sars->update($request->validated());
 
         session()->flash('success', 'SARS record updated successfully.');
 
