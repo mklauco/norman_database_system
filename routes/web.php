@@ -280,7 +280,7 @@ Route::prefix('factsheets')->middleware('module.access:factsheets,factsheets')->
 Route::prefix('susdat')->middleware('module.access:susdat,susdat')->group(function () {
     Route::get('substances/search/filter/', [SubstanceController::class, 'filter'])->name('substances.search.filter');
     Route::get('substances/search/search/', [SubstanceController::class, 'search'])->middleware('search.page')->name('substances.search.search');
-    Route::get('csv/start/{query_log_id}', [SubstanceController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('susdat.csv.start');
+    Route::get('csv/start/{query_log_id}', [SubstanceController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('susdat.csv.start');
     Route::get('csv/download/{filename}', [SubstanceController::class, 'downloadCsv'])->middleware('auth')->name('susdat.csv.download');
     Route::resource('substances', SubstanceController::class)->only(['index', 'show'])->where(['substance' => '[0-9]{1,18}'])->middlewareFor('index', 'search.page');
 
@@ -320,7 +320,7 @@ Route::prefix('empodat')->middleware('module.access:empodat,empodat')->group(fun
     Route::get('search/filter/', [EmpodatController::class, 'filter'])->name('codsearch.filter');
     Route::get('search/search/', [EmpodatController::class, 'search'])->middleware('search.page')->name('codsearch.search');
     Route::post('search/timing/{queryLog}', App\Http\Controllers\Empodat\SearchTimingController::class)->where('queryLog', '[0-9]{1,18}')->middleware('throttle:30,1')->name('codsearch.timing');
-    Route::get('search/downloadjob/{query_log_id}', [EmpodatController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('codsearch.download');
+    Route::get('search/downloadjob/{query_log_id}', [EmpodatController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('codsearch.download');
     Route::get('search/download/{filename}', [EmpodatController::class, 'downloadCsv'])->middleware('auth')
         ->name('csv.download');
     Route::resource('search', EmpodatController::class)->where(['search' => '[0-9]{1,18}'])->names([
@@ -386,14 +386,14 @@ Route::prefix('ecotox')->middleware('module.access:ecotox,ecotox')->group(functi
         Route::get('data', [LowestPNECController::class, 'getData'])->name('ecotox.lowestpnec.data');
         Route::get('show/{sus_id}', [LowestPNECController::class, 'show'])->where('sus_id', '[0-9]{1,9}')->name('ecotox.lowestpnec.show');
         Route::get('countAll', [LowestPNECController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('ecotox.lowestpnec.countAll');
-        Route::post('csv/export', [LowestPNECController::class, 'startDownloadJob'])->middleware('auth')->name('ecotox.lowestpnec.csv.export');
+        Route::post('csv/export', [LowestPNECController::class, 'startDownloadJob'])->middleware('auth')->middleware('export.limit')->name('ecotox.lowestpnec.csv.export');
         Route::get('csv/download/{exportDownload}', [LowestPNECController::class, 'downloadCsv'])->where('exportDownload', '[0-9]{1,18}')->middleware('auth')->name('ecotox.lowestpnec.csv.download');
     });
 
     Route::prefix('data')->group(function () {
         Route::get('search/filter/', [EcotoxController::class, 'filter'])->name('ecotox.data.search.filter');
         Route::get('search/search/', [EcotoxController::class, 'search'])->middleware('search.page')->name('ecotox.data.search.search');
-        Route::get('search/export/', [EcotoxController::class, 'exportCsv'])->middleware('auth')->name('ecotox.data.search.export');
+        Route::get('search/export/', [EcotoxController::class, 'exportCsv'])->middleware('auth')->middleware('export.limit')->name('ecotox.data.search.export');
         Route::middleware(['auth', 'role:super_admin|admin|ecotox'])->group(function () {
             Route::get('show/{id}', [EcotoxController::class, 'show'])->where('id', '[A-Za-z0-9_-]{1,64}')->name('ecotox.data.show');
             Route::get('form/{id}', [EcotoxController::class, 'showForm'])->where('id', '[A-Za-z0-9_-]{1,64}')->name('ecotox.data.form');
@@ -403,7 +403,7 @@ Route::prefix('ecotox')->middleware('module.access:ecotox,ecotox')->group(functi
 
     Route::prefix('admin')->middleware(['auth', 'role:super_admin|admin'])->group(function () {
         Route::get('multiple', [EcotoxLowestPnecAdminController::class, 'multiple'])->name('ecotox.admin.multiple');
-        Route::get('multiple/export', [EcotoxLowestPnecAdminController::class, 'exportMultiple'])->name('ecotox.admin.multiple.export');
+        Route::get('multiple/export', [EcotoxLowestPnecAdminController::class, 'exportMultiple'])->middleware('export.limit')->name('ecotox.admin.multiple.export');
         Route::post('multiple/active/{lowestId}', [EcotoxLowestPnecAdminController::class, 'setActive'])->where('lowestId', '[0-9]{1,18}')->name('ecotox.admin.multiple.active');
         Route::get('summary', [EcotoxLowestPnecAdminController::class, 'summary'])->name('ecotox.admin.summary');
         Route::middleware('role:super_admin')->group(function () {
@@ -438,7 +438,7 @@ Route::prefix('ecotox')->middleware('module.access:ecotox,ecotox')->group(functi
         Route::get('/', [EcotoxQualityController::class, 'index'])->name('ecotox.quality.index');
         Route::get('search/filter/', [EcotoxQualityController::class, 'filter'])->name('ecotox.quality.search.filter');
         Route::get('search/search/', [EcotoxQualityController::class, 'search'])->name('ecotox.quality.search.search');
-        Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->middleware('auth')->name('ecotox.quality.search.export');
+        Route::get('search/export/', [EcotoxQualityController::class, 'exportCsv'])->middleware('auth')->middleware('export.limit')->name('ecotox.quality.search.export');
         Route::post('vote', [EcotoxQualityController::class, 'vote'])->middleware(['auth', 'role:super_admin|admin|ecotox'])->name('ecotox.quality.vote');
         Route::get('record/pnec/{normanPnecId}', [EcotoxQualityRecordController::class, 'pnec'])->where('normanPnecId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.pnec');
         Route::get('record/biotest/{ecotoxId}', [EcotoxQualityRecordController::class, 'biotest'])->where('ecotoxId', '[A-Za-z0-9_-]{1,64}')->name('ecotox.quality.record.biotest');
@@ -486,7 +486,7 @@ Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () 
     Route::prefix('bacteria')->group(function () {
         Route::get('search/filter/', [BacteriaController::class, 'filter'])->name('arbg.bacteria.search.filter');
         Route::get('search/search/', [BacteriaController::class, 'search'])->middleware('search.page')->name('arbg.bacteria.search.search');
-        Route::get('search/downloadjob/{query_log_id}', [BacteriaController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('arbg.bacteria.search.download');
+        Route::get('search/downloadjob/{query_log_id}', [BacteriaController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('arbg.bacteria.search.download');
         Route::get('search/download/{filename}', [BacteriaController::class, 'downloadCsv'])->middleware('auth')
             ->name('arbg.bacteria.csv.download');
         Route::get('countAll', [ARBGHomeController::class, 'countAllBacteria'])->middleware(['auth', 'role:super_admin'])->name('arbg.bacteria.countAll');
@@ -506,7 +506,7 @@ Route::prefix('arbg')->middleware('module.access:arbg,arbg')->group(function () 
     Route::prefix('gene')->group(function () {
         Route::get('search/filter/', [GeneController::class, 'filter'])->name('arbg.gene.search.filter');
         Route::get('search/search/', [GeneController::class, 'search'])->middleware('search.page')->name('arbg.gene.search.search');
-        Route::get('search/downloadjob/{query_log_id}', [GeneController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('arbg.gene.search.download');
+        Route::get('search/downloadjob/{query_log_id}', [GeneController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('arbg.gene.search.download');
         Route::get('search/download/{filename}', [GeneController::class, 'downloadCsv'])->middleware('auth')
             ->name('arbg.gene.csv.download');
         Route::get('countAll', [ARBGHomeController::class, 'countAllGene'])->middleware(['auth', 'role:super_admin'])->name('arbg.gene.countAll');
@@ -530,7 +530,7 @@ Route::prefix('indoor')->middleware('module.access:indoor,indoor')->group(functi
 
     Route::get('search/filter/', [IndoorController::class, 'filter'])->name('indoor.search.filter');
     Route::get('search/search/', [IndoorController::class, 'search'])->middleware('search.page')->name('indoor.search.search');
-    Route::get('search/downloadjob/{query_log_id}', [IndoorController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('indoor.search.download');
+    Route::get('search/downloadjob/{query_log_id}', [IndoorController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('indoor.search.download');
     Route::get('search/download/{filename}', [IndoorController::class, 'downloadCsv'])->middleware('auth')->name('indoor.csv.download');
 
     Route::get('indoor/countAll', [IndoorHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('indoor.countAll');
@@ -553,7 +553,7 @@ Route::prefix('passive')->middleware('module.access:passive,passive')->group(fun
 
     Route::get('search/filter/', [PassiveController::class, 'filter'])->name('passive.search.filter');
     Route::get('search/search/', [PassiveController::class, 'search'])->middleware('search.page')->name('passive.search.search');
-    Route::get('search/downloadjob/{query_log_id}', [PassiveController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('passive.search.download');
+    Route::get('search/downloadjob/{query_log_id}', [PassiveController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('passive.search.download');
     Route::get('search/download/{filename}', [PassiveController::class, 'downloadCsv'])->middleware('auth')
         ->name('passive.csv.download');
     Route::resource('search', PassiveController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
@@ -582,7 +582,7 @@ Route::prefix('bioassays')->middleware('module.access:bioassay,bioassay')->group
 
     Route::get('search/filter/', [BioassayController::class, 'filter'])->name('bioassay.search.filter');
     Route::get('search/search/', [BioassayController::class, 'search'])->middleware('search.page')->name('bioassay.search.search');
-    Route::get('search/downloadjob/{query_log_id}', [BioassayController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('bioassay.search.download');
+    Route::get('search/downloadjob/{query_log_id}', [BioassayController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('bioassay.search.download');
     Route::get('search/download/{filename}', [BioassayController::class, 'downloadCsv'])->middleware('auth')->name('bioassay.csv.download');
 
     Route::resource('search', BioassayController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
@@ -612,7 +612,7 @@ Route::prefix('sars')->middleware('module.access:sars,sars')->group(function () 
 
     Route::get('search/filter/', [SarsController::class, 'filter'])->name('sars.search.filter');
     Route::get('search/search/', [SarsController::class, 'search'])->middleware('search.page')->name('sars.search.search');
-    Route::get('search/downloadjob/{query_log_id}', [SarsController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('sars.search.download');
+    Route::get('search/downloadjob/{query_log_id}', [SarsController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('sars.search.download');
     Route::get('search/download/{filename}', [SarsController::class, 'downloadCsv'])->middleware('auth')
         ->name('sars.csv.download');
     Route::resource('search', SarsController::class)->only(['show', 'edit', 'update'])->where(['search' => '[0-9]{1,18}'])->names([
@@ -647,7 +647,7 @@ Route::prefix('literature')->middleware('module.access:literature,literature')->
 
     Route::get('search/filter/', [LiteratureController::class, 'filter'])->name('literature.search.filter');
     Route::get('search/search/', [LiteratureController::class, 'search'])->middleware('search.page')->name('literature.search.search');
-    Route::get('search/downloadjob/{query_log_id}', [LiteratureController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('literature.search.download');
+    Route::get('search/downloadjob/{query_log_id}', [LiteratureController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('literature.search.download');
     Route::get('search/download/{filename}', [LiteratureController::class, 'downloadCsv'])->middleware('auth')
         ->name('literature.csv.download');
     Route::resource('search', LiteratureController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
@@ -785,7 +785,7 @@ Route::prefix('empodat_suspect')->middleware(['auth', 'module.access:empodat_sus
 
     Route::get('search/filter/', [EmpodatSuspectController::class, 'filter'])->name('empodat_suspect.search.filter');
     Route::get('search/search/', [EmpodatSuspectController::class, 'search'])->middleware('search.page')->name('empodat_suspect.search.search');
-    Route::get('search/downloadjob/{query_log_id}', [EmpodatSuspectController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->name('empodat_suspect.search.download');
+    Route::get('search/downloadjob/{query_log_id}', [EmpodatSuspectController::class, 'startDownloadJob'])->where('query_log_id', '[0-9]{1,18}')->middleware('export.limit')->name('empodat_suspect.search.download');
     Route::get('search/download/{filename}', [EmpodatSuspectController::class, 'downloadCsv'])->middleware('auth')
         ->name('empodat_suspect.csv.download');
     Route::resource('search', EmpodatSuspectController::class)->only(['show'])->where(['search' => '[0-9]{1,18}'])->names([
@@ -840,10 +840,10 @@ Route::prefix('prioritisation')->middleware('module.access:prioritisation,priori
     Route::get('/monitoring-danube/{id}', [MonitoringDanubeController::class, 'show'])->where('id', '[0-9]{1,18}')->name('prioritisation.monitoring-danube.show');
 
     // CSV Download routes (require authentication)
-    Route::get('/modelling-danube/download/csv', [ModellingDanubeController::class, 'downloadCsv'])->middleware('auth')->name('prioritisation.modelling-danube.csv');
-    Route::get('/modelling-scarce/download/csv', [ModellingScarceController::class, 'downloadCsv'])->middleware('auth')->name('prioritisation.modelling-scarce.csv');
-    Route::get('/monitoring-danube/download/csv', [MonitoringDanubeController::class, 'downloadCsv'])->middleware('auth')->name('prioritisation.monitoring-danube.csv');
-    Route::get('/monitoring-scarce/download/csv', [MonitoringScarceController::class, 'downloadCsv'])->middleware('auth')->name('prioritisation.monitoring-scarce.csv');
+    Route::get('/modelling-danube/download/csv', [ModellingDanubeController::class, 'downloadCsv'])->middleware('auth')->middleware('export.limit')->name('prioritisation.modelling-danube.csv');
+    Route::get('/modelling-scarce/download/csv', [ModellingScarceController::class, 'downloadCsv'])->middleware('auth')->middleware('export.limit')->name('prioritisation.modelling-scarce.csv');
+    Route::get('/monitoring-danube/download/csv', [MonitoringDanubeController::class, 'downloadCsv'])->middleware('auth')->middleware('export.limit')->name('prioritisation.monitoring-danube.csv');
+    Route::get('/monitoring-scarce/download/csv', [MonitoringScarceController::class, 'downloadCsv'])->middleware('auth')->middleware('export.limit')->name('prioritisation.monitoring-scarce.csv');
 
     Route::get('prioritisation/countAll', [PrioritisationHomeController::class, 'countAll'])->middleware(['auth', 'role:super_admin'])->name('prioritisation.countAll');
 });
