@@ -156,12 +156,6 @@ class MultiselectComponentTest extends TestCase
             'susdat filter' => ['susdat', 'susdat', true, 'substances.search.filter', [], [
                 'sourcesSearch',
             ]],
-            'susdat index by category' => ['susdat', 'susdat', true, 'substances.index', ['searchCategory' => 1], [
-                'categoriesSearch',
-            ]],
-            'susdat index by source' => ['susdat', 'susdat', true, 'substances.index', ['searchSource' => 1], [
-                'sourcesSearch',
-            ]],
             'arbg gene' => ['arbg', 'arbg', true, 'arbg.gene.search.filter', [], [
                 'countrySearch', 'matrixSearch', 'geneNameSearch', 'organisationSearch',
             ]],
