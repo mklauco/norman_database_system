@@ -45,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         //
-        Paginator::useBootstrapFive();
+        Paginator::useTailwind();
 
         RateLimiter::for('susdat-batch-convert', function (Request $request): Limit {
             $limit = $request->user()
