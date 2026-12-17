@@ -31,7 +31,7 @@
                 <td class="px-4 py-2 font-mono">NS{{ $substance->code }}</td>
                 <td class="px-4 py-2">{{ $substance->name }}</td>
                 <td class="px-4 py-2 text-center">
-                  <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-800">
+                  <span class="inline-block rounded-sm px-2 py-0.5 text-xs font-medium bg-white text-slate-800 ring-1 ring-slate-300">
                     {{ \App\Services\Susdat\SusdatDisplay::count($substance->audits_count) }}
                   </span>
                 </td>

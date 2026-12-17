@@ -27,14 +27,14 @@
                 <p class="text-sm text-gray-700 leading-5">
                     {!! __('Showing') !!}
                     @if ($paginator->firstItem())
-                        <span class="font-medium">{{ number_format($paginator->firstItem(), 0, '.', ' ') }}</span>
+                        <span class="font-medium">{{ number_format($paginator->firstItem(), 0, '.', "\u{00A0}") }}</span>
                         {!! __('to') !!}
-                        <span class="font-medium">{{ number_format($paginator->lastItem(), 0, '.', ' ') }}</span>
+                        <span class="font-medium">{{ number_format($paginator->lastItem(), 0, '.', "\u{00A0}") }}</span>
                     @else
-                        {{ number_format($paginator->count(), 0, '.', ' ') }}
+                        {{ number_format($paginator->count(), 0, '.', "\u{00A0}") }}
                     @endif
                     {!! __('of') !!}
-                    <span class="font-medium">{{ number_format($paginator->total(), 0, '.', ' ') }}</span>
+                    <span class="font-medium">{{ number_format($paginator->total(), 0, '.', "\u{00A0}") }}</span>
                     {!! __('results') !!}
                 </p>
             </div>
