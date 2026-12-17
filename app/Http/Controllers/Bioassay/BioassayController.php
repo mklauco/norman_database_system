@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Bioassay;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Bioassay\SearchBioassayRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\Bioassay\FieldStudy;
@@ -108,31 +109,15 @@ class BioassayController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchBioassayRequest $request)
     {
+        $validated = $request->validated();
 
-        // Define the input fields to process
-        $searchFields = ['countrySearch', 'bioassayNameSearch', 'endpointSearch', 'determinandSearch'];
+        $countrySearch = array_values($validated['countrySearch'] ?? []);
+        $bioassayNameSearch = array_values($validated['bioassayNameSearch'] ?? []);
+        $endpointSearch = array_values($validated['endpointSearch'] ?? []);
+        $determinandSearch = array_values($validated['determinandSearch'] ?? []);
 
-        // Process each field with the same logic
-        /*
-        ORIGINAL CODE
-        if(is_array($request->input('countrySearch'))){
-        $countrySearch = $request->input('countrySearch');
-        } else{
-        $countrySearch = json_decode($request->input('countrySearch'));
-        }
-        END ORIGINAL CODE
-        */
-        foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
-
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
-        }
-
-        // dd($request->all(), ${$field});
         $resultsObjects = FieldStudy::with(['sampleData.country', 'sampleData.dataSource', 'bioassayName', 'endpoint', 'mainDeterminand']);
 
         $searchParameters = [];
@@ -162,13 +147,13 @@ class BioassayController extends Controller
             $searchParameters['determinandSearch'] = MonitorXMainDeterminand::whereIn('id', $determinandSearch)->pluck('name');
         }
 
-        if (! is_null($request->input('year_from'))) {
-            $resultsObjects = $resultsObjects->where('date_performed_year', '>=', $request->input('year_from'));
-            $searchParameters['year_from'] = $request->input('year_from');
+        if (($validated['year_from'] ?? null) !== null) {
+            $resultsObjects = $resultsObjects->where('date_performed_year', '>=', $validated['year_from']);
+            $searchParameters['year_from'] = $validated['year_from'];
         }
-        if (! is_null($request->input('year_to'))) {
-            $resultsObjects = $resultsObjects->where('date_performed_year', '<=', $request->input('year_to'));
-            $searchParameters['year_to'] = $request->input('year_to');
+        if (($validated['year_to'] ?? null) !== null) {
+            $resultsObjects = $resultsObjects->where('date_performed_year', '<=', $validated['year_to']);
+            $searchParameters['year_to'] = $validated['year_to'];
         }
 
         $main_request = [
@@ -176,9 +161,9 @@ class BioassayController extends Controller
             'bioassayNameSearch' => $bioassayNameSearch,
             'endpointSearch' => $endpointSearch,
             'determinandSearch' => $determinandSearch,
-            'displayOption' => $request->input('displayOption'),
-            'year_from' => $request->input('year_from'),
-            'year_to' => $request->input('year_to'),
+            'displayOption' => $validated['displayOption'] ?? null,
+            'year_from' => $validated['year_from'] ?? null,
+            'year_to' => $validated['year_to'] ?? null,
         ];
 
         $database_key = 'bioassay';

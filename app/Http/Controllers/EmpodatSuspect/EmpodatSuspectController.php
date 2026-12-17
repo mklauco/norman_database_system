@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\EmpodatSuspect;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\EmpodatSuspect\SearchEmpodatSuspectRequest;
 use App\Jobs\EmpodatSuspect\EmpodatSuspectCsvExportJob;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
@@ -186,7 +187,7 @@ class EmpodatSuspectController extends Controller
      * Search Empodat Suspect data using the materialized view
      * Mimics the Empodat search functionality
      */
-    public function search(Request $request)
+    public function search(SearchEmpodatSuspectRequest $request)
     {
         try {
             // Set database timeout
@@ -216,19 +217,6 @@ class EmpodatSuspectController extends Controller
 
             // Process all search inputs
             $searchInputs = $this->processSearchInput($request, $searchFields);
-
-            if (! empty($searchInputs['fileSearch'])) {
-                $visibleFileIds = $this->visibleSuspectFileIds(Auth::user());
-                $submittedFileIds = is_array($searchInputs['fileSearch']) ? $searchInputs['fileSearch'] : [$searchInputs['fileSearch']];
-
-                foreach ($submittedFileIds as $submittedFileId) {
-                    if (! is_scalar($submittedFileId) || ! in_array((string) $submittedFileId, $visibleFileIds, true)) {
-                        return redirect()->route('empodat_suspect.search.filter')
-                            ->withErrors(['fileSearch' => 'The selected source file is not available. Please choose files from the offered list.'])
-                            ->withInput();
-                    }
-                }
-            }
 
             // STEP 1: Determine if we should use the materialized view
             // The materialized view contains station/country/matrix/year combinations
@@ -393,21 +381,6 @@ class EmpodatSuspectController extends Controller
             return redirect()->route('empodat_suspect.search.filter')
                 ->with('error', 'Search failed due to a database error. Please try again with fewer filters or contact support.');
         }
-    }
-
-    /**
-     * IDs (as strings) of the EMPODAT Suspect files the user may see; guest included.
-     *
-     * @return array<int, string>
-     */
-    private function visibleSuspectFileIds(?\App\Models\User $user): array
-    {
-        return \App\Models\Backend\File::query()
-            ->where('files.database_entity_id', self::SUSPECT_DATABASE_ENTITY_ID)
-            ->visibleTo($user)
-            ->pluck('files.id')
-            ->map(fn ($id): string => (string) $id)
-            ->all();
     }
 
     /**

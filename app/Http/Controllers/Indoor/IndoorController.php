@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Indoor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Indoor\SearchIndoorRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -162,36 +163,18 @@ class IndoorController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchIndoorRequest $request)
     {
+        $validated = $request->validated();
 
-        // Define the input fields to process
-        $searchFields = ['countrySearch', 'matrixSearch', 'environmentTypeSearch', 'environmentCategorySearch', 'concentrationIndicatorSearch'];
-
-        // Process each field with the same logic
-        /*
-        See more details at BioassayController.php method search()
-        */
-        foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
-
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
-        }
-
-        // Process substances separately (comes from Livewire component)
-        $substances = is_array($request->input('substances'))
-            ? $request->input('substances')
-            : json_decode($request->input('substances'), true);
-
-        // Process sourceSearch
-        $sourceSearch = is_array($request->input('sourceSearch'))
-            ? $request->input('sourceSearch')
-            : json_decode($request->input('sourceSearch'), true);
-
-        // Process categoriesSearch (checkboxes)
-        $categoriesSearch = $request->input('categoriesSearch', []);
+        $countrySearch = $validated['countrySearch'] ?? [];
+        $matrixSearch = $validated['matrixSearch'] ?? [];
+        $environmentTypeSearch = $validated['environmentTypeSearch'] ?? [];
+        $environmentCategorySearch = $validated['environmentCategorySearch'] ?? [];
+        $concentrationIndicatorSearch = $validated['concentrationIndicatorSearch'] ?? [];
+        $substances = $validated['substances'] ?? [];
+        $sourceSearch = $validated['sourceSearch'] ?? [];
+        $categoriesSearch = $validated['categoriesSearch'] ?? [];
 
         $searchParameters = [];
 

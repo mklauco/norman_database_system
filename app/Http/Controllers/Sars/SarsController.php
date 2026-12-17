@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Sars;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Sars\SearchSarsRequest;
 use App\Http\Requests\Sars\UpdateSarsRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
@@ -51,20 +52,11 @@ class SarsController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchSarsRequest $request)
     {
-
-        if (is_array($request->input('countrySearch'))) {
-            $countrySearch = $request->input('countrySearch');
-        } else {
-            $countrySearch = json_decode($request->input('countrySearch'));
-        }
-
-        if (is_array($request->input('matrixSearch'))) {
-            $matrixSearch = $request->input('matrixSearch');
-        } else {
-            $matrixSearch = json_decode($request->input('matrixSearch'));
-        }
+        $validated = $request->validated();
+        $countrySearch = $validated['countrySearch'] ?? null;
+        $matrixSearch = $validated['matrixSearch'] ?? null;
 
         $sarsObjects = SarsMain::query();
 

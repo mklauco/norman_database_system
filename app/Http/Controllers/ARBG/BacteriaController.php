@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ARBG;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ARBG\SearchBacteriaRequest;
 use App\Models\ARBG\BacteriaDataSource;
 use App\Models\ARBG\BacteriaMain;
 use App\Models\ARBG\DataBacterialGroup;
@@ -146,23 +147,16 @@ class BacteriaController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchBacteriaRequest $request)
     {
+        $validated = $request->validated();
 
-        // Define the input fields to process
-        $searchFields = ['countrySearch', 'matrixSearch', 'organisationSearch', 'bacterialGroupSearch'];
-
-        // Process each field with the same logic
-        /*
-        See more details at BioassayController.php method search()
-        */
-        foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
-
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
-        }
+        $countrySearch = $validated['countrySearch'] ?? [];
+        $matrixSearch = $validated['matrixSearch'] ?? [];
+        $organisationSearch = $validated['organisationSearch'] ?? [];
+        $bacterialGroupSearch = $validated['bacterialGroupSearch'] ?? [];
+        $yearFrom = $validated['year_from'] ?? null;
+        $yearTo = $validated['year_to'] ?? null;
 
         $resultsObjects = BacteriaMain::with([
             'coordinate',
@@ -206,16 +200,16 @@ class BacteriaController extends Controller
         // Filter by year
 
         // Filter by sampling year range
-        if (! is_null($request->input('year_from'))) {
-            $resultsObjects = $resultsObjects->where('sampling_date_year', '>=', $request->input('year_from'));
-            $searchParameters['year_from'] = $request->input('year_from');
+        if (! is_null($yearFrom)) {
+            $resultsObjects = $resultsObjects->where('sampling_date_year', '>=', $yearFrom);
+            $searchParameters['year_from'] = $yearFrom;
         }
 
-        if (! is_null($request->input('year_to'))) {
-            $resultsObjects = $resultsObjects->where('sampling_date_year', '<=', $request->input('year_to'));
-            $searchParameters['year_to'] = $request->input('year_to');
+        if (! is_null($yearTo)) {
+            $resultsObjects = $resultsObjects->where('sampling_date_year', '<=', $yearTo);
+            $searchParameters['year_to'] = $yearTo;
         }
-        $main_request = $request->all();
+        $main_request = $validated;
 
         $database_key = 'arbg.bacteria';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
@@ -248,7 +242,7 @@ class BacteriaController extends Controller
             $queryLogId = $this->ownQueryLogId($request, $database_key);
         }
 
-        if ($request->displayOption == 1) {
+        if (($validated['displayOption'] ?? null) == 1) {
             // use simple pagination
             $resultsObjects = $resultsObjects->orderBy('id', 'asc')
                 ->simplePaginate(200)
@@ -273,12 +267,14 @@ class BacteriaController extends Controller
             // The view reads these back to rebuild the Refine Search link and to
             // pick its layout. They used to reach it only through the merged
             // request, so a URL missing any of them raised an undefined variable.
-            'displayOption' => $request->input('displayOption'),
-            'countrySearch' => $request->input('countrySearch'),
-            'matrixSearch' => $request->input('matrixSearch'),
-            'bacterialGroupSearch' => $request->input('bacterialGroupSearch'),
-            'organisationSearch' => $request->input('organisationSearch'),
-        ], $main_request);
+            'displayOption' => $validated['displayOption'] ?? null,
+            'year_from' => $yearFrom,
+            'year_to' => $yearTo,
+            'countrySearch' => $validated['countrySearch'] ?? null,
+            'matrixSearch' => $validated['matrixSearch'] ?? null,
+            'bacterialGroupSearch' => $validated['bacterialGroupSearch'] ?? null,
+            'organisationSearch' => $validated['organisationSearch'] ?? null,
+        ]);
     }
 
     /**

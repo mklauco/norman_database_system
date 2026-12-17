@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Passive;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Passive\SearchPassiveRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -145,7 +146,7 @@ class PassiveController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchPassiveRequest $request)
     {
 
         // Define the input fields to process
@@ -156,11 +157,7 @@ class PassiveController extends Controller
         See more details at BioassayController.php method search()
         */
         foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
-
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
+            ${$field} = $request->validated($field) ?? [];
         }
         $searchParameters = [];
 
@@ -181,9 +178,10 @@ class PassiveController extends Controller
             $searchParameters['matrixSearch'] = PassiveDataMatrix::whereIn('id', $matrixSearch)->pluck('name');
         }
 
-        if (! empty($request->input('substances'))) {
-            $resultsObjects = $resultsObjects->whereIn('passive_sampling_main.substance_id', $request->input('substances'));
-            $searchParameters['substances'] = Substance::whereIn('id', $request->input('substances'))->pluck('name');
+        $substances = $request->validated('substances') ?? [];
+        if (! empty($substances)) {
+            $resultsObjects = $resultsObjects->whereIn('passive_sampling_main.substance_id', $substances);
+            $searchParameters['substances'] = Substance::whereIn('id', $substances)->pluck('name');
         } else {
             // TASK fix this:
             $request->merge(['substances' => []]);

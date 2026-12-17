@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\ARBG;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ARBG\SearchGeneRequest;
 use App\Models\ARBG\DataCountry;
 use App\Models\ARBG\DataSampleMatrix;
 use App\Models\ARBG\GeneDataSource;
@@ -145,20 +146,16 @@ class GeneController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchGeneRequest $request)
     {
+        $validated = $request->validated();
 
-        // Define the input fields to process
-        $searchFields = ['countrySearch', 'matrixSearch', 'organisationSearch', 'geneNameSearch'];
-
-        // Process each field with the same logic
-        foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
-
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
-        }
+        $countrySearch = $validated['countrySearch'] ?? [];
+        $matrixSearch = $validated['matrixSearch'] ?? [];
+        $organisationSearch = $validated['organisationSearch'] ?? [];
+        $geneNameSearch = $validated['geneNameSearch'] ?? [];
+        $yearFrom = $validated['year_from'] ?? null;
+        $yearTo = $validated['year_to'] ?? null;
 
         $resultsObjects = GeneMain::with([
             'coordinate',
@@ -199,17 +196,17 @@ class GeneController extends Controller
         }
 
         // Filter by sampling year range
-        if (! is_null($request->input('year_from'))) {
-            $resultsObjects = $resultsObjects->where('sampling_date_year', '>=', $request->input('year_from'));
-            $searchParameters['year_from'] = $request->input('year_from');
+        if (! is_null($yearFrom)) {
+            $resultsObjects = $resultsObjects->where('sampling_date_year', '>=', $yearFrom);
+            $searchParameters['year_from'] = $yearFrom;
         }
 
-        if (! is_null($request->input('year_to'))) {
-            $resultsObjects = $resultsObjects->where('sampling_date_year', '<=', $request->input('year_to'));
-            $searchParameters['year_to'] = $request->input('year_to');
+        if (! is_null($yearTo)) {
+            $resultsObjects = $resultsObjects->where('sampling_date_year', '<=', $yearTo);
+            $searchParameters['year_to'] = $yearTo;
         }
 
-        $main_request = $request->all();
+        $main_request = $validated;
 
         $database_key = 'arbg.gene';
         $resultsObjectsCount = DatabaseEntity::where('code', $database_key)->first()->number_of_records ?? 0;
@@ -242,7 +239,7 @@ class GeneController extends Controller
             $queryLogId = $this->ownQueryLogId($request, $database_key);
         }
 
-        if ($request->displayOption == 1) {
+        if (($validated['displayOption'] ?? null) == 1) {
             // use simple pagination
             $resultsObjects = $resultsObjects->orderBy('id', 'asc')
                 ->simplePaginate(200)
@@ -267,12 +264,14 @@ class GeneController extends Controller
             // The view reads these back to rebuild the Refine Search link and to
             // pick its layout. They used to reach it only through the merged
             // request, so a URL missing any of them raised an undefined variable.
-            'displayOption' => $request->input('displayOption'),
-            'countrySearch' => $request->input('countrySearch'),
-            'matrixSearch' => $request->input('matrixSearch'),
-            'geneNameSearch' => $request->input('geneNameSearch'),
-            'organisationSearch' => $request->input('organisationSearch'),
-        ], $main_request);
+            'displayOption' => $validated['displayOption'] ?? null,
+            'year_from' => $yearFrom,
+            'year_to' => $yearTo,
+            'countrySearch' => $validated['countrySearch'] ?? null,
+            'matrixSearch' => $validated['matrixSearch'] ?? null,
+            'geneNameSearch' => $validated['geneNameSearch'] ?? null,
+            'organisationSearch' => $validated['organisationSearch'] ?? null,
+        ]);
     }
 
     /**
