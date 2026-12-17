@@ -3,13 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Backend\UserListRequest;
+use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\Backend\Project;
+use App\Models\List\Country;
+use App\Models\List\DataSourceOrganisation;
 use App\Models\User;
 use App\Services\UserRoleAssignment;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Spatie\Permission\Models\Role;
 
 class UserController extends Controller implements HasMiddleware
 {
@@ -48,7 +54,7 @@ class UserController extends Controller implements HasMiddleware
         $admins = User::role('admin')->orderBy('last_name')->get();
 
         // Get all distinct roles for filter dropdown
-        $roles = \Spatie\Permission\Models\Role::orderBy('name')->pluck('name');
+        $roles = Role::orderBy('name')->pluck('name');
 
         return view('backend.dashboard.users.index', [
             'users' => $users,
@@ -162,13 +168,13 @@ class UserController extends Controller implements HasMiddleware
         //
         //
         $validation_array = [
-            'first_name' => 'required',
-            'last_name' => 'required',
+            'first_name' => ProfileUpdateRequest::personNameRules('first_name'),
+            'last_name' => ProfileUpdateRequest::personNameRules('last_name'),
             'email' => 'required',
             'roles' => 'required|array',
             'roles.*' => 'string',
             'projects' => 'nullable',
-            'username' => \App\Http\Requests\ProfileUpdateRequest::usernameRules(),
+            'username' => ProfileUpdateRequest::usernameRules(),
         ];
         $request->validate($validation_array);
 
@@ -195,7 +201,7 @@ class UserController extends Controller implements HasMiddleware
 
             // other operations
             return redirect()->route('users.index')->with('success', 'User updated successfully');
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             if ($e->errorInfo[1] == 1062) { // MySQL duplicate entry error code
                 return redirect()->back()->with('error', 'A user with this email already exists.')
                     ->withInput();
@@ -280,7 +286,9 @@ class UserController extends Controller implements HasMiddleware
             'projects' => 'nullable',
         ];
         $user = User::findOrFail($id);
-        $validation_array['username'] = \App\Http\Requests\ProfileUpdateRequest::usernameRules($user);
+        $validation_array['first_name'] = ProfileUpdateRequest::personNameRules('first_name', $user);
+        $validation_array['last_name'] = ProfileUpdateRequest::personNameRules('last_name', $user);
+        $validation_array['username'] = ProfileUpdateRequest::usernameRules($user);
         $request->validate($validation_array);
 
         Gate::authorize('update', $user);
@@ -307,7 +315,7 @@ class UserController extends Controller implements HasMiddleware
 
             // other operations
             return redirect()->route('users.index')->with('success', 'User updated successfully');
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             if ($e->errorInfo[1] == 1062) { // MySQL duplicate entry error code
                 return redirect()->back()->with('error', 'A user with this email already exists.')
                     ->withInput();
@@ -354,7 +362,7 @@ class UserController extends Controller implements HasMiddleware
 
     public function revokeApiToken(string $tokenId)
     {
-        $token = \Laravel\Sanctum\PersonalAccessToken::findOrFail($tokenId);
+        $token = PersonalAccessToken::findOrFail($tokenId);
 
         // Ensure the user has permission to delete this token
         if (auth()->user()->hasRole('super_admin') || $token->tokenable_id == auth()->id()) {
@@ -388,7 +396,7 @@ class UserController extends Controller implements HasMiddleware
      */
     private function getSortedCountries()
     {
-        $countries = \App\Models\List\Country::all();
+        $countries = Country::all();
 
         return $countries->sort(function ($a, $b) {
             $aName = $a->name;
@@ -416,7 +424,7 @@ class UserController extends Controller implements HasMiddleware
      */
     private function getSortedOrganisations()
     {
-        $organisations = \App\Models\List\DataSourceOrganisation::with('country')->get();
+        $organisations = DataSourceOrganisation::with('country')->get();
 
         return $organisations->sort(function ($a, $b) {
             $aName = $a->name;

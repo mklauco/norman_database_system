@@ -6,13 +6,14 @@ use App\Models\User;
 use App\Rules\PersonName;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Unique;
 
 class ProfileUpdateRequest extends FormRequest
 {
     /**
      * Username rules shared by the profile and admin user forms. A stored legacy value is accepted unchanged.
      *
-     * @return array<int, \Closure|\Illuminate\Validation\Rules\Unique|string>
+     * @return array<int, \Closure|Unique|string>
      */
     public static function usernameRules(?User $user = null): array
     {
@@ -34,6 +35,32 @@ class ProfileUpdateRequest extends FormRequest
     }
 
     /**
+     * Name rules shared by the registration, profile and admin user forms. The user's stored value is accepted unchanged.
+     *
+     * @return array<int, \Closure|string>
+     */
+    public static function personNameRules(string $field, ?User $user = null): array
+    {
+        $rule = new PersonName;
+
+        return [
+            'required',
+            'string',
+            function (string $attribute, mixed $value, \Closure $fail) use ($user, $field, $rule): void {
+                if ($user !== null && $user->{$field} !== null && $value === $user->{$field}) {
+                    return;
+                }
+                if (is_string($value) && mb_strlen($value) > PersonName::MAX_LENGTH) {
+                    $fail('The :attribute may not be greater than '.PersonName::MAX_LENGTH.' characters.');
+
+                    return;
+                }
+                $rule->validate($attribute, $value, $fail);
+            },
+        ];
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\Rule|array|string>
@@ -41,8 +68,8 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:100', new PersonName],
-            'last_name' => ['required', 'string', 'max:100', new PersonName],
+            'first_name' => self::personNameRules('first_name', $this->user()),
+            'last_name' => self::personNameRules('last_name', $this->user()),
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'indisposable', Rule::unique(User::class)->ignore($this->user()->id)],
             'username' => self::usernameRules($this->user()),
             'salutation' => ['nullable', 'string', 'max:10'],
