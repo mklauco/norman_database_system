@@ -14,6 +14,14 @@ class UsageStatisticsRequest extends FormRequest
     }
 
     /**
+     * On failure the user is sent back to the same page without the bad filters (an export falls back to the overview).
+     */
+    protected function getRedirectUrl(): string
+    {
+        return $this->routeIs('usage-statistics.export') ? route('usage-statistics.index') : $this->url();
+    }
+
+    /**
      * @return array<string, list<mixed>>
      */
     public function rules(): array

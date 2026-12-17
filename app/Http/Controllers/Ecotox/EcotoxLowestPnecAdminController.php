@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Ecotox;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Ecotox\EcotoxAdminPageRequest;
 use App\Models\Backend\ExportDownload;
 use App\Services\Ecotox\LowestPnecVoteService;
 use App\Support\EcotoxNumberFormat;
@@ -71,7 +72,7 @@ class EcotoxLowestPnecAdminController extends Controller
     /**
      * List of multiple lowest PNEC of one matrix.
      */
-    public function multiple(Request $request): View
+    public function multiple(EcotoxAdminPageRequest $request): View
     {
         [$matrix, $all] = $this->multipleInput($request);
         [$cte, $bindings] = $this->multipleCte($matrix, $all);
@@ -176,7 +177,7 @@ class EcotoxLowestPnecAdminController extends Controller
     /**
      * List of lowest PNEC - summary: substances with more than one row.
      */
-    public function summary(Request $request): View
+    public function summary(EcotoxAdminPageRequest $request): View
     {
         $grouped = DB::table('ecotox_lowestpnec_main')
             ->whereNull('deleted_at')

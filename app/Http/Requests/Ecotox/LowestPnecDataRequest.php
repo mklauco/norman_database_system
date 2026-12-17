@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Ecotox;
 
+use App\Http\Middleware\LimitSearchPage;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -36,7 +37,7 @@ class LowestPnecDataRequest extends FormRequest
     {
         return [
             'per_page' => ['nullable', 'integer', 'in:'.implode(',', self::PER_PAGE)],
-            'page' => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.LimitSearchPage::DEFAULT_MAX_PAGE],
             'sort' => ['nullable', 'string', 'in:'.implode(',', self::SORT_COLUMNS)],
             'direction' => ['nullable', 'string', 'in:asc,desc'],
             'exp_pred' => ['nullable', 'in:1,2'],

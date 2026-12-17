@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Backend\UserLoginRetention;
+use App\Http\Requests\Backend\UserLoginRetentionSearchRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -20,7 +21,7 @@ class UserLoginRetentionController extends Controller
         return view('backend.user-login-retention.filter', compact('latestLogins'));
     }
 
-    public function search(Request $request)
+    public function search(UserLoginRetentionSearchRequest $request)
     {
         // Debug: Log the incoming request data
         Log::info('UserLoginRetention search request:', [

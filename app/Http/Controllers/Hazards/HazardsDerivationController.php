@@ -7,9 +7,9 @@ namespace App\Http\Controllers\Hazards;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hazards\HazardsDerivationVoteRequest;
 use App\Http\Requests\Hazards\HazardsRemoveVoteRequest;
+use App\Http\Requests\Hazards\SearchHazardsDerivationRequest;
 use App\Models\Hazards\ComptoxSubstanceData;
 use App\Models\Hazards\DerivationSelection;
-use App\Models\Susdat\Substance;
 use App\Services\Hazards\HazardsClassificationService;
 use App\Services\Hazards\HazardsDerivationService;
 use Illuminate\Http\JsonResponse;
@@ -24,46 +24,46 @@ class HazardsDerivationController extends Controller
         private readonly HazardsClassificationService $classificationService
     ) {}
 
+    /**
+     * Refill the filter form from the flashed input of a failed search validation,
+     * dropping anything that is not a scalar (or a list of scalars).
+     */
+    private function restoreOldFilterInput(Request $request): void
+    {
+        $old = $request->session()->getOldInput();
+        if (! is_array($old) || $old === []) {
+            return;
+        }
+
+        $restored = [];
+        foreach (['substances'] as $field) {
+            if (isset($old[$field]) && is_array($old[$field])) {
+                $restored[$field] = array_values(array_filter($old[$field], 'is_scalar'));
+            }
+        }
+        foreach ([] as $field) {
+            if (isset($old[$field]) && is_scalar($old[$field])) {
+                $restored[$field] = $old[$field];
+            }
+        }
+
+        $request->merge($restored);
+    }
+
     public function filter(Request $request)
     {
+        $this->restoreOldFilterInput($request);
+
         return view('hazards.derivation.filter', [
             'request' => $request,
         ]);
     }
 
-    public function search(Request $request): RedirectResponse
+    public function search(SearchHazardsDerivationRequest $request): RedirectResponse
     {
-        $substances = $request->input('substances', []);
-
-        if (is_string($substances)) {
-            $decoded = json_decode($substances, true);
-            if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
-                $substances = $decoded;
-            } else {
-                $substances = [$substances];
-            }
-        }
-
-        if (! is_array($substances)) {
-            $substances = [$substances];
-        }
-
-        $substances = array_values(array_filter($substances, static fn ($value) => ! empty($value)));
-
-        if (count($substances) === 0) {
-            return redirect()
-                ->route('hazards.derivation.search.filter')
-                ->with('info', 'Please select a substance for derivation.');
-        }
-
-        $substanceId = (int) $substances[0];
-        if (! Substance::query()->whereKey($substanceId)->exists()) {
-            return redirect()
-                ->route('hazards.derivation.search.filter')
-                ->with('error', 'Selected substance was not found.');
-        }
-
-        return redirect()->route('hazards.derivation.index', ['susdatSubstanceId' => $substanceId]);
+        return redirect()->route('hazards.derivation.index', [
+            'susdatSubstanceId' => $request->substanceId(),
+        ]);
     }
 
     public function index(Request $request, string $susdatSubstanceId)

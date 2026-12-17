@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Support\Telescope\ContainsTagEntriesRepository;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Telescope\Contracts\EntriesRepository;
 use Laravel\Telescope\EntryType;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
@@ -28,6 +30,16 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     public function register(): void
     {
         // Telescope::night();
+
+        $this->app->singleton(EntriesRepository::class, ContainsTagEntriesRepository::class);
+
+        $this->app->when(ContainsTagEntriesRepository::class)
+            ->needs('$connection')
+            ->give(config('telescope.storage.database.connection'));
+
+        $this->app->when(ContainsTagEntriesRepository::class)
+            ->needs('$chunkSize')
+            ->give(config('telescope.storage.database.chunk'));
 
         $this->hideSensitiveRequestDetails();
 

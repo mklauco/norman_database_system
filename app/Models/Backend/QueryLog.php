@@ -57,15 +57,19 @@ class QueryLog extends Model
      * Whether the user may start a CSV export of this search log: their own search, or any for admin and super_admin.
      * Exports run the stored SQL, so a log written by someone else must never reach an export.
      */
-    public static function isExportableBy(int|string $id, User $user): bool
+    public static function isExportableBy(int|string $id, User $user, ?string $databaseKey = null): bool
     {
         if (! ctype_digit((string) $id)) {
             return false;
         }
 
-        $log = static::query()->select(['id', 'user_id'])->find((int) $id);
+        $log = static::query()->select(['id', 'user_id', 'database_key'])->find((int) $id);
 
         if ($log === null) {
+            return false;
+        }
+
+        if ($databaseKey !== null && $log->database_key !== $databaseKey) {
             return false;
         }
 

@@ -22,7 +22,7 @@
               @if ($matchedTotal / $substancesCount * 100 < 0.01)
                 which is &le; 0.01% of total records.
               @else
-                which is {{ number_format($matchedTotal / $substancesCount * 100, 3, '.', ' ') }}% of total records.
+                which is {{ number_format($matchedTotal / $substancesCount * 100, 3, '.', "\u{00A0}") }}% of total records.
               @endif
             @endif
           </p>

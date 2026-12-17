@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Backend;
 
+use App\Http\Middleware\LimitSearchPage;
 use App\Services\Backend\UserActivityStatisticsService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UserActivityTimelineRequest extends FormRequest
 {
+    /**
+     * On failure the user is sent back to the timeline (an export falls back to it too).
+     */
+    protected $redirectRoute = 'usage-statistics.activity';
+
     public function authorize(): bool
     {
         return true;
@@ -25,6 +31,7 @@ class UserActivityTimelineRequest extends FormRequest
             'user' => ['nullable', 'integer', 'exists:users,id'],
             'area' => ['nullable', 'string', 'max:100'],
             'action' => ['nullable', Rule::in(array_keys(UserActivityStatisticsService::ACTION_LABELS))],
+            'page' => ['nullable', 'integer', 'min:1', 'max:'.LimitSearchPage::DEFAULT_MAX_PAGE],
         ];
     }
 
@@ -37,6 +44,7 @@ class UserActivityTimelineRequest extends FormRequest
             'date.date_format' => 'The date must be in the format YYYY-MM-DD.',
             'date.before_or_equal' => 'The date cannot be in the future.',
             'user.exists' => 'The selected user does not exist.',
+            'page.max' => 'The page cannot be greater than '.LimitSearchPage::DEFAULT_MAX_PAGE.'.',
             'action.in' => 'The selected action is not valid.',
         ];
     }

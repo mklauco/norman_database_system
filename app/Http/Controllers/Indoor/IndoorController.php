@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Indoor;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Indoor\SearchIndoorRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\DatabaseEntity;
@@ -102,6 +103,8 @@ class IndoorController extends Controller
 
     public function filter(Request $request)
     {
+        $this->prefillFromOldInput($request, ['countrySearch', 'matrixSearch', 'environmentTypeSearch', 'environmentCategorySearch', 'concentrationIndicatorSearch', 'sourceSearch', 'categoriesSearch', 'substances'], ['displayOption']);
+
         $countryIds = IndoorMain::distinct('country')
             ->whereNotNull('country')
             ->pluck('country')
@@ -162,36 +165,61 @@ class IndoorController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    /**
+     * After a validation redirect, put the flashed input back into the request so the filter form is refilled; non-scalar items are dropped.
+     *
+     * @param  list<string>  $listFields
+     * @param  list<string>  $scalarFields
+     */
+    private function prefillFromOldInput(Request $request, array $listFields, array $scalarFields): void
     {
+        $prefill = [];
 
-        // Define the input fields to process
-        $searchFields = ['countrySearch', 'matrixSearch', 'environmentTypeSearch', 'environmentCategorySearch', 'concentrationIndicatorSearch'];
+        foreach ($listFields as $field) {
+            $old = old($field);
 
-        // Process each field with the same logic
-        /*
-        See more details at BioassayController.php method search()
-        */
-        foreach ($searchFields as $field) {
-            $value = is_array($request->input($field))
-            ? $request->input($field)
-            : json_decode((string) $request->input($field), true);
+            if ($old === null) {
+                continue;
+            }
 
-            ${$field} = is_array($value) ? array_values(array_filter($value, 'is_scalar')) : [];
+            if (is_string($old)) {
+                $decoded = json_decode($old, true);
+                $old = is_array($decoded) ? $decoded : [];
+            }
+
+            $prefill[$field] = is_array($old)
+                ? array_values(array_map(
+                    static fn (mixed $item): string => (string) $item,
+                    array_filter($old, static fn (mixed $item): bool => is_string($item) || is_int($item) || is_float($item))
+                ))
+                : [];
         }
 
-        // Process substances separately (comes from Livewire component)
-        $substances = is_array($request->input('substances'))
-            ? $request->input('substances')
-            : json_decode($request->input('substances'), true);
+        foreach ($scalarFields as $field) {
+            $old = old($field);
 
-        // Process sourceSearch
-        $sourceSearch = is_array($request->input('sourceSearch'))
-            ? $request->input('sourceSearch')
-            : json_decode($request->input('sourceSearch'), true);
+            if ($old !== null) {
+                $prefill[$field] = is_string($old) || is_int($old) ? (string) $old : '';
+            }
+        }
 
-        // Process categoriesSearch (checkboxes)
-        $categoriesSearch = $request->input('categoriesSearch', []);
+        if ($prefill !== []) {
+            $request->merge($prefill);
+        }
+    }
+
+    public function search(SearchIndoorRequest $request)
+    {
+        $validated = $request->validated();
+
+        $countrySearch = $validated['countrySearch'] ?? [];
+        $matrixSearch = $validated['matrixSearch'] ?? [];
+        $environmentTypeSearch = $validated['environmentTypeSearch'] ?? [];
+        $environmentCategorySearch = $validated['environmentCategorySearch'] ?? [];
+        $concentrationIndicatorSearch = $validated['concentrationIndicatorSearch'] ?? [];
+        $substances = $validated['substances'] ?? [];
+        $sourceSearch = $validated['sourceSearch'] ?? [];
+        $categoriesSearch = $validated['categoriesSearch'] ?? [];
 
         $searchParameters = [];
 
@@ -345,7 +373,7 @@ class IndoorController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'indoor')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();

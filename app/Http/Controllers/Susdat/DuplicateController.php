@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Susdat;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Susdat\FilterDuplicatesRequest;
+use App\Http\Requests\Susdat\MergeDuplicatesRequest;
+use App\Http\Requests\Susdat\MergeHistoryRequest;
 use App\Models\Susdat\Substance;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -24,23 +27,32 @@ class DuplicateController extends Controller
     /**
      * Filter duplicates by selected column
      */
-    public function filter(Request $request)
+    public function filter(FilterDuplicatesRequest $request)
     {
-        $request->validate([
-            'pivot_id' => 'required|string|in:'.implode(',', $this->getPivotableColumns()),
-        ]);
-
-        $pivot_id = $request->input('pivot_id');
+        $pivot_id = $request->validated('pivot_id');
         $pivot = $pivot_id; // Use the actual column name
 
-        $duplicates = Substance::select($pivot)
-            ->selectRaw('count(*) as count')
+        $groups = Substance::query()
             ->whereNotNull($pivot)
             ->where($pivot, '!=', '')
             ->groupBy($pivot)
-            ->havingRaw('count(*) > 1')
+            ->havingRaw('count(*) > 1');
+
+        $totals = DB::query()
+            ->fromSub(
+                (clone $groups)->select($pivot)->selectRaw('count(*) as count'),
+                'duplicate_groups'
+            )
+            ->selectRaw('count(*) as groups, coalesce(sum(count), 0) as records')
+            ->first();
+
+        $duplicates = $groups
+            ->select($pivot)
+            ->selectRaw('count(*) as count')
             ->orderBy('count', 'desc')
-            ->get();
+            ->orderBy($pivot)
+            ->paginate(50)
+            ->withQueryString();
 
         return view('susdat.duplicates.index', [
             'duplicates' => $duplicates,
@@ -48,8 +60,8 @@ class DuplicateController extends Controller
             'pivot_id' => $pivot_id,
             'getPivotableColumns' => $this->getPivotableColumns(),
             'columnLabels' => $this->getColumnLabels(),
-            'totalDuplicateGroups' => $duplicates->count(),
-            'totalDuplicateRecords' => $duplicates->sum('count'),
+            'totalDuplicateGroups' => (int) $totals->groups,
+            'totalDuplicateRecords' => (int) $totals->records,
         ]);
     }
 
@@ -88,7 +100,7 @@ class DuplicateController extends Controller
     /**
      * Show merge history for substances
      */
-    public function mergeHistory(Request $request)
+    public function mergeHistory(MergeHistoryRequest $request)
     {
         $query = Substance::with(['canonical', 'mergedBy'])
             ->whereNotNull('canonical_id')
@@ -116,29 +128,15 @@ class DuplicateController extends Controller
         return view('susdat.duplicates.merge-history', [
             'mergedSubstances' => $mergedSubstances,
             'users' => $users,
-            'filters' => $request->only(['date_from', 'date_to', 'merged_by']),
+            'filters' => $request->safe()->only(['date_from', 'date_to', 'merged_by']),
         ]);
     }
 
     /**
      * Handle duplicate resolution using canonical reference system
      */
-    public function handleDuplicates(Request $request)
+    public function handleDuplicates(MergeDuplicatesRequest $request)
     {
-        $request->validate([
-            'canonical_id' => 'required|integer|exists:susdat_substances,id',
-            'merge_reason' => 'required|string|max:500',
-            'duplicateChoice' => 'required|array',
-            'duplicateChoice.*' => 'integer|exists:susdat_substances,id',
-        ]);
-
-        // Additional validation: ensure canonical_id is not in duplicateChoice
-        if (in_array($request->input('canonical_id'), $request->input('duplicateChoice'))) {
-            session()->flash('error', 'The active substance cannot be marked as deprecated.');
-
-            return redirect()->back()->withErrors(['canonical_id' => 'Active substance cannot be deprecated.']);
-        }
-
         $mergedCount = $this->executeMerge(
             $request->input('canonical_id'),
             $request->input('duplicateChoice'),
@@ -275,6 +273,10 @@ class DuplicateController extends Controller
      */
     public function restore(Request $request, string $id)
     {
+        if (! ctype_digit($id) || strlen($id) > 18) {
+            abort(404);
+        }
+
         $mergedSubstance = Substance::where('id', $id)
             ->where('status', 'merged')
             ->whereNotNull('canonical_id')

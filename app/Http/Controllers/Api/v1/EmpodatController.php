@@ -72,7 +72,7 @@ class EmpodatController extends Controller
             return $this->searchBySubstance($request, $searchValue, $perPage);
         }
 
-        return $this->searchByCountry($searchValue, $perPage);
+        return $this->searchByCountry($request, $searchValue, $perPage);
     }
 
     private function searchBySubstance(EmpodatSearchRequest $request, string $searchValue, int $perPage): AnonymousResourceCollection|JsonResponse
@@ -99,6 +99,7 @@ class EmpodatController extends Controller
         }
 
         $empodats = EmpodatMain::query()
+            ->byUserPermissions($request->user())
             ->with([
                 'concentrationIndicator',
                 'station.countryRelation',
@@ -124,7 +125,7 @@ class EmpodatController extends Controller
         return EmpodatResource::collection($empodats);
     }
 
-    private function searchByCountry(string $countryCode, int $perPage): AnonymousResourceCollection|JsonResponse
+    private function searchByCountry(EmpodatSearchRequest $request, string $countryCode, int $perPage): AnonymousResourceCollection|JsonResponse
     {
         $country = Country::where('code', strtoupper($countryCode))->first();
 
@@ -138,6 +139,7 @@ class EmpodatController extends Controller
         }
 
         $empodats = EmpodatMain::query()
+            ->byUserPermissions($request->user())
             ->with([
                 'concentrationIndicator',
                 'station.countryRelation',

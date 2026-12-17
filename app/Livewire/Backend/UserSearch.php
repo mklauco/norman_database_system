@@ -50,10 +50,11 @@ class UserSearch extends Component
         $isUserId = ctype_digit($search);
 
         if ($isUserId || mb_strlen($search) >= $this->minimumSearchLength) {
-            $results = User::where(function ($query) use ($search, $isUserId): void {
-                $query->where('last_name', 'ilike', '%'.$search.'%')
-                    ->orWhere('first_name', 'ilike', '%'.$search.'%')
-                    ->orWhere('email', 'ilike', '%'.$search.'%');
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search).'%';
+            $results = User::where(function ($query) use ($search, $isUserId, $like): void {
+                $query->where('last_name', 'ilike', $like)
+                    ->orWhere('first_name', 'ilike', $like)
+                    ->orWhere('email', 'ilike', $like);
 
                 if ($isUserId) {
                     $query->orWhere('id', (int) $search);

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Pre-push hook: runs the CI checks that need no tests, so a push never
+# fails CI on them. Blocks the push when any check fails.
+# Skip in an emergency with: git push --no-verify
+#
+# Enabled per clone by `composer install` (core.hooksPath = .githooks).
+
+set -u
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+failed=()
+
+run_check() {
+    local label="$1"
+    shift
+
+    echo "pre-push: ${label}"
+
+    if ! "$@"; then
+        failed+=("${label}")
+    fi
+}
+
+run_check "composer validate" composer validate --strict --no-check-publish
+run_check "composer audit" composer audit --locked
+run_check "npm audit" npm audit --audit-level=high
+
+if [ "${#failed[@]}" -gt 0 ]; then
+    echo
+    echo "pre-push: push blocked, failed: ${failed[*]}"
+    echo "pre-push: fix the packages first, or skip once with: git push --no-verify"
+    exit 1
+fi
+
+echo "pre-push: all checks passed"

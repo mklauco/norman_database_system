@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Factsheet;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Factsheet\SearchFactsheetRequest;
 use App\Models\Ecotox\LowestPNEC;
 use App\Models\Ecotox\LowestPNECMain;
 use App\Models\Factsheet\FactsheetEntity;
@@ -38,29 +39,17 @@ class FactsheetController extends Controller
         return view('factsheet.filter', compact('request', 'search', 'searchType', 'substances'));
     }
 
-    public function search(Request $request)
+    public function search(SearchFactsheetRequest $request)
     {
-        // Get selected substance from the request - only allow single substance
-        $substanceId = $request->get('substances');
-
-        // If substances is an array, take only the first one
-        if (is_array($substanceId)) {
-            $substanceId = ! empty($substanceId) ? $substanceId[0] : null;
-        }
+        // Only one substance is shown; if several are sent, the first one is used
+        $substanceId = $request->validated('substances')[0] ?? null;
 
         // If no substance selected, redirect back to filter
-        if (empty($substanceId)) {
+        if ($substanceId === null) {
             return redirect()->route('factsheets.search.filter')
                 ->with('error', 'Please select exactly one substance to view its factsheet.');
         }
 
-        // Only a plain numeric id may reach the database (a text value breaks the bigint cast)
-        if ((! is_string($substanceId) && ! is_int($substanceId)) || preg_match('/^[0-9]{1,18}$/', (string) $substanceId) !== 1) {
-            return redirect()->route('factsheets.search.filter')
-                ->with('error', 'Please select exactly one substance to view its factsheet.');
-        }
-
-        // Fetch the single substance
         $substance = Substance::find($substanceId);
 
         if (! $substance) {
