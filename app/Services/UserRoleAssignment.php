@@ -10,8 +10,8 @@ use Spatie\Permission\Models\Role;
 
 /**
  * Single source of truth for which roles an account manager may hand out.
- * super_admin assigns every role; admin everything except super_admin and the
- * server payment roles; anyone else (user_manager) additionally not admin.
+ * super_admin assigns every role; admin everything except super_admin, admin
+ * and the server payment roles; anyone else (user_manager) the same.
  */
 class UserRoleAssignment
 {
@@ -20,7 +20,7 @@ class UserRoleAssignment
     /**
      * @var array<int, string>
      */
-    private const RESTRICTED_FOR_ADMIN = ['super_admin', 'server_payment_admin', 'server_payment_viewer'];
+    private const RESTRICTED_FOR_ADMIN = ['super_admin', 'admin', 'server_payment_admin', 'server_payment_viewer'];
 
     /**
      * @var array<int, string>
