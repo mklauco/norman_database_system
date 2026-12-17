@@ -69,8 +69,36 @@ class HazardsDataController extends Controller
         return redirect()->route('hazardshome.index');
     }
 
+    /**
+     * Refill the filter form from the flashed input of a failed search validation,
+     * dropping anything that is not a scalar (or a list of scalars).
+     */
+    private function restoreOldFilterInput(Request $request): void
+    {
+        $old = $request->session()->getOldInput();
+        if (! is_array($old) || $old === []) {
+            return;
+        }
+
+        $restored = [];
+        foreach (['substances', 'dataDomainSearch', 'referenceTypeSearch', 'assessmentClassSearch'] as $field) {
+            if (isset($old[$field]) && is_array($old[$field])) {
+                $restored[$field] = array_values(array_filter($old[$field], 'is_scalar'));
+            }
+        }
+        foreach (['displayLayout'] as $field) {
+            if (isset($old[$field]) && is_scalar($old[$field])) {
+                $restored[$field] = $old[$field];
+            }
+        }
+
+        $request->merge($restored);
+    }
+
     public function filter(Request $request)
     {
+        $this->restoreOldFilterInput($request);
+
         $dataDomains = Cache::remember('hazards.filter.data_domain', self::FILTER_CACHE_SECONDS, static fn () => ComptoxSubstanceData::query()
             ->active()
             ->whereNotNull('data_domain')

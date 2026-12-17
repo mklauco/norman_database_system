@@ -91,6 +91,8 @@ class GeneController extends Controller
 
     public function filter(Request $request)
     {
+        $this->applyOldInput($request, ['countrySearch', 'matrixSearch', 'organisationSearch', 'geneNameSearch']);
+
         // Get distinct countries from gene records with full country names
         $countryIds = GeneMain::join('arbg_gene_coordinates', 'arbg_gene_main.coordinate_id', '=', 'arbg_gene_coordinates.id')
             ->whereNotNull('arbg_gene_coordinates.country_id')
@@ -144,6 +146,34 @@ class GeneController extends Controller
             'geneNameList' => $geneNameList,
             'yearList' => $yearList,
         ]);
+    }
+
+    /**
+     * Prefill the filter form from input flashed by a failed search (wins over the query string); non-scalar garbage is dropped.
+     *
+     * @param  list<string>  $listFields
+     */
+    private function applyOldInput(Request $request, array $listFields): void
+    {
+        $merge = [];
+
+        foreach ($listFields as $field) {
+            $old = old($field);
+
+            if (is_array($old)) {
+                $merge[$field] = array_values(array_filter($old, 'is_scalar'));
+            }
+        }
+
+        foreach (['year_from', 'year_to', 'displayOption'] as $field) {
+            $old = old($field);
+
+            if (is_scalar($old)) {
+                $merge[$field] = $old;
+            }
+        }
+
+        $request->merge($merge);
     }
 
     public function search(SearchGeneRequest $request)
@@ -305,7 +335,7 @@ class GeneController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'arbg.gene')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();

@@ -47,8 +47,36 @@ class EmpodatSuspectController extends Controller
      * Show the filter form for Empodat Suspect search
      * Mimics the Empodat filter functionality
      */
+    /**
+     * Refill the filter form from the flashed input of a failed search validation,
+     * dropping anything that is not a scalar (or a list of scalars).
+     */
+    private function restoreOldFilterInput(Request $request): void
+    {
+        $old = $request->session()->getOldInput();
+        if (! is_array($old) || $old === []) {
+            return;
+        }
+
+        $restored = [];
+        foreach (['fileSearch', 'countrySearch', 'matrixSearch', 'sourceSearch', 'categoriesSearch', 'confidenceLevelSearch', 'concentrationIndicatorSearch', 'typeDataSourcesSearch', 'dataSourceOrganisationSearch', 'dataSourceLaboratorySearch', 'analyticalMethodSearch', 'qualityAnalyticalMethodsSearch', 'substances'] as $field) {
+            if (isset($old[$field]) && is_array($old[$field])) {
+                $restored[$field] = array_values(array_filter($old[$field], 'is_scalar'));
+            }
+        }
+        foreach (['year_from', 'year_to', 'displayOption'] as $field) {
+            if (isset($old[$field]) && is_scalar($old[$field])) {
+                $restored[$field] = $old[$field];
+            }
+        }
+
+        $request->merge($restored);
+    }
+
     public function filter(Request $request)
     {
+        $this->restoreOldFilterInput($request);
+
         // Get countries that have empodat_suspect data (via the materialized view)
         $countries = SearchCountries::with('country')
             ->whereIn('country_id', function ($query) {

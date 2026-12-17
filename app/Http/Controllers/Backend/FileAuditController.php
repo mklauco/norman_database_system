@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\FileAuditIndexRequest;
 use App\Models\Backend\File;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ class FileAuditController extends Controller
      */
     public const SYSTEM_USER = 0;
 
-    public function index(Request $request): View
+    public function index(FileAuditIndexRequest $request): View
     {
         $userId = $request->filled('user_id') ? $request->integer('user_id') : null;
         $fileId = $request->filled('file_id') ? $request->integer('file_id') : null;

@@ -26,7 +26,7 @@ class LiteratureController extends Controller
 {
     public function filter(Request $request)
     {
-        $this->sanitizePrefillInput($request);
+        $prefillErrors = $this->sanitizePrefillInput($request);
 
         // Get all countries that have literature records
         $countries = Country::query()
@@ -142,7 +142,7 @@ class LiteratureController extends Controller
             ->get()
             ->keyBy('id');
 
-        return view('literature.filter', [
+        $view = view('literature.filter', [
             'request' => $request,
             'countryList' => $countryList,
             'speciesList' => $speciesList,
@@ -154,6 +154,8 @@ class LiteratureController extends Controller
             'projectList' => $projectList,
             'categories' => $categories,
         ]);
+
+        return $prefillErrors === [] ? $view : $view->withErrors($prefillErrors);
     }
 
     public function search(SearchLiteratureRequest $request)
@@ -251,16 +253,21 @@ class LiteratureController extends Controller
     }
 
     /**
-     * Prefill values of the filter form: lists that are not valid are dropped, so a hand-edited URL cannot break the page.
+     * Prefill values of the filter form: input flashed by a failed search wins over the query string; lists that are not
+     * valid are emptied and reported by name (red box), so a hand-edited URL cannot break the page.
+     *
+     * @return array<string, string>
      */
-    private function sanitizePrefillInput(Request $request): void
+    private function sanitizePrefillInput(Request $request): array
     {
         $clean = [];
+        $errors = [];
 
         foreach ([...SearchLiteratureRequest::LIST_FIELDS, 'substances'] as $field) {
-            $value = $request->input($field);
+            $fromOld = old($field) !== null;
+            $value = $fromOld ? old($field) : $request->input($field);
 
-            if ($value === null) {
+            if ($value === null || $value === '') {
                 continue;
             }
 
@@ -268,14 +275,24 @@ class LiteratureController extends Controller
                 $value = json_decode($value, true);
             }
 
-            $clean[$field] = is_array($value)
-                ? array_values(array_filter($value, 'is_scalar'))
-                : [];
+            if (! is_array($value)) {
+                $clean[$field] = [];
+                if (! $fromOld) {
+                    $errors[$field] = 'The '.$field.' field must be a list; it was ignored.';
+                }
+
+                continue;
+            }
+
+            $clean[$field] = array_values(array_filter($value, 'is_scalar'));
         }
 
-        $clean['displayOption'] = in_array($request->input('displayOption'), ['0', '1'], true) ? $request->input('displayOption') : '1';
+        $displayOption = old('displayOption', $request->input('displayOption'));
+        $clean['displayOption'] = in_array($displayOption, ['0', '1'], true) ? $displayOption : '1';
 
         $request->merge($clean);
+
+        return $errors;
     }
 
     /**
@@ -468,7 +485,7 @@ class LiteratureController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'literature')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();

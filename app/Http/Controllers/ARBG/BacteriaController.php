@@ -97,6 +97,8 @@ class BacteriaController extends Controller
 
     public function filter(Request $request)
     {
+        $this->applyOldInput($request, ['countrySearch', 'matrixSearch', 'organisationSearch', 'bacterialGroupSearch']);
+
 
         // Get distinct countries from bacteria records with full country names
         $countryIds = BacteriaMain::join('arbg_bacteria_coordinates', 'arbg_bacteria_main.coordinate_id', '=', 'arbg_bacteria_coordinates.id')
@@ -145,6 +147,34 @@ class BacteriaController extends Controller
             'bacterialGroupList' => $bacterialGroupList,
             // 'yearList' => $yearList
         ]);
+    }
+
+    /**
+     * Prefill the filter form from input flashed by a failed search (wins over the query string); non-scalar garbage is dropped.
+     *
+     * @param  list<string>  $listFields
+     */
+    private function applyOldInput(Request $request, array $listFields): void
+    {
+        $merge = [];
+
+        foreach ($listFields as $field) {
+            $old = old($field);
+
+            if (is_array($old)) {
+                $merge[$field] = array_values(array_filter($old, 'is_scalar'));
+            }
+        }
+
+        foreach (['year_from', 'year_to', 'displayOption'] as $field) {
+            $old = old($field);
+
+            if (is_scalar($old)) {
+                $merge[$field] = $old;
+            }
+        }
+
+        $request->merge($merge);
     }
 
     public function search(SearchBacteriaRequest $request)
@@ -308,7 +338,7 @@ class BacteriaController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'arbg.bacteria')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();

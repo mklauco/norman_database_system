@@ -107,7 +107,7 @@
             
             <!-- Main Search form -->
             <div class="flex justify-end m-2">
-              <a href="{{route('codsearch.filter')}}" class="btn-clear mx-2"> Reset </a>
+              <a href="{{route('sars.search.filter')}}" class="btn-clear mx-2"> Reset </a>
               <button type="submit" class="btn-submit"> Search
               </button>
             </div>

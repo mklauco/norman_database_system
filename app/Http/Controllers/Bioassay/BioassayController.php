@@ -86,8 +86,36 @@ class BioassayController extends Controller
         //
     }
 
+    /**
+     * Refill the filter form from the flashed input of a failed search validation,
+     * dropping anything that is not a scalar (or a list of scalars).
+     */
+    private function restoreOldFilterInput(Request $request): void
+    {
+        $old = $request->session()->getOldInput();
+        if (! is_array($old) || $old === []) {
+            return;
+        }
+
+        $restored = [];
+        foreach (['countrySearch', 'bioassayNameSearch', 'endpointSearch', 'determinandSearch'] as $field) {
+            if (isset($old[$field]) && is_array($old[$field])) {
+                $restored[$field] = array_values(array_filter($old[$field], 'is_scalar'));
+            }
+        }
+        foreach (['year_from', 'year_to', 'displayOption'] as $field) {
+            if (isset($old[$field]) && is_scalar($old[$field])) {
+                $restored[$field] = $old[$field];
+            }
+        }
+
+        $request->merge($restored);
+    }
+
     public function filter(Request $request)
     {
+        $this->restoreOldFilterInput($request);
+
         $countryList = FieldStudy::join('bioassay_monitor_sample_data', 'bioassay_field_studies.m_sd_id', '=', 'bioassay_monitor_sample_data.id')
             ->join('monitor_x_country', 'bioassay_monitor_sample_data.m_country_id', '=', 'monitor_x_country.id')
             ->select('monitor_x_country.id', 'monitor_x_country.name')
@@ -258,7 +286,7 @@ class BioassayController extends Controller
             return back();
         }
 
-        if (! QueryLog::isExportableBy($query_log_id, Auth::user())) {
+        if (! QueryLog::isExportableBy($query_log_id, Auth::user(), 'bioassay')) {
             session()->flash('error', 'Only the user who ran this search can download it. Please run the search again.');
 
             return back();
