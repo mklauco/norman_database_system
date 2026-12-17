@@ -700,7 +700,7 @@ final class Plan
      */
     private static function sem(string $type, array $ids = [], ?int $col = null, int $dir = 0, int $page = 1): array
     {
-        return ['type' => $type, 'ids' => $ids, 'col' => $col, 'dir' => $dir, 'page' => $page];
+        return ['type' => $type, 'ids' => $ids, 'col' => $col, 'dir' => $col === null ? 0 : $dir, 'page' => $page];
     }
 
     /**
@@ -741,12 +741,18 @@ final class Plan
     {
         $target = 1;
         $message = false;
+        // The global TrimStrings middleware runs before LimitSearchPage and strips whitespace and null bytes at both ends.
+        $value = trim($value);
         if (ctype_digit($value)) {
             $trimmed = ltrim($value, '0');
             if ($trimmed !== '' && (strlen($trimmed) > 9 || (int) $trimmed > Settings::MAX_PAGE)) {
                 $target = Settings::MAX_PAGE;
                 $message = true;
             }
+        }
+
+        if (ctype_digit($value) && $target === 1 && ltrim($value, '0') !== '') {
+            $target = null;
         }
 
         return ['kind' => 'page', 'pageTarget' => $target, 'pageMessage' => $message];

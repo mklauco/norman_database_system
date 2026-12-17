@@ -73,6 +73,13 @@ final class GetCheck
             return [];
         }
 
+        if (strlen($query) > 8000 && $resp->isTransportFailure() && $state->alive()) {
+            $state->notes[] = 'Server dropped a very long URL ('.strlen($query).' bytes) without an answer (PHP built-in server) and is still alive; accepted as a server limit.';
+            $state->count('outcome_server_limit', true);
+
+            return [];
+        }
+
         $ran[] = 'health_time';
         if ($resp->isTransportFailure()) {
             if (! $state->alive()) {
@@ -147,6 +154,14 @@ final class GetCheck
     private function checkPage(array $d, Resp $resp, Http $http, array &$problems, array &$bodies): void
     {
         $verdict = $d['verdict'];
+        if ($verdict['pageTarget'] === null) {
+            // A valid page after TrimStrings (for example " 5"): the results page is served, no redirect.
+            if ($resp->status !== 200 || ! Html::isResults($resp->body)) {
+                $problems[] = State::problem('outcome_page', 'page_trimmed_value_not_served: '.$d['field'], 'expected the results page, got HTTP '.$resp->status.' '.$resp->location());
+            }
+
+            return;
+        }
         if ($resp->status !== 302 || $resp->locationPath() !== $d['path']) {
             $problems[] = State::problem('outcome_page', 'page_not_redirected: '.$d['field'], 'expected a redirect to page '.$verdict['pageTarget'].', got HTTP '.$resp->status.' '.$resp->location());
 
