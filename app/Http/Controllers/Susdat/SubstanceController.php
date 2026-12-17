@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Susdat;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Susdat\SearchSusdatRequest;
 use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\SLE\SuspectListExchangeSource;
@@ -45,7 +46,7 @@ class SubstanceController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(SearchSusdatRequest $request)
     {
         $substancesCount = Substance::count();
 
@@ -77,6 +78,7 @@ class SubstanceController extends Controller
 
         $substances = Substance::select(['id', 'code', 'name', 'cas_number', 'smiles', 'stdinchikey', 'dtxid', 'pubchem_cid', 'molecular_formula', 'mass_iso', 'deleted_at'])
             ->orderBy($orderColumn, $orderDirection)
+            ->orderBy('id', 'asc')
             ->paginate(100)
             ->withQueryString();
 
@@ -396,24 +398,17 @@ class SubstanceController extends Controller
     /**
      * Process the search and display results - OPTIMIZED VERSION
      */
-    public function search(Request $request)
+    public function search(SearchSusdatRequest $request)
     {
         // Cache the total count for the request lifecycle
         $substancesCount = Cache::remember('substances_total_count', 300, function () {
             return Substance::count();
         });
 
-        // Parse input parameters
-        $categoriesSearch = is_array($request->input('categoriesSearch')) ? $request->input('categoriesSearch') : json_decode($request->input('categoriesSearch')) ?? [];
-
-        $sourcesSearch = is_array($request->input('sourcesSearch')) ? $request->input('sourcesSearch') : json_decode($request->input('sourcesSearch')) ?? [];
-
-        $substancesSearch = is_array($request->input('substancesSearch')) ? $request->input('substancesSearch') : json_decode($request->input('substancesSearch')) ?? [];
-
-        // Filter to keep only valid positive integers
-        $categoriesSearch = array_filter(array_map('intval', $categoriesSearch), fn ($id) => $id > 0);
-        $sourcesSearch = array_filter(array_map('intval', $sourcesSearch), fn ($id) => $id > 0);
-        $substancesSearch = array_filter(array_map('intval', $substancesSearch), fn ($id) => $id > 0);
+        // Lists arrive validated and decoded: arrays of positive ids that exist
+        $categoriesSearch = array_map('intval', (array) $request->input('categoriesSearch', []));
+        $sourcesSearch = array_map('intval', (array) $request->input('sourcesSearch', []));
+        $substancesSearch = array_map('intval', (array) $request->input('substancesSearch', []));
 
         // Get all categories and sources (cached)
         $usesCategoryTree = $this->useCategoryTreeAvailable();
@@ -475,7 +470,7 @@ class SubstanceController extends Controller
             $orderDirection = $this->orderByList((int) $request->input('order_by_direction')) ?? 'asc';
         }
 
-        $substances->orderBy($orderColumn, $orderDirection);
+        $substances->orderBy($orderColumn, $orderDirection)->orderBy('id', 'asc');
 
         // Log query if not paginating
         if (! $request->has('page')) {
@@ -543,9 +538,15 @@ class SubstanceController extends Controller
             return SuspectListExchangeSource::select('id', 'code', 'name')->get()->keyBy('id');
         });
 
+        $offeredSourceIds = Cache::remember('offered_source_ids', 300, function () {
+            return SuspectListExchangeSource::where('show', 1)->whereNotNull('order')->pluck('id')->all();
+        });
+
         $sourceList = [];
         foreach ($sources as $s) {
-            $sourceList[$s->id] = $s->code.' - '.$s->sanitized_name;
+            if (in_array($s->id, $offeredSourceIds, true)) {
+                $sourceList[$s->id] = $s->code.' - '.$s->sanitized_name;
+            }
         }
 
         $categoriesList = $categories->pluck('name', 'id')->toArray();
@@ -637,7 +638,7 @@ class SubstanceController extends Controller
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             session()->flash('error', 'An error occurred while processing your request.');
 
             return null;
@@ -678,7 +679,7 @@ class SubstanceController extends Controller
             ]);
 
             return $queryLog->id;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('Failed to log index query: '.$e->getMessage());
 
             return null;
@@ -923,7 +924,7 @@ class SubstanceController extends Controller
             $handle = fopen($path, 'w');
 
             if (! $handle) {
-                throw new \Exception("Unable to open file for writing: {$path}");
+                throw new Exception("Unable to open file for writing: {$path}");
             }
 
             // Write CSV headers (same names and order as the legacy SusDat export)
@@ -1061,7 +1062,7 @@ class SubstanceController extends Controller
             // Redirect directly to download since processing is complete
             return redirect()->route('susdat.csv.download', ['filename' => $filename]);
 
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('SUSDAT export failed: '.$e->getMessage());
 
             // Update export download record if it exists
