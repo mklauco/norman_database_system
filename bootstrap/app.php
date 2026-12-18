@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'module.access' => \App\Http\Middleware\CheckModuleAccess::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
             'search.page' => \App\Http\Middleware\LimitSearchPage::class,
+            'export.limit' => \App\Http\Middleware\LimitExportStarts::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
