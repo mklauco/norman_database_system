@@ -55,6 +55,12 @@ class LowestPnecCsvExportJob implements ShouldQueue
         set_time_limit(0);
 
         $startTime = microtime(true);
+        $this->exportDownload->update([
+            'status' => ExportDownload::STATUS_PROCESSING,
+            'started_at' => Carbon::now(),
+            'completed_at' => null,
+            'message' => null,
+        ]);
         $filename = basename((string) $this->exportDownload->filename);
         $path = LowestPnecCsvWriter::DIRECTORY.'/'.$filename;
         $handle = null;
