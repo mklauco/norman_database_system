@@ -39,7 +39,7 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 7200), // 2 hours for large exports
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 11400), // above the longest export job timeout (10800 s)
             'after_commit' => false,
         ],
 

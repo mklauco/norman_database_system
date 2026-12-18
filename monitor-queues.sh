@@ -41,7 +41,20 @@ echo ""
 # Check worker processes
 echo "🔧 Worker Process Status:"
 docker exec nds-app-queue-default ps aux | grep queue:work | grep -v grep || echo "Default worker: Not running"
-docker exec nds-app-queue-exports ps aux | grep queue:work | grep -v grep || echo "Export worker: Not running"  
+export_containers=$(docker ps -q --filter label=com.docker.compose.service=task-app-queue-exports)
+if [ -n "$export_containers" ]; then
+    for cid in $export_containers; do
+        cname=$(docker inspect --format '{{.Name}}' "$cid" | sed 's|^/||')
+        processes=$(docker exec "$cid" ps aux | grep queue:work | grep -v grep)
+        if [ -n "$processes" ]; then
+            printf '%s\n' "$processes" | sed "s|^|$cname: |"
+        else
+            echo "$cname: Export worker: Not running"
+        fi
+    done
+else
+    echo "Export worker: Not running"
+fi
 docker exec nds-app-queue-medium ps aux | grep queue:work | grep -v grep || echo "Medium worker: Not running"
 
 echo ""
