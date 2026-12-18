@@ -6,7 +6,6 @@ namespace App\Jobs\Empodat;
 
 use App\Jobs\AbstractCsvExportJob;
 use App\Mail\Empodat\CsvExportReady;
-use App\Models\Backend\ExportDownload;
 use App\Models\Backend\QueryLog;
 use App\Models\Empodat\EmpodatMain;
 use App\Services\Empodat\EmpodatLegacyFormat;
@@ -852,26 +851,7 @@ class EmpodatCsvExportJob extends AbstractCsvExportJob
         $filename = $this->generateFilename();
         $messageContent = $this->initializeMessageContent($filename);
 
-        // Get request information
-        $request = request();
-        $ip = $request->ip();
-        $userAgent = $request->userAgent();
-
-        // Create an export download record
-        $exportDownload = ExportDownload::create([
-            'user_id' => $this->user->id,
-            'filename' => $filename,
-            'format' => 'csv',
-            'ip_address' => $ip,
-            'user_agent' => $userAgent,
-            'database_key' => $this->getDatabaseKey(),
-            'status' => 'processing',
-            'message' => 'Using PostgreSQL COPY for large dataset export',
-            'started_at' => Carbon::now(),
-        ]);
-
-        // Associate with the query log
-        $exportDownload->queryLogs()->attach($this->queryLogId);
+        $exportDownload = $this->markExportProcessing($filename, 'Using PostgreSQL COPY for large dataset export');
 
         try {
             $startTime = microtime(true);

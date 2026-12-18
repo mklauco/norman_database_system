@@ -6,7 +6,6 @@ namespace App\Services\Backend;
 
 use App\Models\Backend\ExportDownload;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -67,31 +66,14 @@ class ExportLimiter
     }
 
     /**
-     * Exports of the user still running (recent 'processing' rows) plus queued export jobs no worker has picked up yet
-     * (those create their row only when they start).
+     * Exports of the user not finished yet: recent rows that are queued (waiting for a worker) or processing.
      */
     public function unfinishedCount(User $user): int
     {
-        $running = ExportDownload::query()
+        return ExportDownload::query()
             ->where('user_id', $user->id)
-            ->where('status', 'processing')
+            ->whereIn('status', [ExportDownload::STATUS_QUEUED, ExportDownload::STATUS_PROCESSING])
             ->where('created_at', '>=', now()->subHours(self::UNFINISHED_WINDOW_HOURS))
-            ->count();
-
-        return $running + $this->waitingJobCount($user);
-    }
-
-    private function waitingJobCount(User $user): int
-    {
-        if (config('queue.default') !== 'database') {
-            return 0;
-        }
-
-        return DB::table((string) config('queue.connections.database.table', 'jobs'))
-            ->where('queue', 'exports')
-            ->whereNull('reserved_at')
-            ->where('created_at', '>=', now()->subHours(self::UNFINISHED_WINDOW_HOURS)->getTimestamp())
-            ->where('payload', 'like', '%\\_export\\_uid\\_'.$user->id.'\\_%')
             ->count();
     }
 

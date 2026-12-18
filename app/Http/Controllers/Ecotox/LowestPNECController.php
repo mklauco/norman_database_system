@@ -430,6 +430,7 @@ class LowestPNECController extends Controller
         $query = $this->exportQuery($filters);
         $total = (clone $query)->reorder()->count();
         $filename = LowestPnecCsvWriter::newFilename();
+        $queued = $total > self::DIRECT_EXPORT_LIMIT;
 
         $exportDownload = ExportDownload::create([
             'user_id' => Auth::id(),
@@ -439,14 +440,20 @@ class LowestPNECController extends Controller
             'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
             'database_key' => 'ecotox.pnec',
             'record_count' => $total,
-            'status' => 'processing',
-            'started_at' => Carbon::now(),
+            'status' => $queued ? ExportDownload::STATUS_QUEUED : ExportDownload::STATUS_PROCESSING,
+            'started_at' => $queued ? null : Carbon::now(),
         ]);
 
-        if ($total > self::DIRECT_EXPORT_LIMIT) {
-            LowestPnecCsvExportJob::dispatch($exportDownload, Auth::user(), $filters);
+        if ($queued) {
+            try {
+                LowestPnecCsvExportJob::dispatch($exportDownload, Auth::user(), $filters);
+            } catch (Throwable $e) {
+                $exportDownload->update(['status' => 'failed', 'message' => mb_substr($e->getMessage(), 0, 500), 'completed_at' => Carbon::now()]);
 
-            return back()->with('success', 'Your export of '.number_format($total, 0, '.', ' ').' rows is being prepared; you will receive an e-mail with the download link.');
+                throw $e;
+            }
+
+            return back()->with('success', 'Your export of '.number_format($total, 0, '.', ' ').' rows is queued and listed in "My downloads". You will receive an e-mail with the download link once it is ready.');
         }
 
         $matrices = LowestPnecCsvWriter::matricesFor(Auth::user());

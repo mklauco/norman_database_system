@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class EmpodatController extends Controller
 {
@@ -242,17 +243,20 @@ class EmpodatController extends Controller
 
             return back();
         }
-        // $q = QueryLog::find($query_log_id);
-        // dd($query_log_id, $q->query);
-        // Generate filename at dispatch time to avoid timing issues
-        $filename = 'empodat_export_uid_'.Auth::id().'_'.now()->format('YmdHis').'.csv';
+        $filename = 'empodat_export_uid_'.Auth::id().'_'.now()->format('YmdHis').'_'.Str::lower(Str::random(6)).'.csv';
 
-        // Dispatch the job to the queue
         $user = Auth::user();
-        // dd($user->email);
-        EmpodatCsvExportJob::dispatch($query_log_id, $user, $filename);
+        $exportDownload = ExportDownload::createQueued('empodat', $user, $filename, request(), $query_log_id, QueryLog::whereKey($query_log_id)->value('actual_count'));
 
-        session()->flash('success', 'The CSV file is being generated. You will receive an email once it is ready for download, or check the "My downloads" page for the status.');
+        try {
+            EmpodatCsvExportJob::dispatch($query_log_id, $user, $filename);
+        } catch (\Throwable $e) {
+            $exportDownload->update(['status' => 'failed', 'message' => mb_substr($e->getMessage(), 0, 500), 'completed_at' => now()]);
+
+            throw $e;
+        }
+
+        session()->flash('success', 'The CSV export is queued and listed in "My downloads". You will receive an email once it is ready for download.');
 
         return back();
     }

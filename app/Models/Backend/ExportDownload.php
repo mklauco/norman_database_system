@@ -6,9 +6,14 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\Request;
 
 class ExportDownload extends Model
 {
+    public const STATUS_QUEUED = 'queued';
+
+    public const STATUS_PROCESSING = 'processing';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -42,6 +47,29 @@ class ExportDownload extends Model
         'processing_time_seconds' => 'decimal:2',
         'file_size_bytes' => 'integer',
     ];
+
+    /**
+     * Registers an export that was just dispatched to the queue: status 'queued', not started yet. The queued job
+     * finds the row by filename and user and turns it into 'processing' when a worker starts it.
+     */
+    public static function createQueued(string $databaseKey, User $user, string $filename, Request $request, int|string $queryLogId, int|string|null $recordCount): static
+    {
+        $exportDownload = static::create([
+            'user_id' => $user->id,
+            'filename' => $filename,
+            'format' => 'csv',
+            'ip_address' => (string) $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+            'database_key' => $databaseKey,
+            'record_count' => $recordCount !== null ? (int) $recordCount : null,
+            'status' => self::STATUS_QUEUED,
+            'started_at' => null,
+        ]);
+
+        $exportDownload->queryLogs()->attach($queryLogId);
+
+        return $exportDownload;
+    }
 
     /**
      * Whether the user may download the export file: the export must exist for the given module
