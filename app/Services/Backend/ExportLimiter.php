@@ -19,7 +19,7 @@ class ExportLimiter
 
     public const MAX_UNFINISHED = 5;
 
-    public const UNFINISHED_WINDOW_HOURS = 2;
+    public const UNFINISHED_WINDOW_HOURS = 4;
 
     private const DECAY_SECONDS = 3600;
 
