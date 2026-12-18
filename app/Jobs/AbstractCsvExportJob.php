@@ -63,7 +63,7 @@ abstract class AbstractCsvExportJob implements ShouldQueue
         try {
             $databaseKey = $this->getDatabaseKey();
             $filename = $this->generateFilename();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('Error in failed job handler: '.$e->getMessage());
         }
 
@@ -102,7 +102,7 @@ abstract class AbstractCsvExportJob implements ShouldQueue
             $messageContent['error'] = $exception->getMessage();
 
             $this->sendNotificationEmail($messageContent);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             Log::error('Failed to send failure notification: '.$e->getMessage());
         }
     }
@@ -141,25 +141,7 @@ abstract class AbstractCsvExportJob implements ShouldQueue
         $filename = $this->generateFilename();
         $messageContent = $this->initializeMessageContent($filename);
 
-        // Get request information
-        $request = request();
-        $ip = $request->ip();
-        $userAgent = $request->userAgent();
-
-        // Create an export download record
-        $exportDownload = ExportDownload::create([
-            'user_id' => $this->user->id,
-            'filename' => $filename,
-            'format' => 'csv',
-            'ip_address' => $ip,
-            'user_agent' => $userAgent,
-            'database_key' => $this->getDatabaseKey(),
-            'status' => 'processing',
-            'started_at' => Carbon::now(),
-        ]);
-
-        // Associate with the query log
-        $exportDownload->queryLogs()->attach($this->queryLogId);
+        $exportDownload = $this->markExportProcessing($filename);
 
         try {
             $startTime = microtime(true);
@@ -242,6 +224,43 @@ abstract class AbstractCsvExportJob implements ShouldQueue
 
         // Send notification email
         $this->sendNotificationEmail($messageContent);
+    }
+
+    /**
+     * Turns the row registered at dispatch (found by filename and user) into 'processing'. Creates the row when the job
+     * was queued before rows were registered at dispatch. A retried job reuses its row.
+     */
+    protected function markExportProcessing(string $filename, ?string $message = null): ExportDownload
+    {
+        $attributes = [
+            'status' => ExportDownload::STATUS_PROCESSING,
+            'started_at' => Carbon::now(),
+            'completed_at' => null,
+            'processing_time_seconds' => null,
+            'message' => $message,
+        ];
+
+        $exportDownload = ExportDownload::where('filename', $filename)
+            ->where('user_id', $this->user->id)
+            ->first();
+
+        if ($exportDownload) {
+            $exportDownload->update($attributes);
+        } else {
+            $request = request();
+            $exportDownload = ExportDownload::create($attributes + [
+                'user_id' => $this->user->id,
+                'filename' => $filename,
+                'format' => 'csv',
+                'ip_address' => (string) $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
+                'database_key' => $this->getDatabaseKey(),
+            ]);
+        }
+
+        $exportDownload->queryLogs()->syncWithoutDetaching([$this->queryLogId]);
+
+        return $exportDownload;
     }
 
     /**

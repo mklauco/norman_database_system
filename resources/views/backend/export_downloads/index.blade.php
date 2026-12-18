@@ -116,6 +116,8 @@
                       <td class="py-2 px-2">
                         @if($download->status === 'completed')
                           <span class="bg-green-100 text-green-800 px-1 py-0.5 rounded-sm">Completed</span>
+                        @elseif($download->status === \App\Models\Backend\ExportDownload::STATUS_QUEUED)
+                          <span class="bg-gray-200 text-gray-800 px-1 py-0.5 rounded-sm">Queued</span>
                         @elseif($download->status === 'processing')
                           <span class="bg-yellow-100 text-yellow-800 px-1 py-0.5 rounded-sm">Processing</span>
                         @elseif($download->status === 'failed')
@@ -136,6 +138,10 @@
                         @elseif($download->started_at)
                           <div class="text-gray-500 mt-0.5">
                             Started: {{ $download->started_at }}
+                          </div>
+                        @elseif($download->status === \App\Models\Backend\ExportDownload::STATUS_QUEUED)
+                          <div class="text-gray-500 mt-0.5">
+                            Not started yet
                           </div>
                         @endif
                       </td>
@@ -210,7 +216,9 @@
                           @endif
                         @else
                           <span class="text-gray-400 text-xs">
-                            @if($download->status === 'processing')
+                            @if($download->status === \App\Models\Backend\ExportDownload::STATUS_QUEUED)
+                              Waiting to start…
+                            @elseif($download->status === 'processing')
                               Processing...
                             @elseif($download->status === 'failed')
                               Failed
