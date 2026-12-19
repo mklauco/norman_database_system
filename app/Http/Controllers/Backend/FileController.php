@@ -5,21 +5,27 @@ namespace App\Http\Controllers\Backend;
 use App\Actions\EmpodatSuspect\QueueEmpodatSuspectCommand;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\FileListRequest;
+use App\Http\Requests\Backend\StoreFileRequest;
+use App\Http\Requests\Backend\UpdateFileRequest;
 use App\Models\Backend\File;
 use App\Models\Backend\Project;
 use App\Models\Backend\Template;
 use App\Models\DatabaseEntity;
+use App\Services\Backend\FileVersionService;
 use App\Services\EmpodatSuspect\PrioritisationCoverage;
 use App\Services\FileRescanService;
 use App\Support\SpreadsheetCell;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
-use RuntimeException;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class FileController extends Controller
 {
@@ -34,10 +40,12 @@ class FileController extends Controller
      */
     private const PRIORITISATION_COMMAND_KEY = 'refresh_prioritisation';
 
+    public function __construct(private readonly FileVersionService $versions) {}
+
     /**
      * Display a listing of the files.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function index(FileListRequest $request)
     {
@@ -46,8 +54,10 @@ class FileController extends Controller
         $sort = $request->validated('sort') ?? 'id';
         $direction = $request->validated('direction') ?? 'desc';
         $databaseEntityId = $request->validated('database_entity_id') ?? '';
+        $versionFilter = $request->validated('version_filter') ?? '';
 
-        $query = File::with(['template', 'databaseEntity', 'uploader', 'project']);
+        $query = File::with(['template', 'databaseEntity', 'uploader', 'project', 'processedVersion'])
+            ->withCount('versions');
 
         // Apply search
         if (! empty($search)) {
@@ -61,6 +71,10 @@ class FileController extends Controller
         // Apply database entity filter
         if (! empty($databaseEntityId)) {
             $query->where('database_entity_id', $databaseEntityId);
+        }
+
+        if ($versionFilter === FileListRequest::VERSION_FILTER_NEW_NOT_PROCESSED) {
+            $query->withNewVersionNotProcessed();
         }
 
         // Apply sorting - only allow safe columns
@@ -98,6 +112,7 @@ class FileController extends Controller
             'direction' => $direction,
             'databaseEntities' => $databaseEntities,
             'databaseEntityId' => $databaseEntityId,
+            'versionFilter' => $versionFilter,
             'showingEmpodatSuspect' => $showingEmpodatSuspect,
             // Only worth a query when the column is actually on screen.
             'hasActiveEmpodatSuspectRun' => $showingEmpodatSuspect && $queue->hasActiveRun(),
@@ -112,7 +127,7 @@ class FileController extends Controller
     /**
      * Get file data for AJAX requests.
      *
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function getFileData(FileListRequest $request)
     {
@@ -122,8 +137,10 @@ class FileController extends Controller
         $direction = $request->validated('direction') ?? 'desc';
         $entityId = $request->validated('database_entity_id') ?? '';
         $projectId = $request->validated('project_id') ?? '';
+        $versionFilter = $request->validated('version_filter') ?? '';
 
-        $query = File::with(['template', 'databaseEntity', 'uploader', 'project']);
+        $query = File::with(['template', 'databaseEntity', 'uploader', 'project', 'processedVersion'])
+            ->withCount('versions');
 
         // Apply search
         if (! empty($search)) {
@@ -141,6 +158,10 @@ class FileController extends Controller
 
         if (! empty($projectId)) {
             $query->byProject($projectId);
+        }
+
+        if ($versionFilter === FileListRequest::VERSION_FILTER_NEW_NOT_PROCESSED) {
+            $query->withNewVersionNotProcessed();
         }
 
         // Apply sorting
@@ -183,7 +204,7 @@ class FileController extends Controller
     /**
      * Show the form for creating a new file.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function create()
     {
@@ -192,119 +213,71 @@ class FileController extends Controller
         $databaseEntities = DatabaseEntity::orderBy('name')->get();
         $projects = Project::orderBy('name')->get();
         $isCreate = true;
+        $receivers = $this->versions->receivers();
 
         return view('backend.files.upsert', compact(
             'file',
             'templates',
             'databaseEntities',
             'projects',
-            'isCreate'
+            'isCreate',
+            'receivers'
         ));
     }
 
     /**
-     * Store a newly created file in storage.
+     * Store a new dataset together with its first recorded version.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
-    public function store(Request $request)
+    public function store(StoreFileRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'template_id' => 'nullable|exists:templates,id',
-            'database_entity_id' => 'nullable|exists:database_entities,id',
-            'project_id' => 'nullable|exists:projects,id',
-            'file' => 'required|file|max:20480|extensions:xlsx,xls,xlsb,xlsm,csv,txt,zip,pdf', // 20MB max
-            'processing_notes' => 'nullable|string',
-            'is_protected' => 'nullable|boolean',
-            'number_of_records' => 'nullable|integer|min:0',
-            'uploaded_by' => 'nullable|exists:users,id',
-            'doi' => 'nullable|string|max:255',
-            'main_id_from' => 'nullable|integer',
-            'main_id_to' => 'nullable|integer',
-            'analysis_number' => 'nullable|integer',
-            'source_id_from' => 'nullable|integer',
-            'source_id_to' => 'nullable|integer',
-            'source_number' => 'nullable|integer',
-            'method_id_from' => 'nullable|integer',
-            'method_id_to' => 'nullable|integer',
-            'method_number' => 'nullable|integer',
-            'list_type' => 'nullable|string|max:255',
-            'note' => 'nullable|string',
-            'matrice_dct' => 'nullable|integer',
-        ]);
+        try {
+            $file = $this->versions->createDataset(
+                $request->validated(),
+                $request->file('file'),
+                $request->user(),
+            );
+        } catch (Throwable $exception) {
+            if (FileVersionService::mustPropagate($exception)) {
+                throw $exception;
+            }
 
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator)
-                ->withInput();
+            report($exception);
+
+            return redirect()->route('files.create')
+                ->withInput()
+                ->with('error', 'The file could not be saved. Nothing was saved. Choose the file again and try once more. If it keeps failing, tell the administrator.');
         }
 
-        // Handle file upload
-        $uploadedFile = $request->file('file');
-        $originalName = $uploadedFile->getClientOriginalName();
-        $fileName = time().'_'.$originalName;
-        $filePath = $uploadedFile->storeAs('uploads', $fileName, 'public');
-
-        // Create file record
-        $file = new File([
-            'name' => $request->name ?? $originalName,
-            'original_name' => $originalName,
-            'description' => $request->description,
-            'file_path' => $filePath,
-            'file_size' => $uploadedFile->getSize(),
-            'mime_type' => $uploadedFile->getMimeType(),
-            'template_id' => $request->template_id,
-            'database_entity_id' => $request->database_entity_id,
-            'project_id' => $request->project_id,
-            'processing_notes' => $request->processing_notes,
-            'uploaded_by' => $request->uploaded_by ?? Auth::id(),
-            'uploaded_at' => now(),
-            'is_deleted' => false,
-            'is_protected' => $request->is_protected ?? false,
-            'number_of_records' => $request->number_of_records ?? 0,
-            'doi' => $request->doi,
-            'main_id_from' => $request->main_id_from,
-            'main_id_to' => $request->main_id_to,
-            'analysis_number' => $request->analysis_number,
-            'source_id_from' => $request->source_id_from,
-            'source_id_to' => $request->source_id_to,
-            'source_number' => $request->source_number,
-            'method_id_from' => $request->method_id_from,
-            'method_id_to' => $request->method_id_to,
-            'method_number' => $request->method_number,
-            'list_type' => $request->list_type,
-            'note' => $request->note,
-            'matrice_dct' => $request->matrice_dct,
-        ]);
-
-        $file->save();
-
-        return redirect()->route('files.index')
+        return redirect()->route('files.show', $file)
             ->with('success', 'File uploaded successfully');
     }
 
     /**
      * Display the specified file.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function show(File $file)
     {
         // Load only essential relationships without heavy queries
         $file->load(['template', 'databaseEntity', 'uploader', 'project']);
 
-        $audits = $file->audits()->with('user')->latest('id')->limit(self::SHOW_PAGE_AUDITS)->get();
-        $auditsTotal = $file->audits()->count();
+        $page = $this->versions->pageData($file);
+        [$audits, $auditsTotal] = $this->versions->datasetAudits(
+            $file,
+            $page['versions']->keyBy('id'),
+            self::SHOW_PAGE_AUDITS,
+        );
 
-        return view('backend.files.show', compact('file', 'audits', 'auditsTotal'));
+        return view('backend.files.show', $page + compact('file', 'audits', 'auditsTotal'));
     }
 
     /**
      * Show the form for editing the specified file.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function edit(File $file)
     {
@@ -316,95 +289,40 @@ class FileController extends Controller
         $databaseEntities = DatabaseEntity::orderBy('name')->get();
         $projects = Project::orderBy('name')->get();
         $isCreate = false;
+        $receivers = $this->versions->receivers();
 
         return view('backend.files.upsert', compact(
             'file',
             'templates',
             'databaseEntities',
             'projects',
-            'isCreate'
+            'isCreate',
+            'receivers'
         ));
     }
 
     /**
-     * Update the specified file in storage.
+     * Update the specified file in storage. The file itself is never changed here, a different file is a new version.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
-    public function update(Request $request, File $file)
+    public function update(UpdateFileRequest $request, File $file)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'nullable|string|max:255',
-            'description' => 'nullable|string',
-            'template_id' => 'nullable|exists:templates,id',
-            'database_entity_id' => 'nullable|exists:database_entities,id',
-            'project_id' => 'nullable|exists:projects,id',
-            'new_file' => 'nullable|file|max:20480|extensions:xlsx,xls,xlsb,xlsm,csv,txt,zip,pdf', // 20MB max
-            'processing_notes' => 'nullable|string',
-            'is_protected' => 'nullable|boolean',
-            'number_of_records' => 'nullable|integer|min:0',
-            'uploaded_by' => 'nullable|exists:users,id',
-            'doi' => 'nullable|string|max:255',
-            'main_id_from' => 'nullable|integer',
-            'main_id_to' => 'nullable|integer',
-            'analysis_number' => 'nullable|integer',
-            'source_id_from' => 'nullable|integer',
-            'source_id_to' => 'nullable|integer',
-            'source_number' => 'nullable|integer',
-            'method_id_from' => 'nullable|integer',
-            'method_id_to' => 'nullable|integer',
-            'method_number' => 'nullable|integer',
-            'list_type' => 'nullable|string|max:255',
-            'note' => 'nullable|string',
-            'matrice_dct' => 'nullable|integer',
-            'is_deleted' => 'nullable|boolean',
-        ]);
+        $data = FileVersionService::withoutUnchanged($request->validated(), $file);
 
-        if ($validator->fails()) {
-            return redirect()->back()
-                ->withErrors($validator)
-                ->withInput();
+        $file->fill(Arr::only($data, FileVersionService::DATASET_FIELDS));
+
+        if (array_key_exists('is_protected', $data)) {
+            $file->is_protected = (bool) $data['is_protected'];
         }
 
-        // Handle new file upload if provided
-        if ($request->hasFile('new_file')) {
-            $this->keepReplacedFile($file);
-
-            $uploadedFile = $request->file('new_file');
-            $originalName = $uploadedFile->getClientOriginalName();
-            $fileName = time().'_'.$originalName;
-            $filePath = $uploadedFile->storeAs('uploads', $fileName, 'public');
-
-            $file->original_name = $originalName;
-            $file->file_path = $filePath;
-            $file->file_size = $uploadedFile->getSize();
-            $file->mime_type = $uploadedFile->getMimeType();
+        if (array_key_exists('number_of_records', $data)) {
+            $file->number_of_records = $data['number_of_records'] ?? 0;
         }
 
-        // Update file record
-        $file->name = $request->name;
-        $file->description = $request->description;
-        $file->template_id = $request->template_id;
-        $file->database_entity_id = $request->database_entity_id;
-        $file->project_id = $request->project_id;
-        $file->processing_notes = $request->processing_notes;
-        $file->is_protected = $request->is_protected ?? false;
-        $file->number_of_records = $request->number_of_records ?? 0;
-        $file->uploaded_by = $request->uploaded_by;
-        $file->doi = $request->doi;
-        $file->main_id_from = $request->main_id_from;
-        $file->main_id_to = $request->main_id_to;
-        $file->analysis_number = $request->analysis_number;
-        $file->source_id_from = $request->source_id_from;
-        $file->source_id_to = $request->source_id_to;
-        $file->source_number = $request->source_number;
-        $file->method_id_from = $request->method_id_from;
-        $file->method_id_to = $request->method_id_to;
-        $file->method_number = $request->method_number;
-        $file->list_type = $request->list_type;
-        $file->note = $request->note;
-        $file->matrice_dct = $request->matrice_dct;
-        $file->is_deleted = $request->is_deleted ?? false;
+        if (array_key_exists('is_deleted', $data)) {
+            $file->is_deleted = (bool) $data['is_deleted'];
+        }
 
         $file->save();
 
@@ -415,7 +333,7 @@ class FileController extends Controller
     /**
      * Soft delete the specified file.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function destroy(File $file)
     {
@@ -428,7 +346,7 @@ class FileController extends Controller
     /**
      * Permanently delete the specified file.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function forceDestroy(File $file)
     {
@@ -448,7 +366,7 @@ class FileController extends Controller
     /**
      * Restore a soft deleted file.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function restore(File $file)
     {
@@ -461,7 +379,7 @@ class FileController extends Controller
     /**
      * Show deleted files.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function deleted()
     {
@@ -476,7 +394,7 @@ class FileController extends Controller
     /**
      * Download the file.
      *
-     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse|\Illuminate\Http\RedirectResponse
+     * @return BinaryFileResponse|RedirectResponse
      */
     public function download(File $file)
     {
@@ -487,31 +405,8 @@ class FileController extends Controller
 
         return Storage::disk('public')->download(
             $file->file_path,
-            $file->original_name
+            FileVersionService::downloadName($file->original_name, $file->file_path)
         );
-    }
-
-    /**
-     * Moves the file being replaced to the private disk (never deleted), so the audit log can still offer it.
-     */
-    private function keepReplacedFile(File $file): void
-    {
-        $path = $file->file_path;
-        $public = Storage::disk('public');
-        $private = Storage::disk('local');
-
-        if (! $path || ! $public->exists($path)) {
-            return;
-        }
-
-        $historyPath = File::historyPath($path);
-        $private->put($historyPath, $public->readStream($path));
-
-        if (! $private->exists($historyPath) || hash_file('sha256', $private->path($historyPath)) !== hash_file('sha256', $public->path($path))) {
-            throw new RuntimeException("The replaced file of file {$file->id} could not be moved to private storage.");
-        }
-
-        $public->delete($path);
     }
 
     /**
@@ -524,7 +419,14 @@ class FileController extends Controller
         $sort = $request->validated('sort') ?? 'id';
         $direction = $request->validated('direction') ?? 'desc';
 
-        $query = File::with(['databaseEntity', 'uploader', 'project']);
+        $versionFilter = $request->validated('version_filter') ?? '';
+
+        $query = File::with(['databaseEntity', 'uploader', 'project', 'processedVersion'])
+            ->withCount('versions');
+
+        if ($versionFilter === FileListRequest::VERSION_FILTER_NEW_NOT_PROCESSED) {
+            $query->withNewVersionNotProcessed();
+        }
 
         if (! empty($search)) {
             $query->where(function ($q) use ($search) {
@@ -573,7 +475,7 @@ class FileController extends Controller
 
             fputcsv($out, [
                 'ID', 'File Name', 'Project', 'Database', 'ID From', 'ID To',
-                'Records', 'Protected', 'Deleted', 'Uploaded By', 'Date',
+                'Records', 'Protected', 'Deleted', 'Uploaded By', 'Date', 'Version',
             ]);
 
             $query->chunk(500, function ($files) use ($out) {
@@ -590,6 +492,7 @@ class FileController extends Controller
                         $file->is_deleted ? 'Yes' : 'No',
                         $file->uploader ? trim($file->uploader->first_name.' '.$file->uploader->last_name) : '',
                         $file->uploaded_at ? $file->uploaded_at->format('Y-m-d') : '',
+                        $file->versions_count > 0 ? $file->version_label : '',
                     ]));
                 }
             });
@@ -634,7 +537,7 @@ class FileController extends Controller
         return response()->stream(function () use ($query, $escape, $formatNum) {
             $out = fopen('php://output', 'w');
 
-            $columns = ['ID', 'File Name', 'Project', 'Database', 'ID From', 'ID To', 'Records', 'Protected', 'Deleted', 'Uploaded By', 'Date'];
+            $columns = ['ID', 'File Name', 'Project', 'Database', 'ID From', 'ID To', 'Records', 'Protected', 'Deleted', 'Uploaded By', 'Date', 'Version'];
             fwrite($out, '| '.implode(' | ', $columns)." |\n");
             fwrite($out, '|'.str_repeat(' --- |', count($columns))."\n");
 
@@ -652,6 +555,7 @@ class FileController extends Controller
                         $file->is_deleted ? 'Yes' : 'No',
                         $escape($file->uploader ? trim($file->uploader->first_name.' '.$file->uploader->last_name) : '-'),
                         $file->uploaded_at ? $file->uploaded_at->format('Y-m-d') : '-',
+                        $file->versions_count > 0 ? $escape($file->version_label) : '',
                     ];
                     fwrite($out, '| '.implode(' | ', $row)." |\n");
                 }
@@ -664,7 +568,7 @@ class FileController extends Controller
     /**
      * Filter files by project.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function filterByProject(Request $request)
     {
@@ -686,7 +590,7 @@ class FileController extends Controller
     /**
      * Filter files by database entity.
      *
-     * @return \Illuminate\View\View
+     * @return View
      */
     public function filterByEntity(Request $request)
     {
@@ -708,7 +612,7 @@ class FileController extends Controller
     /**
      * Rescan file to update main_id_from, main_id_to, and number_of_records.
      *
-     * @return \Illuminate\Http\RedirectResponse
+     * @return RedirectResponse
      */
     public function rescan(File $file, FileRescanService $rescanService)
     {

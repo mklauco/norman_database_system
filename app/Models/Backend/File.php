@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -130,6 +132,68 @@ class File extends Model implements Auditable
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /**
+     * The versions of the dataset (ordered by id where it matters).
+     */
+    public function versions(): HasMany
+    {
+        return $this->hasMany(FileVersion::class);
+    }
+
+    /**
+     * The version that is in the database (at most one).
+     */
+    public function processedVersion(): HasOne
+    {
+        return $this->hasOne(FileVersion::class)->where('is_processed', true);
+    }
+
+    /**
+     * Scope to datasets whose newest version is not in the database.
+     *
+     * The newest version is the one with the highest id, ignoring deleted, rejected and older versions.
+     */
+    public function scopeWithNewVersionNotProcessed(Builder $query): Builder
+    {
+        return $query->whereHas('versions', function (Builder $version): void {
+            $version->where('file_versions.is_processed', false)
+                ->where('file_versions.is_deleted', false)
+                ->where('file_versions.is_rejected', false)
+                ->where('file_versions.is_older_version', false)
+                ->whereRaw(
+                    'file_versions.id = (select max(latest.id) from file_versions as latest'
+                    .' where latest.file_id = file_versions.file_id and latest.is_deleted = false'
+                    .' and latest.is_rejected = false and latest.is_older_version = false)'
+                );
+        });
+    }
+
+    /**
+     * Text of the "Version" column of the file list.
+     *
+     * Works from an eager loaded versions_count and processedVersion, without a query per row.
+     */
+    public function getVersionLabelAttribute(): string
+    {
+        if (array_key_exists('versions_count', $this->attributes)) {
+            $count = (int) $this->attributes['versions_count'];
+        } elseif ($this->relationLoaded('versions')) {
+            $count = $this->versions->count();
+        } else {
+            $count = $this->versions()->count();
+        }
+
+        if ($count === 0) {
+            return '-';
+        }
+
+        $processed = $this->relationLoaded('versions') && ! $this->relationLoaded('processedVersion')
+            ? $this->versions->firstWhere('is_processed', true)
+            : $this->processedVersion;
+
+        return $processed?->label() ?? FileVersion::STATUS_NOT_PROCESSED_YET;
     }
 
     /**
