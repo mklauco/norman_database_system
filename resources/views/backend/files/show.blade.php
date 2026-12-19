@@ -345,16 +345,24 @@
                   <div>
                     <span class="text-sm font-medium text-gray-500 block">Created At:</span>
                     <span class="text-sm text-gray-900">
-                      {{ $file->created_at->format('Y-m-d H:i:s') }}
-                      <div class="text-xs text-gray-600">{{ $file->created_at->diffForHumans() }}</div>
+                      @if($file->created_at)
+                        {{ $file->created_at->format('Y-m-d H:i:s') }}
+                        <div class="text-xs text-gray-600">{{ $file->created_at->diffForHumans() }}</div>
+                      @else
+                        Unknown
+                      @endif
                     </span>
                   </div>
 
                   <div>
                     <span class="text-sm font-medium text-gray-500 block">Last Modified:</span>
                     <span class="text-sm text-gray-900">
-                      {{ $file->updated_at->format('Y-m-d H:i:s') }}
-                      <div class="text-xs text-gray-600">{{ $file->updated_at->diffForHumans() }}</div>
+                      @if($file->updated_at)
+                        {{ $file->updated_at->format('Y-m-d H:i:s') }}
+                        <div class="text-xs text-gray-600">{{ $file->updated_at->diffForHumans() }}</div>
+                      @else
+                        Unknown
+                      @endif
                     </span>
                   </div>
                 </div>
