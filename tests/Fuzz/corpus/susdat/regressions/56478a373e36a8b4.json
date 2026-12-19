@@ -1,0 +1,49 @@
+{
+    "check": "db_order",
+    "cause": "unstable_order_on_ties: molecular_formula",
+    "detail": "rows with equal molecular_formula come in a different order than id ascending (no tiebreak): expected 100 ids [64336,64356,64359,88874,88878,18682,...], page shows 100 ids [64359,64356,88874,64336,88878,18682,...] (order by column 7 (molecular_formula) ascending)",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -e 'http://127.0.0.1:8000/susdat/substances/search/filter' -H 'Host: 127.0.0.1:8000' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8000/susdat/substances/search/search?searchCategory=1&categoriesSearch[]=4&order_by_column=7&order_by_direction=0'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "path": "b64:L3N1c2RhdC9zdWJzdGFuY2VzL3NlYXJjaC9zZWFyY2g=",
+        "case": 4,
+        "field": "b64:b3JkZXJfYnlfY29sdW1u",
+        "label": "b64:b3JkZXIgYnkgY29sdW1uIDcgKG1vbGVjdWxhcl9mb3JtdWxhKSBhc2NlbmRpbmc=",
+        "pairs": [
+            [
+                "b64:c2VhcmNoQ2F0ZWdvcnk=",
+                "b64:MQ=="
+            ],
+            [
+                "b64:Y2F0ZWdvcmllc1NlYXJjaFtd",
+                "b64:NA=="
+            ],
+            [
+                "b64:b3JkZXJfYnlfY29sdW1u",
+                "b64:Nw=="
+            ],
+            [
+                "b64:b3JkZXJfYnlfZGlyZWN0aW9u",
+                "b64:MA=="
+            ]
+        ],
+        "raw": null,
+        "extras": [],
+        "verdict": {
+            "kind": "b64:Z29vZA==",
+            "sem": {
+                "type": "b64:Y2F0ZWdvcnk=",
+                "ids": [
+                    4
+                ],
+                "col": 7,
+                "dir": 0,
+                "page": 1
+            }
+        },
+        "n": 26
+    }
+}

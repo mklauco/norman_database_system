@@ -1,0 +1,49 @@
+{
+    "check": "db_order",
+    "cause": "unstable_order_on_ties: mass_iso",
+    "detail": "rows with equal mass_iso come in a different order than id ascending (no tiebreak): expected 100 ids [64336,64356,64359,78218,78885,88874,...], page shows 100 ids [78885,78218,64359,88874,64356,64336,...] (order by column 9 (mass_iso) descending)",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -e 'http://127.0.0.1:8000/susdat/substances/search/filter' -H 'Host: 127.0.0.1:8000' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8000/susdat/substances/search/search?searchCategory=1&categoriesSearch[]=4&order_by_column=9&order_by_direction=1'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "path": "b64:L3N1c2RhdC9zdWJzdGFuY2VzL3NlYXJjaC9zZWFyY2g=",
+        "case": 4,
+        "field": "b64:b3JkZXJfYnlfZGlyZWN0aW9u",
+        "label": "b64:b3JkZXIgYnkgY29sdW1uIDkgKG1hc3NfaXNvKSBkZXNjZW5kaW5n",
+        "pairs": [
+            [
+                "b64:c2VhcmNoQ2F0ZWdvcnk=",
+                "b64:MQ=="
+            ],
+            [
+                "b64:Y2F0ZWdvcmllc1NlYXJjaFtd",
+                "b64:NA=="
+            ],
+            [
+                "b64:b3JkZXJfYnlfY29sdW1u",
+                "b64:OQ=="
+            ],
+            [
+                "b64:b3JkZXJfYnlfZGlyZWN0aW9u",
+                "b64:MQ=="
+            ]
+        ],
+        "raw": null,
+        "extras": [],
+        "verdict": {
+            "kind": "b64:Z29vZA==",
+            "sem": {
+                "type": "b64:Y2F0ZWdvcnk=",
+                "ids": [
+                    4
+                ],
+                "col": 9,
+                "dir": 1,
+                "page": 1
+            }
+        },
+        "n": 31
+    }
+}

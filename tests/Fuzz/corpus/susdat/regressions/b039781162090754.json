@@ -1,0 +1,37 @@
+{
+    "check": "health_log",
+    "cause": "log_error: array_map(): Argument #N ($array) must be of type array, int given {\"exception\":\"[object] ",
+    "detail": "array_map(): Argument #2 ($array) must be of type array, int given {\"exception\":\"[object] (TypeError(code: 0): array_map(): Argument #2 ($array) must be of type array, int given at /Users/mk/w/norman_database_system/app/Http/Controllers/Susdat/SubstanceController.php:414)",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -e 'http://127.0.0.1:8000/susdat/substances/search/filter' -H 'Host: 127.0.0.1:8000' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8000/susdat/substances/search/search?searchCategory=1&categoriesSearch=4'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' 'http://127.0.0.1:8000/susdat/substances/search/filter' | grep -A6 'bg-red-100 border border-red-400 text-red-700 px-4'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "path": "b64:L3N1c2RhdC9zdWJzdGFuY2VzL3NlYXJjaC9zZWFyY2g=",
+        "case": 12,
+        "field": "b64:Y2F0ZWdvcmllc1NlYXJjaA==",
+        "label": "b64:c2luZ2xlIG51bWJlciBpbnN0ZWFkIG9mIGxpc3Q=",
+        "pairs": [
+            [
+                "b64:c2VhcmNoQ2F0ZWdvcnk=",
+                "b64:MQ=="
+            ],
+            [
+                "b64:Y2F0ZWdvcmllc1NlYXJjaA==",
+                "b64:NA=="
+            ]
+        ],
+        "raw": null,
+        "extras": [],
+        "verdict": {
+            "kind": "b64:YmFk",
+            "faults": [
+                "b64:Y2F0ZWdvcmllc1NlYXJjaA=="
+            ],
+            "anyOf": false
+        },
+        "n": 80
+    }
+}

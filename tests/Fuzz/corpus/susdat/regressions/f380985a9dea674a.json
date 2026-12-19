@@ -1,0 +1,40 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: substancesSearch",
+    "detail": "results page served for random bad value \"\"",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -e 'http://127.0.0.1:8000/susdat/substances/search/filter' -H 'Host: 127.0.0.1:8000' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8000/susdat/substances/search/search?searchSubstance=1&substancesSearch=%5B%2214559%22%2C%2263511%22%2C%22%22%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' 'http://127.0.0.1:8000/susdat/substances/search/filter' | grep -A6 'bg-red-100 border border-red-400 text-red-700 px-4'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "path": "b64:L3N1c2RhdC9zdWJzdGFuY2VzL3NlYXJjaC9zZWFyY2g=",
+        "case": 0,
+        "field": "b64:c3Vic3RhbmNlc1NlYXJjaA==",
+        "label": "b64:cmFuZG9tIGJhZCB2YWx1ZSAiIg==",
+        "pairs": [
+            [
+                "b64:c2VhcmNoU3Vic3RhbmNl",
+                "b64:MQ=="
+            ],
+            [
+                "b64:c3Vic3RhbmNlc1NlYXJjaA==",
+                "b64:WyIxNDU1OSIsIjYzNTExIiwiIl0="
+            ]
+        ],
+        "raw": null,
+        "extras": [
+            "b64:b3JkZXJfYnlfY29sdW1u",
+            "b64:b3JkZXJfYnlfZGlyZWN0aW9u"
+        ],
+        "verdict": {
+            "kind": "b64:YmFk",
+            "faults": [
+                "b64:c3Vic3RhbmNlc1NlYXJjaA=="
+            ],
+            "anyOf": false
+        },
+        "n": 357
+    }
+}
