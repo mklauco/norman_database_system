@@ -280,10 +280,11 @@
                         @else
                           <span class="block h-4 w-4" title="File not found on disk" aria-hidden="true"></span>
                         @endif
-                        @if($file->database_entity_id)
-                          <form action="{{ route('files.rescan', $file) }}" method="POST">
+                        @php $rescanTarget = auth()->user()?->hasRole('super_admin') ? \App\Services\Backend\RescanTargets::find($file->databaseEntity?->code) : null; @endphp
+                        @if($rescanTarget)
+                          <form action="{{ route('files.rescan', $file) }}" method="POST" onsubmit="return confirm('Count the records of this dataset in {{ $rescanTarget->table }} again?')">
                             @csrf
-                            <button type="submit" class="block text-purple-600 hover:text-purple-800" title="Rescan">
+                            <button type="submit" class="block text-purple-600 hover:text-purple-800" title="Rescan: count the records in {{ $rescanTarget->table }} again">
                               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                               </svg>

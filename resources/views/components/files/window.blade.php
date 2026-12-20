@@ -44,6 +44,7 @@ $versionError = $owns ? $errors->getBag('version')->first('version') : null;
         x-on:pageshow.window="sending = false"
       >
         @csrf
+        <input type="hidden" name="return_to" x-bind:value="returnTo">
         @if($method !== 'POST')
           @method($method)
         @endif

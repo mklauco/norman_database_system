@@ -173,7 +173,7 @@ class FileVersionController extends Controller
             default => null,
         };
 
-        return redirect()->route('files.show', $fileId)
+        return redirect()->to(FileVersionService::returnUrl($fileId, $request->input('return_to')))
             ->withInput()
             ->with('version_window', ['key' => $window, 'version_id' => $versionId])
             ->withErrors(['version' => $message], 'version');
@@ -195,7 +195,7 @@ class FileVersionController extends Controller
         } catch (ValidationException $exception) {
             $this->reopenWindow($window, $versionId);
 
-            throw $exception->redirectTo(route('files.show', $file));
+            throw $exception->redirectTo(FileVersionService::returnUrl($file, request()->input('return_to')));
         } catch (Throwable $exception) {
             if (FileVersionService::mustPropagate($exception)) {
                 throw $exception;
@@ -204,12 +204,12 @@ class FileVersionController extends Controller
             report($exception);
             $this->reopenWindow($window, $versionId);
 
-            return redirect()->route('files.show', $file)
+            return redirect()->to(FileVersionService::returnUrl($file, request()->input('return_to')))
                 ->withInput()
                 ->withErrors(['version' => 'The change could not be saved. Nothing was saved. Try once more. If it keeps failing, tell the administrator.'], 'version');
         }
 
-        return redirect()->route('files.show', $file)->with('success', $message);
+        return redirect()->to(FileVersionService::returnUrl($file, request()->input('return_to')))->with('success', $message);
     }
 
     private function reopenWindow(string $window, ?int $versionId): void

@@ -246,7 +246,7 @@ Route::prefix('backend')->group(function () {
         ->name('files.download');
     Route::post('files/{file}/rescan', [FileController::class, 'rescan'])
         ->where('file', '[0-9]{1,18}')
-        ->middleware(['auth', 'role:super_admin|admin'])
+        ->middleware(['auth', 'role:super_admin'])
         ->name('files.rescan');
     // The controller's own super_admin check should not be the single
     // thing standing between an anonymous POST and a queued production job.

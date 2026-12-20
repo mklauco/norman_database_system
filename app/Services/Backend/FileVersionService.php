@@ -200,6 +200,15 @@ class FileVersionService
     }
 
     /**
+     * The dataset page a version action returns to. Only the two known pages are possible, any other value gives the
+     * view page.
+     */
+    public static function returnUrl(File|int|string $file, mixed $returnTo): string
+    {
+        return route($returnTo === 'edit' ? 'files.edit' : 'files.show', $file);
+    }
+
+    /**
      * Data for the versions table of the dataset page.
      *
      * @return array{versions: EloquentCollection<int, FileVersion>, datasetHasProcessedVersion: bool, versionAudits: Collection<int, Collection<int, Audit>>, receivers: EloquentCollection<int, User>, processors: EloquentCollection<int, User>, currentFileMissing: bool, fallbackFileName: ?string}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Actions\EmpodatSuspect\QueueEmpodatSuspectCommand;
+use App\Enums\DctMatrix;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\FileListRequest;
 use App\Http\Requests\Backend\StoreFileRequest;
@@ -288,16 +289,13 @@ class FileController extends Controller
             ->get();
         $databaseEntities = DatabaseEntity::orderBy('name')->get();
         $projects = Project::orderBy('name')->get();
-        $isCreate = false;
-        $receivers = $this->versions->receivers();
+        $file->load(['databaseEntity', 'uploader']);
 
-        return view('backend.files.upsert', compact(
+        return view('backend.files.edit', $this->versions->pageData($file) + compact(
             'file',
             'templates',
             'databaseEntities',
             'projects',
-            'isCreate',
-            'receivers'
         ));
     }
 
@@ -308,7 +306,11 @@ class FileController extends Controller
      */
     public function update(UpdateFileRequest $request, File $file)
     {
-        $data = FileVersionService::withoutUnchanged($request->validated(), $file);
+        $validated = $request->validated();
+        $validated = $this->withMatrixColumns($validated, $file);
+        $validated = $this->withRecordCount($validated);
+
+        $data = FileVersionService::withoutUnchanged($validated, $file);
 
         $file->fill(Arr::only($data, FileVersionService::DATASET_FIELDS));
 
@@ -328,6 +330,66 @@ class FileController extends Controller
 
         return redirect()->route('files.edit', $file)
             ->with('success', 'File updated successfully.');
+    }
+
+    /**
+     * The one Matrix list stands for the columns list_type and matrice_dct. "keep" and the stored official pair
+     * change nothing, a code sets both, an empty choice clears both. Without the input nothing changes.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function withMatrixColumns(array $validated, File $file): array
+    {
+        if (! array_key_exists('matrix', $validated)) {
+            return $validated;
+        }
+
+        $choice = $validated['matrix'];
+        unset($validated['matrix']);
+
+        if ($choice === 'keep') {
+            return $validated;
+        }
+
+        if ($choice === null || $choice === '') {
+            return ['list_type' => null, 'matrice_dct' => null] + $validated;
+        }
+
+        $matrix = DctMatrix::from((int) $choice);
+
+        if (DctMatrix::isOfficialPair($file->list_type, $file->matrice_dct) && (int) $file->matrice_dct === $matrix->value) {
+            return $validated;
+        }
+
+        return ['list_type' => $matrix->label(), 'matrice_dct' => $matrix->value] + $validated;
+    }
+
+    /**
+     * One count on the page: when it is the number the page showed, neither number_of_records nor analysis_number
+     * changes, otherwise both get the submitted number.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function withRecordCount(array $validated): array
+    {
+        $shown = $validated['count_shown'] ?? null;
+        unset($validated['count_shown']);
+
+        if (! array_key_exists('number_of_records', $validated)) {
+            return $validated;
+        }
+
+        if (FileVersionService::comparable($validated['number_of_records']) === FileVersionService::comparable($shown)) {
+            unset($validated['number_of_records']);
+
+            return $validated;
+        }
+
+        $count = $validated['number_of_records'] ?? 0;
+
+        return ['number_of_records' => $count, 'analysis_number' => $count] + $validated;
     }
 
     /**
@@ -610,22 +672,16 @@ class FileController extends Controller
     }
 
     /**
-     * Rescan file to update main_id_from, main_id_to, and number_of_records.
+     * Count the records of a dataset again in the table of its database. Super administrators only.
      *
      * @return RedirectResponse
      */
     public function rescan(File $file, FileRescanService $rescanService)
     {
+        $file->loadMissing('databaseEntity');
         $result = $rescanService->rescan($file);
 
-        if ($result['success']) {
-            return redirect()->back()->with('success', $result['message'].
-                ' Records: '.number_format($result['data']['number_of_records']).
-                ', ID range: '.number_format($result['data']['main_id_from'] ?? 0).
-                ' - '.number_format($result['data']['main_id_to'] ?? 0));
-        }
-
-        return redirect()->back()->with('error', $result['message']);
+        return redirect()->back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     /**

@@ -1,4 +1,4 @@
-{{-- Records and ID ranges card. Expects $file and $mode ('view', 'edit' or 'create'). --}}
+{{-- Records and ID ranges card. Expects $file and $mode ('view' or 'create'). The edit page is edit.blade.php. --}}
 @php
   $editable = $mode !== 'view';
   $recordFields = ['number_of_records', 'analysis_number', 'source_number', 'method_number', 'main_id_from', 'main_id_to', 'source_id_from', 'source_id_to', 'method_id_from', 'method_id_to'];
@@ -9,17 +9,6 @@
   $numberDisplay = fn ($value) => ($value === null || $value === '') ? null : number_format((float) $value, 0, '.', ' ');
 @endphp
 <x-files.card title="Records and ID ranges" :collapsible="$mode === 'create'" :open="$recordsOpen">
-  @if($mode === 'edit' && $file->database_entity_id)
-    <x-slot name="actions">
-      <a
-        href="{{ route('files.rescan', $file) }}"
-        onclick="event.preventDefault(); if(confirm('Rescan this file? This will update the ID range and record count.')) { document.getElementById('rescan-form-{{ $file->id }}').submit(); }"
-        title="Recalculate main_id_from, main_id_to and number_of_records from the database."
-        class="cursor-pointer rounded-md bg-gray-600 px-4 py-2 text-sm text-white transition hover:bg-gray-700"
-      >Rescan</a>
-    </x-slot>
-  @endif
-
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     @foreach(['number_of_records' => 'Number of Records', 'analysis_number' => 'Analysis Number', 'source_number' => 'Source Number', 'method_number' => 'Method Number'] as $key => $label)
       <x-files.field :name="$key" type="number" :label="$label" :editable="$editable" :value="$numberValue($key, $key === 'number_of_records')" :display="$numberDisplay($file->{$key})" :mono="true" />

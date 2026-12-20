@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Backend;
 
 use App\Models\Backend\FileVersion;
+use App\Services\Backend\FileVersionService;
 use Illuminate\Contracts\Validation\Validator;
 
 /**
@@ -22,7 +23,7 @@ abstract class VersionActionRequest extends DctFormRequest
 
     protected function getRedirectUrl(): string
     {
-        return route('files.show', $this->route('file'));
+        return FileVersionService::returnUrl($this->route('file'), $this->input('return_to'));
     }
 
     protected function failedValidation(Validator $validator): void
