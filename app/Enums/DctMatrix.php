@@ -22,6 +22,13 @@ enum DctMatrix: int
     case OutdoorAir = 10;
     case DrinkingWater = 100;
 
+    /**
+     * Databases (`database_entities.code`) whose datasets have a matrix.
+     *
+     * @var list<string>
+     */
+    public const DATABASE_CODES = ['empodat', 'empodat_suspect', 'arbg', 'arbg.bacteria', 'arbg.gene', 'passive', 'indoor', 'bioassay', 'literature', 'sars'];
+
     public function label(): string
     {
         return match ($this) {

@@ -13,18 +13,18 @@ $paths = [
     'attach' => 'M18.375 12.739l-7.693 7.693a4.5 4.5 0 01-6.364-6.364l10.94-10.94A3 3 0 1119.5 7.372L8.552 18.32m.009-.01l-.01.01m5.699-9.941l-7.81 7.81a1.5 1.5 0 002.112 2.13',
 ];
 $toneClasses = $tone === 'danger' ? 'text-red-600' : 'text-gray-600 hover:text-gray-900';
-$classes = 'inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-gray-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500 transition '.$toneClasses;
+$classes = 'inline-flex h-5 w-5 items-center justify-center rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500 transition '.$toneClasses;
 @endphp
 
 @if($href)
   <a href="{{ $href }}" title="{{ $label }}" aria-label="{{ $label }}" {{ $attributes->merge(['class' => $classes]) }}>
-    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" d="{{ $paths[$icon] }}" />
     </svg>
   </a>
 @else
   <button type="button" title="{{ $label }}" aria-label="{{ $label }}" {{ $attributes->merge(['class' => $classes]) }}>
-    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" d="{{ $paths[$icon] }}" />
     </svg>
   </button>

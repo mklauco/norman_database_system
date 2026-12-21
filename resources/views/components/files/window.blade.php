@@ -29,7 +29,7 @@ $versionError = $owns ? $errors->getBag('version')->first('version') : null;
 
     @if($withVersion)
       <p class="mb-4 text-sm text-gray-600">
-        Version <span class="font-mono" x-text="'#' + v.id"></span>
+        Version <span class="font-mono" x-text="v.id === 'dataset' ? '' : '#' + v.id"></span>
         <span class="font-semibold text-gray-900" x-text="v.label"></span>
       </p>
     @endif

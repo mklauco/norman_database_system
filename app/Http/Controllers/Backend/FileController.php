@@ -203,26 +203,25 @@ class FileController extends Controller
     }
 
     /**
-     * Show the form for creating a new file.
+     * Show the form for creating a new dataset with its first version.
      *
      * @return View
      */
     public function create()
     {
-        $file = new File;
         $templates = Template::where('is_active', true)->orderBy('name')->get();
         $databaseEntities = DatabaseEntity::orderBy('name')->get();
         $projects = Project::orderBy('name')->get();
-        $isCreate = true;
         $receivers = $this->versions->receivers();
+        $this->rememberCreateOrigin();
+        $backUrl = $this->createOriginUrl() ?? route('files.index');
 
         return view('backend.files.upsert', compact(
-            'file',
             'templates',
             'databaseEntities',
             'projects',
-            'isCreate',
-            'receivers'
+            'receivers',
+            'backUrl',
         ));
     }
 
@@ -235,7 +234,7 @@ class FileController extends Controller
     {
         try {
             $file = $this->versions->createDataset(
-                $request->validated(),
+                $this->withNewMatrixColumns($request->validated()),
                 $request->file('file'),
                 $request->user(),
             );
@@ -251,8 +250,66 @@ class FileController extends Controller
                 ->with('error', 'The file could not be saved. Nothing was saved. Choose the file again and try once more. If it keeps failing, tell the administrator.');
         }
 
+        $origin = $this->createOriginUrl();
+        session()->forget('files_create_origin');
+
+        if ($origin !== null) {
+            return redirect()->to($origin)->with('success', 'Dataset '.$file->id.' uploaded.');
+        }
+
         return redirect()->route('files.show', $file)
-            ->with('success', 'File uploaded successfully');
+            ->with('success', 'Dataset '.$file->id.' uploaded.');
+    }
+
+    /**
+     * Remembers the list of datasets (with its filters) when the upload page is opened from it. Any other previous
+     * page (the upload page itself after an error) keeps what is remembered.
+     */
+    private function rememberCreateOrigin(): void
+    {
+        $previous = parse_url(url()->previous());
+
+        if (! is_array($previous) || ($previous['host'] ?? null) !== request()->getHost()) {
+            return;
+        }
+
+        if (($previous['path'] ?? '') === route('files.index', [], false)) {
+            session(['files_create_origin' => $previous['query'] ?? '']);
+        }
+    }
+
+    /**
+     * The remembered list of datasets, or null when the upload page was not opened from it.
+     */
+    private function createOriginUrl(): ?string
+    {
+        $query = session('files_create_origin');
+
+        if (! is_string($query)) {
+            return null;
+        }
+
+        return route('files.index').($query === '' ? '' : '?'.$query);
+    }
+
+    /**
+     * The one Matrix list of a new dataset fills list_type (the name) and matrice_dct (the code). Empty clears both.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function withNewMatrixColumns(array $validated): array
+    {
+        $choice = $validated['matrix'] ?? null;
+        unset($validated['matrix']);
+
+        if ($choice === null || $choice === '') {
+            return ['list_type' => null, 'matrice_dct' => null] + $validated;
+        }
+
+        $matrix = DctMatrix::from((int) $choice);
+
+        return ['list_type' => $matrix->label(), 'matrice_dct' => $matrix->value] + $validated;
     }
 
     /**
@@ -290,9 +347,12 @@ class FileController extends Controller
         $databaseEntities = DatabaseEntity::orderBy('name')->get();
         $projects = Project::orderBy('name')->get();
         $file->load(['databaseEntity', 'uploader']);
+        $this->rememberOrigin($file);
+        $backUrl = $this->originUrl($file);
 
         return view('backend.files.edit', $this->versions->pageData($file) + compact(
             'file',
+            'backUrl',
             'templates',
             'databaseEntities',
             'projects',
@@ -328,8 +388,45 @@ class FileController extends Controller
 
         $file->save();
 
-        return redirect()->route('files.edit', $file)
-            ->with('success', 'File updated successfully.');
+        return redirect()->to($this->originUrl($file))
+            ->with('success', 'Dataset '.$file->id.' saved.');
+    }
+
+    /**
+     * Remembers the page the edit page was opened from: the list with its filters, or the view page of the dataset.
+     * Any other previous page (the edit page itself after a version action, a login) keeps what is remembered.
+     */
+    private function rememberOrigin(File $file): void
+    {
+        $previous = parse_url(url()->previous());
+
+        if (! is_array($previous) || ($previous['host'] ?? null) !== request()->getHost()) {
+            return;
+        }
+
+        $path = $previous['path'] ?? '';
+
+        if ($path === route('files.index', [], false)) {
+            session(['files_edit_origin.'.$file->id => ['page' => 'list', 'query' => $previous['query'] ?? '']]);
+        } elseif ($path === route('files.show', $file, false)) {
+            session(['files_edit_origin.'.$file->id => ['page' => 'view', 'query' => '']]);
+        }
+    }
+
+    /**
+     * Where "Save dataset" and "Cancel" go. Only the two known pages are possible, without an origin the view page.
+     */
+    private function originUrl(File $file): string
+    {
+        $origin = session('files_edit_origin.'.$file->id);
+
+        if (($origin['page'] ?? null) !== 'list') {
+            return route('files.show', $file);
+        }
+
+        $query = $origin['query'] ?? '';
+
+        return route('files.index').($query === '' ? '' : '?'.$query);
     }
 
     /**

@@ -509,14 +509,53 @@ class FileVersionService
                 throw $this->refuse('A deleted version cannot be changed. Restore it first.');
             }
 
-            $allowed = $user->hasRole('super_admin')
-                ? [...self::DELIVERY_FIELDS, ...self::PROCESSING_FIELDS]
-                : self::DELIVERY_FIELDS;
-
-            $current->fill(self::withoutUnchanged(Arr::only($data, $allowed), $current))->save();
+            $current->fill($this->changedDetails($data, $current, $user))->save();
 
             return $current;
         });
+    }
+
+    /**
+     * "Edit" of an existing dataset without a recorded version: its current file becomes the first recorded version,
+     * together with the details. Without any change nothing is recorded.
+     *
+     * @param  array<string, mixed>  $data  validated() of the request
+     */
+    public function updateExistingDataset(File $file, array $data, User $user): FileVersion
+    {
+        return DB::transaction(function () use ($file, $data, $user): FileVersion {
+            $locked = $this->lockFile($file);
+
+            if (FileVersion::query()->where('file_id', $locked->id)->exists()) {
+                throw $this->refuse('Somebody has recorded a version of this dataset in the meantime. Close this window and edit that version.');
+            }
+
+            $first = $this->copyDataset($locked);
+            $details = $this->changedDetails($data, $first, $user);
+
+            if ($details === []) {
+                throw $this->refuse('Nothing was filled in, so nothing was saved.');
+            }
+
+            $first->fill($details)->save();
+
+            return $first;
+        });
+    }
+
+    /**
+     * The details that differ from the stored ones. Processing details only for a super_admin.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function changedDetails(array $data, FileVersion $version, User $user): array
+    {
+        $allowed = $user->hasRole('super_admin')
+            ? [...self::DELIVERY_FIELDS, ...self::PROCESSING_FIELDS]
+            : self::DELIVERY_FIELDS;
+
+        return self::withoutUnchanged(Arr::only($data, $allowed), $version);
     }
 
     /**

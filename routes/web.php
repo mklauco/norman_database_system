@@ -137,6 +137,7 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::scopeBindings()->where(['file' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}'])->group(function () {
             Route::post('files/{file}/versions', [FileVersionController::class, 'store'])->middleware('throttle:dct-uploads')->name('files.versions.store');
             Route::post('files/{file}/attach-file', [FileVersionController::class, 'attachFile'])->middleware('throttle:dct-uploads')->name('files.versions.attach-file');
+            Route::patch('files/{file}/versions', [FileVersionController::class, 'updateExistingDataset'])->name('files.versions.update-existing');
             Route::patch('files/{file}/versions/{version}', [FileVersionController::class, 'update'])->name('files.versions.update');
             Route::post('files/{file}/versions/{version}/replace-file', [FileVersionController::class, 'replaceFile'])->middleware('throttle:dct-uploads')->name('files.versions.replace-file');
             Route::get('files/{file}/versions/{version}/download', [FileVersionController::class, 'download'])->name('files.versions.download');

@@ -8,8 +8,7 @@
   $uploadedBy = $val('uploaded_by', $file->uploaded_by);
   $number = fn (mixed $value): ?string => ($value === null || $value === '') ? null : number_format((float) $value, 0, '.', ' ');
 
-  $matrixCodes = ['empodat', 'empodat_suspect', 'arbg', 'arbg.bacteria', 'arbg.gene', 'passive', 'indoor', 'bioassay', 'literature', 'sars'];
-  $matrixEntityIds = $databaseEntities->whereIn('code', $matrixCodes)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+  $matrixEntityIds = $databaseEntities->whereIn('code', \App\Enums\DctMatrix::DATABASE_CODES)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
   $rescanByEntity = $databaseEntities->mapWithKeys(fn ($entity): array => [$entity->id => \App\Services\Backend\RescanTargets::find($entity->code)?->toPage()])->all();
   $savedTarget = \App\Services\Backend\RescanTargets::find($file->databaseEntity?->code);
   $sharedNames = $databaseEntities->groupBy('name')->filter(fn ($group): bool => $group->count() > 1)->keys()->all();
@@ -49,27 +48,12 @@
 
   <div class="py-4">
     <div class="w-full space-y-4 px-4 sm:px-6 lg:px-8">
-      @if(session('success'))
-        <div class="rounded-sm border border-green-400 bg-green-100 p-4 text-green-700" role="status">{{ session('success') }}</div>
-      @endif
-      @if(session('error'))
-        <div class="rounded-sm border border-red-400 bg-red-100 p-4 text-red-700" role="alert">{{ session('error') }}</div>
-      @endif
-      @if($errors->any())
-        <div class="rounded-sm border border-red-400 bg-red-100 p-4 text-red-700" role="alert">
-          <p class="font-medium">The dataset was not saved. Please correct the following:</p>
-          <ul class="mt-1 list-inside list-disc">
-            @foreach($errors->all() as $error)
-              <li>{{ $error }}</li>
-            @endforeach
-          </ul>
-        </div>
-      @endif
-
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <span class="rounded-sm bg-gray-200 px-3 py-1 font-mono text-lg font-bold text-gray-900">ID: {{ $file->id }}</span>
-          <h1 class="mt-2 break-words text-2xl font-semibold text-gray-900">{{ $title }}</h1>
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="rounded-sm bg-gray-200 px-3 py-1 font-mono text-lg font-bold text-gray-900">ID: {{ $file->id }}</span>
+            <h1 class="min-w-0 break-words text-2xl font-semibold text-gray-900">{{ $title }}</h1>
+          </div>
           <p class="text-sm text-gray-600">Edit dataset</p>
         </div>
         <div class="flex flex-col items-start gap-2 sm:items-end">
@@ -78,7 +62,7 @@
         </div>
       </header>
 
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start min-[112.5rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start min-[112.5rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         {{-- Table files, one form: Dataset and Administration. Side by side on a wide screen. --}}
         <form
           id="dataset-form"
@@ -163,7 +147,7 @@
 
           <section aria-labelledby="administration-heading" class="min-w-0 rounded-lg border border-gray-200 bg-gray-50 p-5">
             <h2 id="administration-heading" class="text-lg font-semibold text-gray-800">Administration</h2>
-            <p class="text-sm text-gray-600">Where the records are in the database. Filled in after the data is loaded.</p>
+            <p class="text-sm font-medium text-red-700">Where the records are in the database. Filled in after the data is loaded.</p>
 
             @if($isSuperAdmin)
               <div class="mt-4 space-y-5">
@@ -236,49 +220,13 @@
               </div>
             @else
               <p class="mt-1 text-sm font-medium text-gray-700">Only a super administrator can change this part.</p>
-              <div class="mt-4 space-y-5">
-                <div class="min-w-0">
-                  <h3 class="text-sm font-semibold text-gray-800">Records in the database</h3>
-                  <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(8rem,auto)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] sm:gap-x-3 sm:gap-y-2">
-                    <div class="hidden sm:contents" aria-hidden="true">
-                      <span></span>
-                      <span class="text-xs font-medium text-gray-600">Count</span>
-                      <span class="text-xs font-medium text-gray-600">First ID</span>
-                      <span class="text-xs font-medium text-gray-600">Last ID</span>
-                    </div>
-                    @foreach($recordRows as $row)
-                      @php
-                        $rowTable = match ($row['label']) {
-                            'Records' => $savedTarget?->table,
-                            'Data sources' => $savedTarget?->sourceTable,
-                            default => $savedTarget?->methodTable,
-                        };
-                      @endphp
-                      <div class="grid grid-cols-1 gap-1 rounded-md border border-gray-200 bg-white p-3 sm:contents">
-                        <div class="min-w-0 text-sm font-medium text-gray-800">
-                          {{ $row['label'] }}
-                          @if($rowTable)
-                            <span class="block font-mono text-xs font-normal text-gray-500">{{ $rowTable }}</span>
-                          @endif
-                        </div>
-                        @foreach(['count', 'from', 'to'] as $part)
-                          <div class="min-w-0 font-mono text-sm text-gray-900">{{ $number($part === 'count' && $row['label'] === 'Records' ? $shownCount : $file->{$row[$part]}) ?? 'Unknown' }}</div>
-                        @endforeach
-                      </div>
-                    @endforeach
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
-                  <x-files.field class="sm:col-span-2" name="note" type="textarea" label="Internal note" :editable="false" :value="$file->note" />
-                </div>
-              </div>
+              @include('backend.files.partials._administration_values')
             @endif
           </section>
 
           <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 pt-4 min-[112.5rem]:col-span-2">
             <a
-              href="{{ route('files.show', $file) }}"
+              href="{{ $backUrl }}"
               class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500"
             >Cancel</a>
             <button type="submit" x-bind:disabled="sending" class="btn-submit disabled:cursor-not-allowed disabled:opacity-50">
@@ -290,7 +238,7 @@
 
         {{-- Table file_versions, outside the dataset form --}}
         <div id="versions-area" class="min-w-0 scroll-mt-4 rounded-lg border border-gray-300 border-t-4 border-t-lime-600 bg-white p-5">
-          @include('backend.files.partials._versions', ['variant' => 'cards', 'returnTo' => 'edit', 'guardForm' => 'dataset-form'])
+          @include('backend.files.partials._versions', ['returnTo' => 'edit', 'guardForm' => 'dataset-form'])
         </div>
       </div>
 

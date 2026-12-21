@@ -151,7 +151,7 @@
     @foreach($versions as $version)
       <template x-if="current === {{ $version->id }}">
         <div>
-          <p class="mb-3 text-sm text-gray-600">Version <span class="font-mono">#{{ $version->id }}</span> <span class="font-semibold text-gray-900">{{ $version->label() }}</span></p>
+          <p class="mb-3 text-sm text-gray-600">Version <span class="font-semibold text-gray-900">{{ $version->label() }}</span> <span class="text-xs text-gray-400">(internal ID: <span class="font-mono">{{ $version->id }}</span>)</span></p>
           @php $historyAudits = $versionAudits->get($version->id, collect()); @endphp
           @if($historyAudits->isNotEmpty())
             <div class="max-h-[60vh] overflow-y-auto">

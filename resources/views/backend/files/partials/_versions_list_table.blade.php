@@ -1,16 +1,16 @@
-{{-- The versions as a table (view page). Variables come from _versions. --}}
+{{-- The versions as a table. Variables come from _versions. --}}
 @use('App\Models\Backend\FileVersion')
-  <div class="overflow-x-auto rounded-lg border border-gray-200">
-    <table class="w-full min-w-[48rem] text-left text-sm">
+  <div class="overflow-x-auto">
+    <table class="table-standard w-full min-w-[32rem]">
       <thead>
         <tr class="bg-gray-600 text-white">
-          <th scope="col" class="px-3 py-2 font-medium">Version</th>
-          <th scope="col" class="px-3 py-2 font-medium whitespace-nowrap">Received</th>
-          <th scope="col" class="px-3 py-2 font-medium whitespace-nowrap">Processed</th>
-          <th scope="col" class="px-3 py-2 text-right font-medium whitespace-nowrap">Actions</th>
+          <th scope="col" class="px-2 py-1 text-left">Version</th>
+          <th scope="col" class="px-2 py-1 text-left whitespace-nowrap">Received</th>
+          <th scope="col" class="px-2 py-1 text-left whitespace-nowrap">Processed</th>
+          <th scope="col" class="px-2 py-1 text-center whitespace-nowrap">Actions</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-200">
+      <tbody>
         @forelse($versions as $version)
           @php
             $status = $version->status($datasetHasProcessedVersion);
@@ -20,10 +20,9 @@
             $sentence = $version->is_first_recorded ? $version->firstRecordedSentence() : null;
             $sender = $version->senderName();
           @endphp
-          <tr class="align-top {{ $version->is_deleted ? 'bg-gray-100 text-gray-500' : 'bg-white' }}">
-            <td class="px-3 py-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-xs text-gray-500">#{{ $version->id }}</span>
+          <tr class="@if($loop->odd) bg-slate-100 @else bg-slate-200 @endif hover:bg-slate-300 transition {{ $version->is_deleted ? 'text-gray-500' : '' }}">
+            <td class="px-2 py-1">
+              <div class="flex flex-wrap items-center gap-1.5">
                 @if($version->version_name)
                   <span class="font-semibold text-gray-900">{{ $version->version_name }}</span>
                 @endif
@@ -34,10 +33,10 @@
               @if($sentence)
                 <p class="mt-1 text-xs text-gray-600">{{ $sentence }}</p>
               @endif
-              <div class="mt-1 break-all text-gray-700">
+              <div class="break-all text-gray-700">
                 {{ $version->file_name ?: $unknown }}
                 @if($missing)
-                  <span class="ml-1 rounded-sm bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">File missing</span>
+                  <span class="ml-1 inline-block whitespace-nowrap rounded-sm bg-red-100 px-1 py-0.5 text-xs font-medium text-red-800">File missing</span>
                 @endif
               </div>
               @if($version->is_file_replaced)
@@ -48,8 +47,9 @@
                   <span>The file of this version was replaced on <span class="font-mono">{{ $version->uploaded_at ? $version->uploaded_at->format('Y-m-d') : $unknown }}</span> by {{ $version->uploader ? $personName($version->uploader) : $unknown }}.</span>
                 </p>
               @endif
+              <div class="mt-0.5 text-xs text-gray-400">Internal ID: <span class="font-mono">{{ $version->id }}</span></div>
             </td>
-            <td class="px-3 py-3 whitespace-nowrap">
+            <td class="px-2 py-1 whitespace-nowrap">
               @if($version->received_at)
                 <div class="font-mono">{{ $version->received_at->format('Y-m-d') }}</div>
               @else
@@ -57,9 +57,9 @@
               @endif
               <div class="text-xs text-gray-600">{{ $sender ?: $unknown }}</div>
             </td>
-            <td class="px-3 py-3 whitespace-nowrap">
-              <div class="flex items-center gap-3">
-                <span class="inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium {{ $statusClasses[$status] ?? 'bg-gray-200 text-gray-800' }}">{{ $status }}</span>
+            <td class="px-2 py-1 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center rounded-sm px-1 py-0.5 text-xs font-medium {{ $statusClasses[$status] ?? 'bg-gray-200 text-gray-800' }}">{{ $status }}</span>
                 @if($isSuper)
                   <button
                     type="button"
@@ -69,15 +69,15 @@
                     title="{{ $locked ? 'A rejected or deleted version cannot be switched.' : ($version->is_processed ? 'Switch off' : 'Switch on') }}"
                     @disabled($locked)
                     x-on:click="openWin('{{ $version->is_processed ? 'unprocess' : 'process' }}', {{ $version->id }})"
-                    class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 {{ $version->is_processed ? 'bg-green-600' : 'bg-gray-300' }}"
+                    class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 {{ $version->is_processed ? 'bg-green-600' : 'bg-gray-300' }}"
                   >
-                    <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition {{ $version->is_processed ? 'translate-x-5' : 'translate-x-0.5' }}"></span>
+                    <span class="inline-block h-3 w-3 rounded-full bg-white shadow transition {{ $version->is_processed ? 'translate-x-3.5' : 'translate-x-0.5' }}"></span>
                   </button>
                 @endif
               </div>
             </td>
-            <td class="px-3 py-3">
-              <div class="flex items-center justify-end gap-1">
+            <td class="px-2 py-1">
+              <div class="flex items-center justify-center gap-1">
                 <x-files.icon-action icon="view" label="View" x-on:click="openWin('view', {{ $version->id }})" />
                 @unless($version->is_deleted)
                   <x-files.icon-action icon="edit" label="Edit" x-on:click="openWin('edit', {{ $version->id }})" />
@@ -110,22 +110,23 @@
             </td>
           </tr>
         @empty
-          <tr class="bg-white align-top">
-            <td class="px-3 py-3">
+          <tr class="bg-slate-100 hover:bg-slate-300 transition">
+            <td class="px-2 py-1">
               <div class="break-all text-gray-700">
                 {{ $file->original_name ?: $unknown }}
                 @if($currentFileMissing)
-                  <span class="ml-1 rounded-sm bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">File missing</span>
+                  <span class="ml-1 inline-block whitespace-nowrap rounded-sm bg-red-100 px-1 py-0.5 text-xs font-medium text-red-800">File missing</span>
                 @endif
               </div>
             </td>
-            <td class="px-3 py-3 italic text-gray-500 whitespace-nowrap">{{ $unknown }}</td>
-            <td class="px-3 py-3 whitespace-nowrap">
-              <span class="inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium {{ $statusClasses[FileVersion::STATUS_PROCESSED] }}">{{ FileVersion::STATUS_PROCESSED }}</span>
+            <td class="px-2 py-1 italic text-gray-500 whitespace-nowrap">{{ $unknown }}</td>
+            <td class="px-2 py-1 whitespace-nowrap">
+              <span class="inline-flex items-center rounded-sm px-1 py-0.5 text-xs font-medium {{ $statusClasses[FileVersion::STATUS_PROCESSED] }}">{{ FileVersion::STATUS_PROCESSED }}</span>
             </td>
-            <td class="px-3 py-3">
-              <div class="flex items-center justify-end gap-1">
+            <td class="px-2 py-1">
+              <div class="flex items-center justify-center gap-1">
                 <x-files.icon-action icon="view" label="View" x-on:click="openWin('view', 'dataset')" />
+                <x-files.icon-action icon="edit" label="Edit" x-on:click="openWin('edit', 'dataset')" />
                 @if($currentFileMissing)
                   <x-files.icon-action icon="attach" label="Attach file" x-on:click="openWin('attach', null)" />
                 @else

@@ -14,6 +14,7 @@ use App\Http\Requests\Backend\RestoreVersionRequest;
 use App\Http\Requests\Backend\StoreFileVersionRequest;
 use App\Http\Requests\Backend\UnprocessVersionRequest;
 use App\Http\Requests\Backend\UnrejectVersionRequest;
+use App\Http\Requests\Backend\UpdateExistingDatasetVersionRequest;
 use App\Http\Requests\Backend\UpdateFileVersionRequest;
 use App\Models\Backend\File;
 use App\Models\Backend\FileVersion;
@@ -68,6 +69,15 @@ class FileVersionController extends Controller
         return $this->done($file, 'edit', $version->id, 'Version saved.', fn () => $this->versions->updateVersion(
             $file,
             $version,
+            $request->validated(),
+            $request->user(),
+        ));
+    }
+
+    public function updateExistingDataset(UpdateExistingDatasetVersionRequest $request, File $file): RedirectResponse
+    {
+        return $this->done($file, 'edit', null, 'Version saved.', fn () => $this->versions->updateExistingDataset(
+            $file,
             $request->validated(),
             $request->user(),
         ));

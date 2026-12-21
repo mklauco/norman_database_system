@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Backend;
 
+use App\Enums\DctMatrix;
+use Illuminate\Validation\Rule;
+
 /**
  * "Upload New File": the dataset, its first file and the delivery details.
  */
@@ -14,9 +17,22 @@ class StoreFileRequest extends DctFormRequest
      */
     public function rules(): array
     {
-        return $this->datasetRules()
+        $dataset = $this->datasetRules() + [
+            'matrix' => ['nullable', Rule::in(array_keys(DctMatrix::options()))],
+        ];
+
+        if (! $this->isSuperAdmin()) {
+            $dataset = array_diff_key($dataset, array_flip(UpdateFileRequest::ADMINISTRATION_FIELDS));
+        }
+
+        return $dataset
             + $this->deliveryRules(['sender_last_name', 'received_by', 'received_at'])
             + $this->uploadRules();
+    }
+
+    private function isSuperAdmin(): bool
+    {
+        return $this->user()?->hasRole('super_admin') ?? false;
     }
 
     /**
@@ -24,7 +40,7 @@ class StoreFileRequest extends DctFormRequest
      */
     public function after(): array
     {
-        return $this->idRangeChecks();
+        return $this->isSuperAdmin() ? $this->idRangeChecks() : [];
     }
 
     /**
@@ -32,6 +48,8 @@ class StoreFileRequest extends DctFormRequest
      */
     public function messages(): array
     {
-        return $this->datasetMessages() + $this->uploadMessages();
+        return $this->datasetMessages() + $this->uploadMessages() + [
+            'matrix.in' => 'Choose a matrix from the list.',
+        ];
     }
 }

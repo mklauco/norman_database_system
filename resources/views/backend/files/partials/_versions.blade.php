@@ -1,5 +1,5 @@
 {{-- Versions and their windows. Expects $file, $versions, $datasetHasProcessedVersion, $versionAudits, $receivers, $processors, $currentFileMissing, $fallbackFileName.
-     Optional: $variant ('table' on the view page, 'cards' on the edit page), $returnTo ('show' or 'edit'), $guardForm (id of a form whose unsaved changes are checked before a window that saves). --}}
+     Optional: $returnTo ('show' or 'edit'), $guardForm (id of a form whose unsaved changes are checked before a window that saves). --}}
 @use('App\Models\Backend\FileVersion')
 @use('App\Services\Backend\FileVersionService')
 @php
@@ -167,14 +167,17 @@
   }
 
   if ($versions->isEmpty()) {
+      if ($openKey === 'edit') {
+          $openId = 'dataset';
+      }
       $payload['dataset'] = [
           'id' => 'dataset',
           'label' => $file->original_name ?: $unknown,
           'file_name' => $text($file->original_name),
           'is_processed' => true,
-          'urls' => [],
+          'urls' => ['update' => route('files.versions.update-existing', $file)],
           'req' => ['name' => false, 'delivery' => false, 'processed_by' => false, 'processed_at' => false],
-          'defaults' => [],
+          'defaults' => ['edit' => ['processing_notes' => $text($file->processing_notes)]],
           'view' => [
               $row('File name', $file->original_name, false, true),
               $row('File path', $file->file_path, true, true),
@@ -186,10 +189,9 @@
       ];
   }
 
-  $variant = $variant ?? 'table';
   $returnTo = $returnTo ?? 'show';
   $guardForm = $guardForm ?? null;
-  $addLabel = $variant === 'cards' ? 'Upload new version' : 'Add version';
+  $addLabel = 'Upload new version';
 
   $config = [
       'returnTo' => $returnTo,
@@ -218,31 +220,18 @@
 
 @include('backend.files.partials._versions_script')
 
-@if($variant === 'cards')
 <section class="min-w-0" aria-labelledby="versions-heading" x-data="dctVersions(@js($config))">
-  <div class="flex flex-col gap-3">
+  <div class="flex items-start justify-between gap-3">
     <div>
       <h2 id="versions-heading" class="text-xl font-semibold text-gray-900">Versions</h2>
       <p class="mt-1 text-sm text-gray-600">The DCT files received for this dataset</p>
     </div>
-    <button type="button" class="btn-submit w-full text-center" x-on:click="openWin('add')">Upload new version</button>
+    <button type="button" class="btn-submit shrink-0 text-sm" x-on:click="openWin('add')">Upload new version</button>
   </div>
 
   <div class="mt-4">
-    @include('backend.files.partials._versions_list_cards')
+    @include('backend.files.partials._versions_list_table')
   </div>
 
   @include('backend.files.partials._versions_windows')
 </section>
-@else
-<section class="mt-8" aria-labelledby="versions-heading" x-data="dctVersions(@js($config))">
-  <div class="mb-3 flex items-center justify-between gap-3">
-    <h3 id="versions-heading" class="text-lg font-semibold text-gray-800">Versions</h3>
-    <button type="button" class="btn-submit text-sm" x-on:click="openWin('add')">Add version</button>
-  </div>
-
-  @include('backend.files.partials._versions_list_table')
-
-  @include('backend.files.partials._versions_windows')
-</section>
-@endif
