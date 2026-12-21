@@ -86,6 +86,7 @@
       <header class="bg-white shadow-sm">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
           {{ $header }}
+          <x-manual-links />
         </div>
       </header>
     @endisset

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Http\Controllers\Backend\FileVersionController;
+use App\Models\Backend\Manual;
+use App\Policies\ManualPolicy;
 use App\Rules\NotExamplePassword;
 use App\Rules\PasswordWithoutNorman;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -47,6 +49,8 @@ class AppServiceProvider extends ServiceProvider
     {
         //
         Paginator::useTailwind();
+
+        Gate::policy(Manual::class, ManualPolicy::class);
 
         RateLimiter::for('susdat-batch-convert', function (Request $request): Limit {
             $limit = $request->user()
