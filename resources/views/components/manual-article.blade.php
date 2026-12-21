@@ -1,0 +1,2 @@
+@props(['html' => ''])
+<article {{ $attributes->class(['max-w-4xl text-gray-800 [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:mt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mt-6 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-4 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_a]:text-lime-700 [&_a]:underline [&_code]:font-mono [&_code]:bg-gray-100 [&_code]:px-1 [&_table]:my-3 [&_th]:border [&_th]:px-2 [&_th]:bg-slate-200 [&_td]:border [&_td]:px-2 [&_strong]:font-semibold']) }}>{!! $html !!}</article>
