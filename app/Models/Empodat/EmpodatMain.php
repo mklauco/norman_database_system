@@ -418,6 +418,11 @@ class EmpodatMain extends Model
         return $query->select('empodat_main.*')->distinct();
     }
 
+    /**
+     * Filter by files. The id bound is the first and last id of the selected files' records, read from the
+     * (file_id, id) index, so the id-ordered page walk starts at the first matching record instead of id 1.
+     * The file_id filter still decides which rows match.
+     */
     public function scopeByFiles($query, $fileIds)
     {
         // Convert to array if not already
@@ -429,8 +434,33 @@ class EmpodatMain extends Model
             return $query;
         }
 
-        // Filter by direct relationship via empodat_main.file_id
-        return $query->whereIn('empodat_main.file_id', $fileIds);
+        $query->whereIn('empodat_main.file_id', $fileIds);
+
+        $distinctIds = array_values(array_unique(array_filter(
+            array_map('intval', $fileIds),
+            fn (int $id): bool => $id > 0
+        )));
+
+        if ($distinctIds === []) {
+            return $query;
+        }
+
+        $bounds = DB::selectOne(
+            'select min(b.first_id) as first_id, max(b.last_id) as last_id
+            from unnest(?::bigint[]) as f(id)
+            cross join lateral (
+                select min(m.id) as first_id, max(m.id) as last_id
+                from empodat_main m
+                where m.file_id = f.id
+            ) b',
+            ['{'.implode(',', $distinctIds).'}']
+        );
+
+        if ($bounds !== null && $bounds->first_id !== null && $bounds->last_id !== null) {
+            $query->whereBetween('empodat_main.id', [(int) $bounds->first_id, (int) $bounds->last_id]);
+        }
+
+        return $query;
     }
 
     /**
