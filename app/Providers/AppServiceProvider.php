@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Backend\FileVersionController;
 use App\Rules\NotExamplePassword;
 use App\Rules\PasswordWithoutNorman;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -59,6 +60,15 @@ class AppServiceProvider extends ServiceProvider
                     ->withInput()
                     ->withErrors(['identifiers' => "Too many conversions, please try again in {$seconds} seconds."]);
             });
+        });
+
+        // Uploads of DCT files (new dataset, new version, attach, replace): one shared limit per user.
+        RateLimiter::for('dct-uploads', function (Request $request): Limit {
+            $limit = $request->user()
+                ? Limit::perMinute(10)->by('user:'.$request->user()->getAuthIdentifier())
+                : Limit::perMinute(10)->by('ip:'.$request->ip());
+
+            return $limit->response(fn (Request $request, array $headers) => FileVersionController::tooManyUploads($request, (int) ($headers['Retry-After'] ?? 60)));
         });
 
         // Implicitly grant "Super Admin" role all permissions

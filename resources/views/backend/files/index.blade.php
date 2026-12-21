@@ -7,17 +7,6 @@
     <div class="w-full mx-auto sm:px-6 lg:px-8">
       <div class="bg-white shadow-lg sm:rounded-lg">
         <div class="p-6 text-gray-900">
-          <!-- Flash Messages -->
-          @if(session('success'))
-            <div class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-sm">
-              {{ session('success') }}
-            </div>
-          @endif
-          @if(session('error'))
-            <div class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-sm">
-              {{ session('error') }}
-            </div>
-          @endif
 
           <!-- File Actions -->
           <div class="mb-6 flex justify-between items-center">
@@ -27,6 +16,7 @@
                 $exportParams = array_filter([
                     'database_entity_id' => $databaseEntityId,
                     'search' => $search,
+                    'version_filter' => $versionFilter,
                     'sort' => $sort,
                     'direction' => $direction,
                 ], fn($v) => $v !== '' && $v !== null);
@@ -88,11 +78,24 @@
                     class="mt-1 block w-full border border-gray-300 rounded-md shadow-xs py-2 px-3 focus:outline-hidden focus:ring-gray-500 focus:border-gray-500 sm:text-sm">
                 </div>
 
+                <div class="flex items-end pb-2">
+                  <label for="version_filter" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700">
+                    <input type="checkbox"
+                      name="version_filter"
+                      id="version_filter"
+                      value="new_not_processed"
+                      {{ $versionFilter === 'new_not_processed' ? 'checked' : '' }}
+                      onchange="document.getElementById('filterForm').submit()"
+                      class="rounded-sm border-gray-300 text-lime-600 focus:ring-lime-500">
+                    New version not processed
+                  </label>
+                </div>
+
                 <div class="flex items-end">
                   <button type="submit" class="btn-submit px-4 py-2">
                     Search
                   </button>
-                  @if($search || $perPage != 100)
+                  @if($search || $versionFilter || $perPage != 100)
                     <a href="{{ route('files.index', ['database_entity_id' => $databaseEntityId]) }}" class="ml-2 px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
                       Clear
                     </a>
@@ -114,15 +117,18 @@
                instead of dumping it into one column.
                The widths below are sized to real content at text-xs:
                "Empodat Suspect", "Martin Klaučo", "2026-08-19", 11-digit ids.
-               They total 1358px, which is what min-w-[1360px] holds — below
-               that the container scrolls rather than scaling every column
-               down and pushing the Actions icons outside their cell. --}}
+               "Not processed yet" fills the 110px Version column.
+               They total 1468px with both optional columns shown, which is
+               what min-w-[1470px] holds — below that the container scrolls
+               rather than scaling every column down and pushing the Actions
+               icons outside their cell. --}}
           <div class="overflow-x-auto">
-            <table class="table-standard w-full min-w-[1360px] text-xs table-fixed">
+            <table class="table-standard w-full min-w-[1470px] text-xs table-fixed">
               <thead>
                 <tr class="bg-gray-600 text-white">
                   <th class="px-1 py-1 text-left w-[60px]">ID</th>
                   <th class="px-1 py-1 text-left w-[300px]">File Name</th>
+                  <th class="px-1 py-1 text-left w-[110px]">Version</th>
                   <th class="px-1 py-1 text-left w-[70px]">Project</th>
                   <th class="px-1 py-1 text-left w-[100px]">DB</th>
                   <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">ID From</th>
@@ -154,6 +160,7 @@
                   <tr class="@if ($loop->odd) bg-slate-100 @else bg-slate-200 @endif hover:bg-slate-300">
                     <td class="px-1 py-1 font-mono break-all">{{ $file->id }}</td>
                     <td class="px-1 py-1 wrap-break-word">{{ $file->original_name ?? $file->name ?? '-' }} @if($file->formatted_file_size)<span class="text-gray-500">({{ $file->formatted_file_size }})</span>@endif</td>
+                    <td class="px-1 py-1 wrap-break-word" title="{{ $file->version_label }}">{{ $file->version_label }}</td>
                     <td class="px-1 py-1 truncate" title="{{ $file->project->name ?? '' }}">{{ $file->project->name ?? '-' }}</td>
                     <td class="px-1 py-1 truncate" title="{{ $file->databaseEntity->name ?? '' }}">{{ $file->databaseEntity->name ?? '-' }}</td>
                     <td class="px-1 py-1 text-right font-mono whitespace-nowrap">{{ $file->main_id_from ? number_format($file->main_id_from, 0, '.', ' ') : '-' }}</td>
@@ -262,10 +269,11 @@
                         @else
                           <span class="block h-4 w-4" title="File not found on disk" aria-hidden="true"></span>
                         @endif
-                        @if($file->database_entity_id)
-                          <form action="{{ route('files.rescan', $file) }}" method="POST">
+                        @php $rescanTarget = auth()->user()?->hasRole('super_admin') ? \App\Services\Backend\RescanTargets::find($file->databaseEntity?->code) : null; @endphp
+                        @if($rescanTarget)
+                          <form action="{{ route('files.rescan', $file) }}" method="POST" onsubmit="return confirm('Count the records of this dataset in {{ $rescanTarget->table }} again?')">
                             @csrf
-                            <button type="submit" class="block text-purple-600 hover:text-purple-800" title="Rescan">
+                            <button type="submit" class="block text-purple-600 hover:text-purple-800" title="Rescan: count the records in {{ $rescanTarget->table }} again">
                               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                               </svg>
@@ -280,9 +288,9 @@
                   </tr>
                 @empty
                   @php
-                    // 12 base columns, plus the coverage column, plus the
+                    // 13 base columns, plus the coverage column, plus the
                     // super_admin-only rebuild column.
-                    $emptyColspan = 12
+                    $emptyColspan = 13
                         + ($showPrioritisationCoverage ? 1 : 0)
                         + ($showingEmpodatSuspect && auth()->user()?->hasRole('super_admin') ? 1 : 0);
                   @endphp
