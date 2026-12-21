@@ -23,11 +23,12 @@
                 <p class="text-gray-600 mb-4 text-sm">You do not have permission to access this resource.</p>
             @endif
 
-            <div class="mt-6 space-y-2">
+            <div class="mt-6 flex flex-col gap-2">
                 @guest
                     <a href="{{ route('login') }}" class="inline-block w-full px-4 py-2 text-white bg-slate-600 rounded-sm hover:bg-slate-700 transition-colors">
                         Login
                     </a>
+                    @include('errors.partials.go-back', ['goBackClass' => 'block w-full px-4 py-2 text-gray-700 bg-gray-100 rounded-sm hover:bg-gray-200 transition-colors'])
                     <a href="{{ route('home') }}" class="inline-block w-full px-4 py-2 text-gray-700 bg-gray-100 rounded-sm hover:bg-gray-200 transition-colors">
                         Go Home
                     </a>
@@ -35,9 +36,12 @@
                     <p class="text-sm text-gray-500 mb-4">
                         If you believe you should have access, please contact an administrator.
                     </p>
-                    <a href="{{ route('home') }}" class="inline-block px-4 py-2 text-white bg-slate-600 rounded-sm hover:bg-slate-700 transition-colors">
-                        Go Home
-                    </a>
+                    <div class="flex flex-wrap justify-center gap-2">
+                        @include('errors.partials.go-back')
+                        <a href="{{ route('home') }}" class="inline-block px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 font-bold rounded-sm shadow-sm transition-colors">
+                            Go Home
+                        </a>
+                    </div>
                 @endguest
             </div>
         </div>

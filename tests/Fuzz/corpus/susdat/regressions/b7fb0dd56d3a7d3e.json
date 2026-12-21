@@ -1,0 +1,23 @@
+{
+    "check": "lw_refusal",
+    "cause": "tampered_value_accepted: lw:searchType",
+    "detail": "50 suggestions returned for {\"search\":\"Ibuprofen\",\"searchType\":\"B\\u00e9nz\\u00e8ne\"} (accented letters in lw:searchType)",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the filter page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of susdat.substance-search from the filter page>\",\"updates\":{\"search\":\"Ibuprofen\",\"searchType\":\"B\\u00e9nz\\u00e8ne\"},\"calls\":[]}]}' 'http://127.0.0.1:8000/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "case": 17,
+        "field": "b64:bHc6c2VhcmNoVHlwZQ==",
+        "label": "b64:YWNjZW50ZWQgbGV0dGVycyBpbiBsdzpzZWFyY2hUeXBl",
+        "updates": {
+            "search": "b64:SWJ1cHJvZmVu",
+            "searchType": "b64:QsOpbnrDqG5l"
+        },
+        "expect": "b64:cmVmdXNl",
+        "type": "b64:c2VhcmNoVHlwZQ==",
+        "term": "b64:SWJ1cHJvZmVu",
+        "n": 166
+    }
+}

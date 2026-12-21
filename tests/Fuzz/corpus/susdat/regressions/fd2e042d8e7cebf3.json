@@ -1,0 +1,23 @@
+{
+    "check": "lw_suggestions",
+    "cause": "wrong_suggestions: name (lw:search)",
+    "detail": "double-encoded quote in lw:search: expected 0 ids [], component shows 50 ids [686,693,711,825,868,895,...]",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the filter page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of susdat.substance-search from the filter page>\",\"updates\":{\"search\":\"%27\",\"searchType\":\"name\"},\"calls\":[]}]}' 'http://127.0.0.1:8000/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "case": 23,
+        "field": "b64:bHc6c2VhcmNo",
+        "label": "b64:ZG91YmxlLWVuY29kZWQgcXVvdGUgaW4gbHc6c2VhcmNo",
+        "updates": {
+            "search": "b64:JTI3",
+            "searchType": "b64:bmFtZQ=="
+        },
+        "expect": "b64:c3VnZ2VzdA==",
+        "type": "b64:bmFtZQ==",
+        "term": "b64:JTI3",
+        "n": 265
+    }
+}

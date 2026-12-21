@@ -1,0 +1,41 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: substancesSearch",
+    "detail": "results page served for valid id and id that does not exist",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -e 'http://127.0.0.1:8000/susdat/substances/search/filter' -H 'Host: 127.0.0.1:8000' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8000/susdat/substances/search/search?searchSubstance=1&substancesSearch[]=196&substancesSearch[]=1126534'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' 'http://127.0.0.1:8000/susdat/substances/search/filter' | grep -A6 'bg-red-100 border border-red-400 text-red-700 px-4'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "path": "b64:L3N1c2RhdC9zdWJzdGFuY2VzL3NlYXJjaC9zZWFyY2g=",
+        "case": 6,
+        "field": "b64:c3Vic3RhbmNlc1NlYXJjaA==",
+        "label": "b64:dmFsaWQgaWQgYW5kIGlkIHRoYXQgZG9lcyBub3QgZXhpc3Q=",
+        "pairs": [
+            [
+                "b64:c2VhcmNoU3Vic3RhbmNl",
+                "b64:MQ=="
+            ],
+            [
+                "b64:c3Vic3RhbmNlc1NlYXJjaFtd",
+                "b64:MTk2"
+            ],
+            [
+                "b64:c3Vic3RhbmNlc1NlYXJjaFtd",
+                "b64:MTEyNjUzNA=="
+            ]
+        ],
+        "raw": null,
+        "extras": [],
+        "verdict": {
+            "kind": "b64:YmFk",
+            "faults": [
+                "b64:c3Vic3RhbmNlc1NlYXJjaA=="
+            ],
+            "anyOf": false
+        },
+        "n": 43
+    }
+}

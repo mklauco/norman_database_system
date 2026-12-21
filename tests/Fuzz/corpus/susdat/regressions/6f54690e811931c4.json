@@ -1,0 +1,46 @@
+{
+    "check": "outcome_bad",
+    "cause": "bad_input_accepted: searchFlags",
+    "detail": "results page served for two or more searches at once: categoriesSearch + sourcesSearch",
+    "phase": "search",
+    "curl": [
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -e 'http://127.0.0.1:8000/susdat/substances/search/filter' -H 'Host: 127.0.0.1:8000' -o /dev/null -w '%{http_code} %{redirect_url}\\n' 'http://127.0.0.1:8000/susdat/substances/search/search?searchCategory=1&categoriesSearch[]=4&searchSource=1&sourcesSearch=%5B%221%22%5D'",
+        "curl -sS -g -c /tmp/fz.jar -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' 'http://127.0.0.1:8000/susdat/substances/search/filter' | grep -A6 'bg-red-100 border border-red-400 text-red-700 px-4'"
+    ],
+    "descriptor": {
+        "kind": "b64:Z2V0",
+        "path": "b64:L3N1c2RhdC9zdWJzdGFuY2VzL3NlYXJjaC9zZWFyY2g=",
+        "case": 14,
+        "field": "b64:c2VhcmNoRmxhZ3M=",
+        "label": "b64:dHdvIG9yIG1vcmUgc2VhcmNoZXMgYXQgb25jZTogY2F0ZWdvcmllc1NlYXJjaCArIHNvdXJjZXNTZWFyY2g=",
+        "pairs": [
+            [
+                "b64:c2VhcmNoQ2F0ZWdvcnk=",
+                "b64:MQ=="
+            ],
+            [
+                "b64:Y2F0ZWdvcmllc1NlYXJjaFtd",
+                "b64:NA=="
+            ],
+            [
+                "b64:c2VhcmNoU291cmNl",
+                "b64:MQ=="
+            ],
+            [
+                "b64:c291cmNlc1NlYXJjaA==",
+                "b64:WyIxIl0="
+            ]
+        ],
+        "raw": null,
+        "extras": [],
+        "verdict": {
+            "kind": "b64:YmFk",
+            "faults": [
+                "b64:c2VhcmNoQ2F0ZWdvcnk=",
+                "b64:c2VhcmNoU291cmNl"
+            ],
+            "anyOf": true
+        },
+        "n": 107
+    }
+}
