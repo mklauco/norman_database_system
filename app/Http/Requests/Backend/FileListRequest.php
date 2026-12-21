@@ -13,6 +13,8 @@ use Illuminate\Validation\Rule;
  */
 class FileListRequest extends FormRequest
 {
+    public const VERSION_FILTER_NEW_NOT_PROCESSED = 'new_not_processed';
+
     public const SORT_COLUMNS = ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'];
 
     /**
@@ -38,6 +40,7 @@ class FileListRequest extends FormRequest
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
             'database_entity_id' => ['nullable', 'regex:/^[1-9][0-9]{0,9}$/', 'exists:database_entities,id'],
             'project_id' => ['nullable', 'regex:/^[1-9][0-9]{0,9}$/', 'exists:projects,id'],
+            'version_filter' => ['nullable', Rule::in([self::VERSION_FILTER_NEW_NOT_PROCESSED])],
         ];
     }
 
@@ -55,6 +58,7 @@ class FileListRequest extends FormRequest
             'database_entity_id.exists' => 'The selected database entity does not exist.',
             'project_id.regex' => 'The project must be a valid id.',
             'project_id.exists' => 'The selected project does not exist.',
+            'version_filter.in' => 'The selected version filter is not valid.',
         ];
     }
 }

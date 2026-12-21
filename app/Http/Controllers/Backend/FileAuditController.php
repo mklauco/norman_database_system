@@ -7,9 +7,10 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\FileAuditIndexRequest;
 use App\Models\Backend\File;
+use App\Models\Backend\FileVersion;
 use App\Models\User;
+use App\Services\Backend\FileVersionService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use OwenIt\Auditing\Models\Audit;
@@ -25,15 +26,21 @@ class FileAuditController extends Controller
      */
     public const SYSTEM_USER = 0;
 
+    public function __construct(private readonly FileVersionService $versions) {}
+
     public function index(FileAuditIndexRequest $request): View
     {
         $userId = $request->filled('user_id') ? $request->integer('user_id') : null;
         $fileId = $request->filled('file_id') ? $request->integer('file_id') : null;
 
         $audits = Audit::query()
-            ->where('auditable_type', File::class)
+            ->whereIn('auditable_type', [File::class, FileVersion::class])
             ->with('user')
-            ->when($fileId !== null, fn ($query) => $query->where('auditable_id', $fileId))
+            ->when($fileId !== null, fn ($query) => $query->where(fn ($any) => $any
+                ->where(fn ($own) => $own->where('auditable_type', File::class)->where('auditable_id', $fileId))
+                ->orWhere(fn ($versions) => $versions
+                    ->where('auditable_type', FileVersion::class)
+                    ->whereIn('auditable_id', FileVersion::query()->select('id')->where('file_id', $fileId)))))
             ->when($userId === self::SYSTEM_USER, fn ($query) => $query->whereNull('user_id'))
             ->when($userId !== null && $userId !== self::SYSTEM_USER, fn ($query) => $query
                 ->where('user_id', $userId)
@@ -42,10 +49,12 @@ class FileAuditController extends Controller
             ->paginate(50)
             ->withQueryString();
 
+        $this->versions->decorateAudits($audits->getCollection());
+
         $users = User::query()
             ->whereIn('id', Audit::query()
                 ->select('user_id')
-                ->where('auditable_type', File::class)
+                ->whereIn('auditable_type', [File::class, FileVersion::class])
                 ->where('user_type', User::class))
             ->select('id', 'first_name', 'last_name')
             ->orderBy('last_name')
@@ -59,16 +68,20 @@ class FileAuditController extends Controller
 
     /**
      * Downloads the file that an edit replaced, as it was before the change.
+     *
+     * Serves the audit entries of datasets and of their versions.
      */
     public function downloadPrevious(Audit $audit): StreamedResponse|RedirectResponse
     {
         $path = $audit->old_values['file_path'] ?? null;
 
-        if ($audit->auditable_type !== File::class || ! is_string($path) || $path === '') {
+        if (! in_array($audit->auditable_type, [File::class, FileVersion::class], true) || ! is_string($path) || $path === '') {
             abort(404);
         }
 
-        $name = $audit->old_values['original_name'] ?? basename($path);
+        $nameKey = $audit->auditable_type === FileVersion::class ? 'file_name' : 'original_name';
+        $oldName = $audit->old_values[$nameKey] ?? null;
+        $name = FileVersionService::downloadName(is_string($oldName) ? $oldName : null, $path);
         $historyPath = File::historyPath($path);
 
         if (Storage::disk('local')->exists($historyPath)) {

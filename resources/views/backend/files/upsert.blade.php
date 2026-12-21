@@ -1,694 +1,269 @@
+{{-- Upload of a new dataset: one request creates the dataset (`files`) and its first version (`file_versions`). The edit page is edit.blade.php. --}}
+@use('App\Services\Backend\FileVersionService')
+@php
+  $isSuperAdmin = auth()->user()?->hasRole('super_admin') ?? false;
+  $uploadedBy = old('uploaded_by', auth()->id());
+
+  $matrixEntityIds = $databaseEntities->whereIn('code', \App\Enums\DctMatrix::DATABASE_CODES)->pluck('id')->map(fn ($id): int => (int) $id)->values()->all();
+  $rescanByEntity = $databaseEntities->mapWithKeys(fn ($entity): array => [$entity->id => \App\Services\Backend\RescanTargets::find($entity->code)?->toPage()])->all();
+  $sharedNames = $databaseEntities->groupBy('name')->filter(fn ($group): bool => $group->count() > 1)->keys()->all();
+  $entityLabel = fn ($entity): string => $entity->name.(in_array($entity->name, $sharedNames, true) ? ' ('.$entity->code.')' : '');
+  $selectedDb = (string) old('database_entity_id', '');
+
+  $recordRows = [
+      ['label' => 'Records', 'used' => 'true', 'table' => 'target ? target.table : \'\'', 'count' => 'number_of_records', 'from' => 'main_id_from', 'to' => 'main_id_to'],
+      ['label' => 'Data sources', 'used' => 'usesSources', 'table' => 'target ? target.sourceTable : \'\'', 'count' => 'source_number', 'from' => 'source_id_from', 'to' => 'source_id_to'],
+      ['label' => 'Analytical methods', 'used' => 'usesMethods', 'table' => 'target ? target.methodTable : \'\'', 'count' => 'method_number', 'from' => 'method_id_from', 'to' => 'method_id_to'],
+  ];
+  $recordKeys = collect($recordRows)->flatMap(fn ($row) => [$row['count'], $row['from'], $row['to']])->all();
+  $recordErrors = collect($recordKeys)->flatMap(fn ($key) => $errors->get($key))->unique()->values();
+  $numberInput = 'block w-full rounded-md border-gray-300 px-2 font-mono text-sm shadow-xs focus:border-gray-500 focus:ring-gray-500 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
+  $formState = [
+      'db' => $selectedDb,
+      'targets' => $rescanByEntity,
+      'matrixDbs' => $matrixEntityIds,
+      'templateId' => (string) old('template_id', ''),
+  ];
+
+  $deliveryToday = FileVersionService::today()->format('Y-m-d');
+  $receiverDefault = $receivers->contains('id', auth()->id()) ? auth()->id() : null;
+  $duplicateIds = collect(session('duplicate_file_ids', []))
+      ->filter(fn ($id) => is_numeric($id))
+      ->map(fn ($id) => (int) $id)
+      ->values();
+@endphp
 <x-app-layout>
   <x-slot name="header">
     @include('backend.dashboard.header')
   </x-slot>
 
   <div class="py-4">
-    <div class="w-full mx-auto sm:px-6 lg:px-8">
-      <div class="bg-white shadow-lg sm:rounded-lg">
-        <div class="p-6 text-gray-900">
-          <!-- Flash Messages -->
-          @if(session('success'))
-            <div class="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded-sm">
-              {{ session('success') }}
-            </div>
-          @endif
-          @if(session('error'))
-            <div class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-sm">
-              {{ session('error') }}
-            </div>
-          @endif
-          @if($errors->any())
-            <div class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-sm">
-              <ul class="list-disc list-inside">
-                @foreach($errors->all() as $error)
-                  <li>{{ $error }}</li>
-                @endforeach
-              </ul>
-            </div>
-          @endif
+    <div class="w-full space-y-4 px-4 sm:px-6 lg:px-8">
+      <header class="min-w-0">
+        <h1 class="break-words text-2xl font-semibold text-gray-900">Upload new dataset</h1>
+        <p class="text-sm text-gray-600">Creates the dataset and its first version</p>
+      </header>
 
-          <!-- File Actions -->
-          <div class="mb-6 flex justify-between items-center">
-            <div>
-              @if(!isset($isCreate) || !$isCreate)
-                <div class="mb-2">
-                  <span class="font-mono text-lg font-bold text-gray-900 bg-gray-200 px-3 py-1 rounded-sm">ID: {{ $file->id }}</span>
-                </div>
-              @endif
-              <h2 class="text-xl font-semibold text-gray-800">
-                {{ isset($isCreate) && $isCreate ? 'Upload New File' : 'Edit File' }}
-              </h2>
-            </div>
-            @if(!isset($isCreate) || !$isCreate)
-              <a href="{{ route('files.show', $file) }}" class="link-lime-text">
-                View Details
-              </a>
-            @endif
-          </div>
+      @if($errors->any())
+        <div class="rounded-sm border border-red-400 bg-red-100 p-4 text-red-700" role="alert">
+          <ul class="list-inside list-disc">
+            @foreach($errors->all() as $error)
+              <li>{{ $error }}</li>
+            @endforeach
+          </ul>
+        </div>
+      @endif
 
-          <form
-            action="{{ isset($isCreate) && $isCreate ? route('files.store') : route('files.update', $file) }}"
-            method="POST"
-            enctype="multipart/form-data"
-            class="space-y-6"
-          >
-            @csrf
-            @if(!isset($isCreate) || !$isCreate)
-              @method('PUT')
-            @endif
+      <form
+        id="dataset-form"
+        action="{{ route('files.store') }}"
+        method="POST"
+        enctype="multipart/form-data"
+        class="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start min-[112.5rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"
+        x-data="datasetForm(@js($formState))"
+        x-on:submit="sending = true"
+        x-on:pageshow.window="sending = false"
+      >
+        @csrf
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <!-- Column 1 - Basic Information -->
-              <div class="space-y-6">
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Basic Information</h3>
+        <div class="grid min-w-0 grid-cols-1 gap-6 min-[112.5rem]:grid-cols-2 min-[112.5rem]:items-start">
+            <section aria-labelledby="dataset-heading" class="min-w-0 rounded-lg border border-gray-300 bg-white p-5 shadow-xs">
+              <h2 id="dataset-heading" class="text-xl font-semibold text-gray-900">Dataset</h2>
+              <p class="text-sm text-gray-600">What the data is about</p>
 
-                  <!-- Name -->
-                  <div class="mb-4">
-                    <label for="name" class="block text-sm font-medium text-gray-700 mb-1">Display Name</label>
-                    <input
-                      type="text"
-                      name="name"
-                      id="name"
-                      value="{{ old('name', $file->name) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('name') border-red-500 @enderror"
-                      placeholder="Enter a display name"
-                    >
-                    @error('name')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
+              <div class="mt-4 grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+                <x-files.field class="sm:col-span-2" name="name" label="Dataset name" :value="old('name')" :maxlength="255" placeholder="Enter a name" hint="The name shown in the list of datasets." />
 
-                  <!-- Description -->
-                  <div class="mb-4">
-                    <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                    <textarea
-                      name="description"
-                      id="description"
-                      rows="3"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('description') border-red-500 @enderror"
-                      placeholder="File description..."
-                    >{{ old('description', $file->description) }}</textarea>
-                    @error('description')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
+                <x-files.field name="database_entity_id" type="select" label="Database" hint="The database this data belongs to." x-model="db">
+                  <option value="">-- No database --</option>
+                  @foreach($databaseEntities as $databaseEntity)
+                    <option value="{{ $databaseEntity->id }}">{{ $entityLabel($databaseEntity) }}</option>
+                  @endforeach
+                </x-files.field>
 
-                  <!-- DOI -->
-                  <div class="mb-4">
-                    <label for="doi" class="block text-sm font-medium text-gray-700 mb-1">
-                      DOI
-                      <button type="button" onclick="document.getElementById('doi-info-modal').classList.remove('hidden')" class="ml-2 text-xs text-gray-500 hover:text-gray-700 underline">More info</button>
-                    </label>
-                    <input
-                      type="text"
-                      name="doi"
-                      id="doi"
-                      value="{{ old('doi', $file->doi) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('doi') border-red-500 @enderror"
-                      placeholder="e.g., 10.60954/empodat.xxxx"
-                    >
-                    @error('doi')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-
-                  <!-- Processing Notes -->
-                  <div>
-                    <label for="processing_notes" class="block text-sm font-medium text-gray-700 mb-1">Processing Notes</label>
-                    <textarea
-                      name="processing_notes"
-                      id="processing_notes"
-                      rows="3"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('processing_notes') border-red-500 @enderror"
-                      placeholder="Processing notes..."
-                    >{{ old('processing_notes', $file->processing_notes) }}</textarea>
-                    @error('processing_notes')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
+                <div x-show="showMatrix" x-cloak @unless(in_array((int) $selectedDb, $matrixEntityIds, true)) style="display: none;" @endunless class="min-w-0">
+                  <x-files.field name="matrix" type="select" label="Matrix" hint="What was sampled, e.g. ground water or biota." x-bind:disabled="!showMatrix">
+                    <option value="" @selected((string) old('matrix') === '')>-- Not specified --</option>
+                    @foreach(\App\Enums\DctMatrix::options() as $code => $matrixName)
+                      <option value="{{ $code }}" @selected((string) old('matrix') === (string) $code)>{{ $matrixName }}</option>
+                    @endforeach
+                  </x-files.field>
                 </div>
 
-                <!-- File Upload Section -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">File Upload</h3>
+                <x-files.field class="sm:col-span-2" name="template_id" type="select" label="DCT template used" hint="The DCT template this dataset was prepared with." x-model="templateId">
+                  <option value="">-- No template --</option>
+                  @foreach($templates as $template)
+                    <option value="{{ $template->id }}" x-bind:disabled="templateHidden({{ $template->database_entity_id ?? 'null' }}, {{ $template->id }})" x-bind:hidden="templateHidden({{ $template->database_entity_id ?? 'null' }}, {{ $template->id }})">{{ $template->name }}@if(isset($template->version)) (v{{ $template->version }})@endif @unless($template->is_active)(archived)@endunless</option>
+                  @endforeach
+                </x-files.field>
 
-                  @if(isset($isCreate) && $isCreate)
-                    <div>
-                      <label for="file" class="block text-sm font-medium text-gray-700 mb-1">Select File</label>
-                      <input
-                        type="file"
-                        name="file"
-                        accept=".xlsx,.xls,.xlsb,.xlsm,.csv,.txt,.zip,.pdf"
-                        id="file"
-                        class="block w-full text-sm text-gray-500 @error('file') border-red-500 @enderror
-                              file:mr-4 file:py-2 file:px-4
-                              file:rounded-md file:border-0
-                              file:text-sm file:font-semibold
-                              file:bg-gray-200 file:text-gray-800
-                              hover:file:bg-gray-300"
-                        required
-                      >
-                      <p class="mt-2 text-sm text-gray-500">Maximum file size: 20MB</p>
-                      @error('file')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                  @else
-                    <div class="mb-4">
-                      <label class="block text-sm font-medium text-gray-700 mb-2">Current File</label>
-                      <div class="bg-white p-3 rounded-sm border border-gray-300">
-                        <div class="flex items-center justify-between">
-                          <div>
-                            <div class="font-medium text-gray-900">{{ $file->original_name }}</div>
-                            <div class="text-sm text-gray-500">
-                              {{ $file->formatted_file_size }} • {{ $file->mime_type }}
-                            </div>
-                          </div>
-                          @if($file->file_path && $file->existsOnDisk())
-                            <a href="{{ route('files.download', $file) }}" class="link-lime-text text-sm">Download</a>
-                          @else
-                            <span class="text-gray-500 text-sm">Not Available</span>
-                          @endif
-                        </div>
-                      </div>
-                    </div>
+                <x-files.field name="project_id" type="select" label="Project" hint="Members of this project can also see restricted data.">
+                  <option value="">-- No project --</option>
+                  @foreach($projects as $project)
+                    <option value="{{ $project->id }}" @selected((string) old('project_id') === (string) $project->id)>{{ $project->name }}@if($project->abbreviation) ({{ $project->abbreviation }})@endif</option>
+                  @endforeach
+                </x-files.field>
 
-                    <div>
-                      <label for="new_file" class="block text-sm font-medium text-gray-700 mb-1">Replace File (Optional)</label>
-                      <input
-                        type="file"
-                        name="new_file"
-                        accept=".xlsx,.xls,.xlsb,.xlsm,.csv,.txt,.zip,.pdf"
-                        id="new_file"
-                        class="block w-full text-sm text-gray-500 @error('new_file') border-red-500 @enderror
-                              file:mr-4 file:py-2 file:px-4
-                              file:rounded-md file:border-0
-                              file:text-sm file:font-semibold
-                              file:bg-gray-200 file:text-gray-800
-                              hover:file:bg-gray-300"
-                      >
-                      @error('new_file')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                  @endif
-                </div>
+                <x-files.field name="is_protected" type="select" label="Who can see the data" hint="Restricted data is shown only to administrators, users of the EMPODAT module and members of the project.">
+                  <option value="0" @selected((string) old('is_protected', 0) === '0')>Everybody</option>
+                  <option value="1" @selected((string) old('is_protected', 0) === '1')>Restricted</option>
+                </x-files.field>
 
-                <!-- Note -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Note</h3>
-                  <textarea
-                    name="note"
-                    id="note"
-                    rows="4"
-                    class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('note') border-red-500 @enderror"
-                    placeholder="Additional notes..."
-                  >{{ old('note', $file->note) }}</textarea>
-                  @error('note')
+                <x-files.field class="sm:col-span-2" name="description" type="textarea" label="Description" :value="old('description')" :rows="3" :maxlength="2000" hint="A short description of what the dataset contains." />
+
+                <x-files.field name="doi" label="DOI" :value="old('doi')" :maxlength="255" placeholder="e.g., 10.60954/empodat.xxxx" :mono="true" hint="Filled in after the DOI is registered.">
+                  <x-slot name="labelExtra">
+                    <button type="button" onclick="document.getElementById('doi-info-modal').classList.remove('hidden')" class="ml-2 rounded-sm text-xs text-gray-500 underline hover:text-gray-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500">More info</button>
+                  </x-slot>
+                </x-files.field>
+
+                <div class="min-w-0" role="group" aria-labelledby="uploaded-by-label">
+                  <div id="uploaded-by-label" class="mb-1 block text-sm font-medium text-gray-700">Person responsible</div>
+                  @livewire('backend.user-search', ['selectedUserId' => $uploadedBy ? (int) $uploadedBy : null, 'compact' => true])
+                  <p class="mt-1 text-xs text-gray-500">The person who manages this dataset.</p>
+                  @error('uploaded_by')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                   @enderror
                 </div>
               </div>
+            </section>
 
-              <!-- Column 2 - Associations & Settings -->
-              <div class="space-y-6">
-                <!-- Project Assignment -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Associations</h3>
+            <section aria-labelledby="administration-heading" class="min-w-0 rounded-lg border border-gray-200 bg-gray-50 p-5">
+              <h2 id="administration-heading" class="text-lg font-semibold text-gray-800">Administration</h2>
+              <p class="text-sm font-medium text-red-700">Where the records are in the database. Filled in after the data is loaded.</p>
 
-                  <!-- Project -->
-                  <div class="mb-4">
-                    <label for="project_id" class="block text-sm font-medium text-gray-700 mb-1">Project</label>
-                    <select
-                      name="project_id"
-                      id="project_id"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('project_id') border-red-500 @enderror"
-                    >
-                      <option value="">-- No Project --</option>
-                      @foreach($projects as $project)
-                        <option value="{{ $project->id }}" {{ (old('project_id', $file->project_id) == $project->id) ? 'selected' : '' }}>
-                          {{ $project->name }}
-                          @if($project->abbreviation)
-                            ({{ $project->abbreviation }})
-                          @endif
-                        </option>
+              @if($isSuperAdmin)
+                <div class="mt-4 space-y-5">
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-semibold text-gray-800">Records in the database</h3>
+                    <p class="mt-1 text-sm text-gray-700">Rescan is possible after the dataset is saved.</p>
+                    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(8rem,auto)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-x-3 sm:gap-y-2">
+                      <div class="hidden sm:contents" aria-hidden="true">
+                        <span></span>
+                        <span class="text-xs font-medium text-gray-600">Count</span>
+                        <span class="text-xs font-medium text-gray-600">First ID</span>
+                        <span class="text-xs font-medium text-gray-600">Last ID</span>
+                      </div>
+                      @foreach($recordRows as $row)
+                        <div class="grid grid-cols-1 gap-2 rounded-md border border-gray-200 bg-white p-3 sm:contents" x-bind:class="{ 'opacity-60': !({{ $row['used'] }}) }">
+                          <div class="min-w-0 text-sm font-medium text-gray-800">
+                            {{ $row['label'] }}
+                            <span class="block font-mono text-xs font-normal text-gray-500" x-text="{{ $row['table'] }}"></span>
+                            @if($row['used'] !== 'true')
+                              <span class="block text-xs font-normal italic text-gray-500" x-show="!{{ $row['used'] }}" x-cloak style="display: none;">Not used by this database</span>
+                            @endif
+                          </div>
+                          @foreach(['count' => 'Count', 'from' => 'First ID', 'to' => 'Last ID'] as $part => $partLabel)
+                            @php $key = $row[$part]; @endphp
+                            <div class="min-w-0">
+                              <span class="mb-0.5 block text-xs text-gray-600 sm:hidden" aria-hidden="true">{{ $partLabel }}</span>
+                              <input
+                                type="number"
+                                name="{{ $key }}"
+                                id="{{ $key }}"
+                                value="{{ old($key) }}"
+                                aria-label="{{ $row['label'] }}, {{ strtolower($partLabel) }}"
+                                @if($row['used'] !== 'true') x-bind:readonly="!{{ $row['used'] }}" x-bind:class="!{{ $row['used'] }} ? 'bg-gray-100 text-gray-500' : ''" @endif
+                                @if($errors->has($key)) aria-invalid="true" @endif
+                                class="{{ $numberInput }} {{ $errors->has($key) ? 'border-red-500' : '' }}"
+                              >
+                            </div>
+                          @endforeach
+                        </div>
                       @endforeach
-                    </select>
-                    @error('project_id')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
+                    </div>
+                    @if($recordErrors->isNotEmpty())
+                      <ul class="mt-2 list-inside list-disc text-sm text-red-600" role="alert">
+                        @foreach($recordErrors as $message)
+                          <li>{{ $message }}</li>
+                        @endforeach
+                      </ul>
+                    @endif
                   </div>
 
-                  <!-- Database Entity -->
-                  <div class="mb-4">
-                    <label for="database_entity_id" class="block text-sm font-medium text-gray-700 mb-1">Database Entity</label>
-                    <select
-                      name="database_entity_id"
-                      id="database_entity_id"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('database_entity_id') border-red-500 @enderror"
-                    >
-                      <option value="">-- No Database Entity --</option>
-                      @foreach($databaseEntities as $databaseEntity)
-                        <option value="{{ $databaseEntity->id }}" {{ (old('database_entity_id', $file->database_entity_id) == $databaseEntity->id) ? 'selected' : '' }}>
-                          {{ $databaseEntity->name }}
-                        </option>
-                      @endforeach
-                    </select>
-                    @error('database_entity_id')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
+                  <div class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
 
-                  <!-- Template -->
-                  <div class="mb-4">
-                    <label for="template_id" class="block text-sm font-medium text-gray-700 mb-1">Template</label>
-                    <select
-                      name="template_id"
-                      id="template_id"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('template_id') border-red-500 @enderror"
-                    >
-                      <option value="">-- No Template --</option>
-                      @foreach($templates as $template)
-                        <option value="{{ $template->id }}" {{ (old('template_id', $file->template_id) == $template->id) ? 'selected' : '' }}>
-                          {{ $template->name }}
-                          @if(isset($template->version))
-                            (v{{ $template->version }})
-                          @endif
-                          @unless($template->is_active)
-                            (archived)
-                          @endunless
-                        </option>
-                      @endforeach
-                    </select>
-                    @error('template_id')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
+                    <x-files.field class="sm:col-span-2" name="note" type="textarea" label="Internal note" :value="old('note')" :rows="2" :maxlength="2000" hint="For administrators, e.g. which dataset replaced this one." />
 
-                  <!-- Uploaded By -->
-                  <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Uploaded By</label>
-                    @livewire('backend.user-search', ['selectedUserId' => old('uploaded_by', $file->uploaded_by)])
-                    @error('uploaded_by')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
                   </div>
                 </div>
+              @else
+                <p class="mt-1 text-sm font-medium text-gray-700">Only a super administrator can change this part.</p>
+              @endif
+            </section>
+        </div>
 
-                <!-- Settings -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Settings</h3>
+        <div id="versions-area" class="min-w-0 scroll-mt-4 rounded-lg border border-gray-300 border-t-4 border-t-lime-600 bg-white p-5">
+          <section class="min-w-0" aria-labelledby="versions-heading">
+            <h2 id="versions-heading" class="text-xl font-semibold text-gray-900">Versions</h2>
+            <p class="mt-1 text-sm text-gray-600">First version of the dataset</p>
 
-                  <!-- Protection -->
-                  <div class="mb-4">
-                    <label for="is_protected" class="block text-sm font-medium text-gray-700 mb-1">Protection</label>
-                    <select
-                      name="is_protected"
-                      id="is_protected"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('is_protected') border-red-500 @enderror"
-                    >
-                      <option value="0" {{ (old('is_protected', $file->is_protected) == 0) ? 'selected' : '' }}>Unprotected</option>
-                      <option value="1" {{ (old('is_protected', $file->is_protected) == 1) ? 'selected' : '' }}>Protected</option>
-                    </select>
-                    @error('is_protected')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-
-                  <!-- List Type -->
-                  <div class="mb-4">
-                    <label for="list_type" class="block text-sm font-medium text-gray-700 mb-1">List Type</label>
-                    <input
-                      type="text"
-                      name="list_type"
-                      id="list_type"
-                      value="{{ old('list_type', $file->list_type) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('list_type') border-red-500 @enderror"
-                      placeholder="e.g., SW, GW, SEDIMENT"
-                    >
-                    @error('list_type')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-
-                  <!-- Matrice DCT -->
-                  <div class="mb-4">
-                    <label for="matrice_dct" class="block text-sm font-medium text-gray-700 mb-1">Matrice DCT</label>
-                    <input
-                      type="number"
-                      name="matrice_dct"
-                      id="matrice_dct"
-                      value="{{ old('matrice_dct', $file->matrice_dct) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('matrice_dct') border-red-500 @enderror"
-                    >
-                    @error('matrice_dct')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-
-                  <!-- Status (Deleted) -->
-                  <div>
-                    <label for="is_deleted" class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <select
-                      name="is_deleted"
-                      id="is_deleted"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('is_deleted') border-red-500 @enderror"
-                    >
-                      <option value="0" {{ (old('is_deleted', $file->is_deleted) == 0) ? 'selected' : '' }}>Active</option>
-                      <option value="1" {{ (old('is_deleted', $file->is_deleted) == 1) ? 'selected' : '' }}>Deleted</option>
-                    </select>
-                    @error('is_deleted')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-                </div>
-
-                <!-- Statistics -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistics</h3>
-
-                  <!-- Number of Records -->
-                  <div class="mb-4">
-                    <label for="number_of_records" class="block text-sm font-medium text-gray-700 mb-1">Number of Records</label>
-                    <input
-                      type="number"
-                      name="number_of_records"
-                      id="number_of_records"
-                      value="{{ old('number_of_records', $file->number_of_records ?? 0) }}"
-                      min="0"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('number_of_records') border-red-500 @enderror"
-                    >
-                    @error('number_of_records')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-
-                  <!-- Analysis Number -->
-                  <div>
-                    <label for="analysis_number" class="block text-sm font-medium text-gray-700 mb-1">Analysis Number</label>
-                    <input
-                      type="number"
-                      name="analysis_number"
-                      id="analysis_number"
-                      value="{{ old('analysis_number', $file->analysis_number) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('analysis_number') border-red-500 @enderror"
-                    >
-                    @error('analysis_number')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-                </div>
-              </div>
-
-              <!-- Column 3 - ID Ranges -->
-              <div class="space-y-6">
-                <!-- Rescan Button -->
-                @if(!$isCreate && $file->database_entity_id)
-                  <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-2">Rescan Main Table</h3>
-                    <p class="text-xs text-gray-500 mb-4">Recalculate main_id_from, main_id_to, and number_of_records from the database.</p>
-                    <a
-                      href="{{ route('files.rescan', $file) }}"
-                      onclick="event.preventDefault(); if(confirm('Rescan this file? This will update the ID range and record count.')) { document.getElementById('rescan-form-{{ $file->id }}').submit(); }"
-                      class="block w-full px-4 py-2 bg-gray-600 text-white text-center rounded-md hover:bg-gray-700 transition cursor-pointer"
-                    >
-                      Rescan Records
-                    </a>
-                  </div>
-                @endif
-
-                <!-- Main ID Range -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Main ID Range</h3>
-                  <p class="text-xs text-gray-500 mb-4">ID range from *_main tables (empodat_main, indoor_main, etc.)</p>
-
-                  <div class="grid grid-cols-2 gap-4">
-                    <div>
-                      <label for="main_id_from" class="block text-sm font-medium text-gray-700 mb-1">From</label>
-                      <input
-                        type="number"
-                        name="main_id_from"
-                        id="main_id_from"
-                        value="{{ old('main_id_from', $file->main_id_from) }}"
-                        class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('main_id_from') border-red-500 @enderror"
-                      >
-                      @error('main_id_from')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                    <div>
-                      <label for="main_id_to" class="block text-sm font-medium text-gray-700 mb-1">To</label>
-                      <input
-                        type="number"
-                        name="main_id_to"
-                        id="main_id_to"
-                        value="{{ old('main_id_to', $file->main_id_to) }}"
-                        class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('main_id_to') border-red-500 @enderror"
-                      >
-                      @error('main_id_to')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Source ID Range -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Source ID Range</h3>
-
-                  <div class="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <label for="source_id_from" class="block text-sm font-medium text-gray-700 mb-1">From</label>
-                      <input
-                        type="number"
-                        name="source_id_from"
-                        id="source_id_from"
-                        value="{{ old('source_id_from', $file->source_id_from) }}"
-                        class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('source_id_from') border-red-500 @enderror"
-                      >
-                      @error('source_id_from')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                    <div>
-                      <label for="source_id_to" class="block text-sm font-medium text-gray-700 mb-1">To</label>
-                      <input
-                        type="number"
-                        name="source_id_to"
-                        id="source_id_to"
-                        value="{{ old('source_id_to', $file->source_id_to) }}"
-                        class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('source_id_to') border-red-500 @enderror"
-                      >
-                      @error('source_id_to')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                  </div>
-
-                  <div>
-                    <label for="source_number" class="block text-sm font-medium text-gray-700 mb-1">Source Number</label>
-                    <input
-                      type="number"
-                      name="source_number"
-                      id="source_number"
-                      value="{{ old('source_number', $file->source_number) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('source_number') border-red-500 @enderror"
-                    >
-                    @error('source_number')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-                </div>
-
-                <!-- Method ID Range -->
-                <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                  <h3 class="text-lg font-semibold text-gray-800 mb-4">Method ID Range</h3>
-
-                  <div class="grid grid-cols-2 gap-4 mb-4">
-                    <div>
-                      <label for="method_id_from" class="block text-sm font-medium text-gray-700 mb-1">From</label>
-                      <input
-                        type="number"
-                        name="method_id_from"
-                        id="method_id_from"
-                        value="{{ old('method_id_from', $file->method_id_from) }}"
-                        class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('method_id_from') border-red-500 @enderror"
-                      >
-                      @error('method_id_from')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                    <div>
-                      <label for="method_id_to" class="block text-sm font-medium text-gray-700 mb-1">To</label>
-                      <input
-                        type="number"
-                        name="method_id_to"
-                        id="method_id_to"
-                        value="{{ old('method_id_to', $file->method_id_to) }}"
-                        class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('method_id_to') border-red-500 @enderror"
-                      >
-                      @error('method_id_to')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                      @enderror
-                    </div>
-                  </div>
-
-                  <div>
-                    <label for="method_number" class="block text-sm font-medium text-gray-700 mb-1">Method Number</label>
-                    <input
-                      type="number"
-                      name="method_number"
-                      id="method_number"
-                      value="{{ old('method_number', $file->method_number) }}"
-                      class="block w-full rounded-md border-gray-300 shadow-xs focus:border-gray-500 focus:ring-gray-500 sm:text-sm @error('method_number') border-red-500 @enderror"
-                    >
-                    @error('method_number')
-                      <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                    @enderror
-                  </div>
-                </div>
-
-                <!-- File Info (edit mode only) -->
-                @if(!isset($isCreate) || !$isCreate)
-                  <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4">File Information</h3>
-                    <div class="space-y-2 text-sm">
-                      <div class="flex justify-between">
-                        <span class="text-gray-600">File ID:</span>
-                        <span class="font-mono font-semibold text-gray-900">{{ $file->id }}</span>
-                      </div>
-                      <div class="flex justify-between">
-                        <span class="text-gray-600">Upload Date:</span>
-                        <span class="font-medium">{{ $file->uploaded_at ? $file->uploaded_at->format('Y-m-d H:i') : 'N/A' }}</span>
-                      </div>
-                      <div class="flex justify-between">
-                        <span class="text-gray-600">Uploaded By:</span>
-                        <span class="font-medium">{{ $file->uploader ? $file->uploader->first_name . ' ' . $file->uploader->last_name : 'Unknown' }}</span>
-                      </div>
-                      <div class="flex justify-between">
-                        <span class="text-gray-600">Status:</span>
-                        @if($file->is_deleted)
-                          <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-gray-200 text-gray-800">Deleted</span>
-                        @else
-                          <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-green-100 text-green-800">Active</span>
-                        @endif
-                      </div>
-                      <div class="flex justify-between">
-                        <span class="text-gray-600">Protected:</span>
-                        @if($file->is_protected)
-                          <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-red-100 text-red-800">Yes</span>
-                        @else
-                          <span class="inline-flex items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-green-100 text-green-800">No</span>
-                        @endif
-                      </div>
-                    </div>
+            <div class="mt-4 grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2">
+              <div class="min-w-0 sm:col-span-2">
+                <x-files.field type="file" name="file" label="DCT file" :required="true" accept=".xlsx,.xls,.xlsb,.xlsm,.csv,.txt,.zip,.pdf" hint="Up to 100 MB. Allowed: xlsx, xls, xlsb, xlsm, csv, txt, zip, pdf." />
+                @if($duplicateIds->isNotEmpty())
+                  <div class="mt-3">
+                    <x-files.duplicate-warning :ids="$duplicateIds" :message="$errors->first('confirm_duplicate')" />
                   </div>
                 @endif
               </div>
+
+              <x-files.field class="sm:col-span-2" name="version_name" label="Version name" :value="old('version_name')" :maxlength="255" />
+              <x-files.field name="sender_first_name" label="Sender first name" :value="old('sender_first_name')" :maxlength="255" />
+              <x-files.field name="sender_last_name" label="Sender last name" :required="true" :value="old('sender_last_name')" :maxlength="255" />
+              <x-files.field name="sender_email" type="email" label="Sender email" :value="old('sender_email')" :maxlength="255" />
+              <x-files.field name="sender_organisation" label="Sender organisation" :value="old('sender_organisation')" :maxlength="255" />
+
+              <x-files.field name="received_by" type="select" label="Received by" :required="true">
+                <option value="">Select a user</option>
+                @foreach($receivers as $receiver)
+                  <option value="{{ $receiver->id }}" @selected((string) old('received_by', $receiverDefault) === (string) $receiver->id)>{{ $receiver->last_name }}, {{ $receiver->first_name }}</option>
+                @endforeach
+              </x-files.field>
+              <x-files.field name="received_at" type="date" label="Received on" :required="true" :max="$deliveryToday" :value="old('received_at', $deliveryToday)" />
+
+              <x-files.field class="sm:col-span-2" name="email_text" type="textarea" label="Email text or notes" :rows="5" :maxlength="10000" :value="old('email_text')" />
             </div>
-
-            <!-- Form Actions -->
-            <div class="flex justify-end space-x-3 pt-6 border-t border-gray-200">
-              <a
-                href="{{ route('files.index') }}"
-                class="inline-flex justify-center items-center px-4 py-2 border border-gray-300 shadow-xs text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 transition"
-              >
-                Cancel
-              </a>
-              <button
-                type="submit"
-                class="btn-submit"
-              >
-                @if(isset($isCreate) && $isCreate)
-                  Upload File
-                @else
-                  Update File
-                @endif
-              </button>
-            </div>
-          </form>
-
-          <!-- Rescan Form (outside main form to avoid nested forms) -->
-          @if(!$isCreate && $file->database_entity_id)
-            <form id="rescan-form-{{ $file->id }}" action="{{ route('files.rescan', $file) }}" method="POST" class="hidden">
-              @csrf
-            </form>
-          @endif
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- DOI Info Modal -->
-  <div id="doi-info-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-      <!-- Background overlay -->
-      <div class="fixed inset-0 bg-gray-500/75 transition-opacity" onclick="document.getElementById('doi-info-modal').classList.add('hidden')"></div>
-
-      <!-- Modal panel -->
-      <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
-        <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-          <div class="flex justify-between items-start mb-4">
-            <h3 class="text-lg font-semibold text-gray-900" id="modal-title">DOI Registration Guide</h3>
-            <button type="button" onclick="document.getElementById('doi-info-modal').classList.add('hidden')" class="text-gray-400 hover:text-gray-600">
-              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-
-          <div class="text-sm text-gray-700">
-            <p class="font-semibold text-gray-800 mb-2">Steps</p>
-            <ol class="list-decimal list-inside space-y-2 mb-4">
-              <li>
-                <span class="font-semibold">DOI:</span> Add "empodat" to the beginning of the DOI<br>
-                <span class="ml-5 text-gray-600">e.g.: 10.60954 | <span class="text-red-600 font-semibold">empodat.</span>xxxx-xxxx</span>
-              </li>
-              <li>
-                <span class="font-semibold">State:</span> <span class="text-red-600 font-semibold">Registered</span> registered with the DOI Resolver
-              </li>
-              <li>
-                <span class="font-semibold">URL:</span><br>
-                <span class="ml-5 text-red-600 font-semibold break-all">https://www.norman-network.com/nds/empodat/datasets/?id=1</span>
-              </li>
-              <li>
-                <span class="font-semibold">Creators:</span> Choose <span class="font-semibold">Unknown</span>.<br>
-                <span class="ml-5"><span class="font-semibold">Name:</span> <span class="text-red-600 font-semibold">???</span></span>
-              </li>
-              <li>
-                <span class="font-semibold">Titles:</span> <span class="text-red-600 font-semibold">SW Seine-Normandy Water Agency 2010 19072016</span>
-              </li>
-              <li>
-                <span class="font-semibold">Titles - Language:</span> <span class="text-red-600 font-semibold">English</span>
-              </li>
-              <li>
-                <span class="font-semibold">Publisher:</span> <span class="text-red-600 font-semibold">Seine-Normandy Water Agency</span>
-              </li>
-              <li>
-                <span class="font-semibold">Publication Year:</span> <span class="text-red-600 font-semibold">2025</span>
-              </li>
-              <li>
-                <span class="font-semibold">Resource Type General:</span> Choose <span class="text-red-600 font-semibold">Dataset</span>
-              </li>
-            </ol>
-
-            <p class="font-semibold text-gray-800 mb-2">After registration</p>
-            <ol class="list-decimal list-inside space-y-2">
-              <li>Copy DOI to box <span class="font-semibold">DOI</span>.</li>
-              <li>Fill in the description of the dataset (if any) in the <span class="font-semibold">Description</span> block.</li>
-              <li>Choose one or more <span class="font-semibold">Tags</span>.</li>
-            </ol>
-          </div>
+          </section>
         </div>
 
-        <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-          <button type="button" onclick="document.getElementById('doi-info-modal').classList.add('hidden')" class="w-full inline-flex justify-center rounded-md border border-gray-300 shadow-xs px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 sm:w-auto sm:text-sm">
-            Close
+        <div class="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 pt-4 xl:col-span-2">
+          <p class="mr-auto text-sm text-gray-600" x-show="sending" style="display: none;">The upload is running. A file of up to 100 MB can take a while, please wait.</p>
+          <a
+            href="{{ $backUrl }}"
+            class="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-xs transition hover:bg-gray-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-lime-500"
+          >Cancel</a>
+          <button type="submit" x-bind:disabled="sending" class="btn-submit disabled:cursor-not-allowed disabled:opacity-50">
+            <span x-show="!sending">Upload dataset</span>
+            <span x-show="sending" style="display: none;">Uploading...</span>
           </button>
         </div>
-      </div>
+      </form>
     </div>
   </div>
+
+  @include('backend.files.partials._doi_modal')
+
+  @verbatim
+    <script>
+      window.datasetForm = function (cfg) {
+        return {
+          sending: false,
+          db: cfg.db,
+          targets: cfg.targets,
+          matrixDbs: cfg.matrixDbs,
+          templateId: cfg.templateId,
+          get target() { return this.targets[this.db] || null; },
+          get showMatrix() { return this.matrixDbs.includes(Number(this.db)); },
+          get usesSources() { return !!(this.target && this.target.sourceTable); },
+          get usesMethods() { return !!(this.target && this.target.methodTable); },
+          templateHidden(entity, id) {
+            return entity !== null
+              && String(entity) !== String(this.db)
+              && String(id) !== String(this.templateId);
+          },
+        };
+      };
+    </script>
+  @endverbatim
 </x-app-layout>
