@@ -17,9 +17,12 @@
             <h1 class="text-xl font-semibold text-gray-800 mb-2">Error - 500</h1>
             <p class="text-gray-600 mb-4">Something went wrong</p>
             <p class="text-gray-600 mb-4">Please contact the administrator</p>
-            <a href="{{ route('home') }}" class="inline-block px-4 py-2 bg-slate-500 hover:bg-slate-700 text-white font-bold rounded-sm shadow-sm transition-colors">
-                Go Home
-            </a>
+            <div class="flex flex-wrap justify-center gap-2">
+                @include('errors.partials.go-back')
+                <a href="{{ route('home') }}" class="inline-block px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 font-bold rounded-sm shadow-sm transition-colors">
+                    Go Home
+                </a>
+            </div>
         </div>
     </div>
 </body>

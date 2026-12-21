@@ -73,7 +73,7 @@ Server infrastructure is moved to: [https://github.com/mklauco/norman_database_s
 4. Access API endpoints for programmatic data retrieval
 
 ### Commands
-- `php artisan db:fix-sequences` — reset all PostgreSQL auto-increment sequences to match current MAX(id). Run after every database restore.
+- `php artisan db:fix-sequences` — reset all PostgreSQL auto-increment sequences to match current MAX(id). For `files` only ids from 100001 up count, and the sequence is never set below 100000, so the next upload gets at least 100001. Run after every database restore.
 
 ### For Administrators
 1. Access the admin dashboard after authentication

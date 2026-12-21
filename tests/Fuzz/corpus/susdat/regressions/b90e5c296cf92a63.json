@@ -1,0 +1,23 @@
+{
+    "check": "lw_suggestions",
+    "cause": "wrong_suggestions: code (lw:search)",
+    "detail": "code: leading percent: expected 0 ids [], component shows 10 ids [196,2051,2052,2053,2054,2055,...]",
+    "phase": "livewire",
+    "curl": [
+        "curl -sS -b /tmp/fz.jar -H 'Host: 127.0.0.1:8000' -H 'X-Livewire: 1' -H 'X-CSRF-TOKEN: <csrf-token>' -H 'Content-Type: application/json' --data '{\"_token\":\"<csrf-token of the filter page>\",\"components\":[{\"snapshot\":\"<wire:snapshot of susdat.substance-search from the filter page>\",\"updates\":{\"search\":\"%0000214\",\"searchType\":\"code\"},\"calls\":[]}]}' 'http://127.0.0.1:8000/livewire/update'"
+    ],
+    "descriptor": {
+        "kind": "b64:bHc=",
+        "case": 20,
+        "field": "b64:bHc6c2VhcmNo",
+        "label": "b64:Y29kZTogbGVhZGluZyBwZXJjZW50",
+        "updates": {
+            "search": "b64:JTAwMDAyMTQ=",
+            "searchType": "b64:Y29kZQ=="
+        },
+        "expect": "b64:c3VnZ2VzdA==",
+        "type": "b64:Y29kZQ==",
+        "term": "b64:JTAwMDAyMTQ=",
+        "n": 312
+    }
+}

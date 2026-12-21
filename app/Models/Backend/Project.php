@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Project extends Model
 {
@@ -36,5 +37,15 @@ class Project extends Model
         return $this->belongsToMany(File::class, 'file_project')
             ->withPivot('notes')
             ->withTimestamps();
+    }
+
+    public function publications(): HasMany
+    {
+        return $this->hasMany(ProjectPublication::class);
+    }
+
+    public function links(): HasMany
+    {
+        return $this->hasMany(ProjectLink::class);
     }
 }

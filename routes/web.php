@@ -9,6 +9,7 @@ use App\Http\Controllers\Backend\Display\DisplayColumnController;
 use App\Http\Controllers\Backend\Display\DisplaySectionController;
 use App\Http\Controllers\Backend\FileAuditController;
 use App\Http\Controllers\Backend\FileController;
+use App\Http\Controllers\Backend\FileVersionController;
 use App\Http\Controllers\Backend\NotificationController;
 use App\Http\Controllers\Backend\ProjectController;
 use App\Http\Controllers\Backend\QueryLogController;
@@ -130,7 +131,25 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::get('files/export-markdown', [FileController::class, 'exportMarkdown'])->name('files.export.markdown');
         Route::get('files/audit-log', [FileAuditController::class, 'index'])->name('files.audits.index');
         Route::get('files/audit-log/{audit}/previous-file', [FileAuditController::class, 'downloadPrevious'])->where('audit', '[0-9]{1,18}')->name('files.audits.previous');
-        Route::resource('files', FileController::class)->except(['destroy'])->where(['file' => '[0-9]{1,18}']);
+        Route::resource('files', FileController::class)->except(['destroy', 'store'])->where(['file' => '[0-9]{1,18}']);
+        Route::post('files', [FileController::class, 'store'])->middleware('throttle:dct-uploads')->name('files.store');
+        // Versions of a dataset. {version} is looked up inside {file}, otherwise 404. Uploads share one limit per user.
+        Route::scopeBindings()->where(['file' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}'])->group(function () {
+            Route::post('files/{file}/versions', [FileVersionController::class, 'store'])->middleware('throttle:dct-uploads')->name('files.versions.store');
+            Route::post('files/{file}/attach-file', [FileVersionController::class, 'attachFile'])->middleware('throttle:dct-uploads')->name('files.versions.attach-file');
+            Route::patch('files/{file}/versions', [FileVersionController::class, 'updateExistingDataset'])->name('files.versions.update-existing');
+            Route::patch('files/{file}/versions/{version}', [FileVersionController::class, 'update'])->name('files.versions.update');
+            Route::post('files/{file}/versions/{version}/replace-file', [FileVersionController::class, 'replaceFile'])->middleware('throttle:dct-uploads')->name('files.versions.replace-file');
+            Route::get('files/{file}/versions/{version}/download', [FileVersionController::class, 'download'])->name('files.versions.download');
+            Route::patch('files/{file}/versions/{version}/delete', [FileVersionController::class, 'delete'])->name('files.versions.delete');
+            Route::patch('files/{file}/versions/{version}/restore', [FileVersionController::class, 'restore'])->name('files.versions.restore');
+            Route::middleware('role:super_admin')->group(function () {
+                Route::patch('files/{file}/versions/{version}/process', [FileVersionController::class, 'process'])->name('files.versions.process');
+                Route::patch('files/{file}/versions/{version}/unprocess', [FileVersionController::class, 'unprocess'])->name('files.versions.unprocess');
+                Route::patch('files/{file}/versions/{version}/reject', [FileVersionController::class, 'reject'])->name('files.versions.reject');
+                Route::patch('files/{file}/versions/{version}/unreject', [FileVersionController::class, 'unreject'])->name('files.versions.unreject');
+            });
+        });
         Route::get('/file-data', [FileController::class, 'getFileData'])->middleware('auth');
     });
     // Usage statistics (admin, super_admin)
@@ -228,7 +247,7 @@ Route::prefix('backend')->group(function () {
         ->name('files.download');
     Route::post('files/{file}/rescan', [FileController::class, 'rescan'])
         ->where('file', '[0-9]{1,18}')
-        ->middleware(['auth', 'role:super_admin|admin'])
+        ->middleware(['auth', 'role:super_admin'])
         ->name('files.rescan');
     // The controller's own super_admin check should not be the single
     // thing standing between an anonymous POST and a queued production job.

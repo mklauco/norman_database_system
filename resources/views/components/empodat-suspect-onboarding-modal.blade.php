@@ -60,18 +60,21 @@
 
           <li>
             <span class="font-medium text-gray-900">Put the file in <code class="font-mono text-xs">storage/app/public/empodat_suspect/</code>.</span>
-            Flat, no subdirectories. It is gitignored and never travels with a deploy.
+            Flat, no subdirectories. It is gitignored and never travels with a deploy. This is the copy the seeders read;
+            the copy uploaded in the next step belongs to the <code class="font-mono text-xs">files</code> row.
           </li>
 
           <li>
-            <span class="font-medium text-gray-900">Allocate the <code class="font-mono text-xs">files.id</code> — and verify it is free.</span>
-            The 10000+ block is reserved for EMPODAT Suspect by convention only. Nothing enforces it:
-            <code class="font-mono text-xs">files.id</code> is an ordinary sequence shared with uploads made on this page.
-            Check <code class="font-mono text-xs">SELECT last_value FROM files_id_seq;</code> before trusting that your id is free.
+            <span class="font-medium text-gray-900">Allocate the <code class="font-mono text-xs">files.id</code> — upload the file on this page first.</span>
+            Use "Upload New File" with the database set to EMPODAT Suspect, and use the id the file received
+            (from <code class="font-mono text-xs">100001</code> up). Do not create or overwrite the
+            <code class="font-mono text-xs">files</code> row in a seeder.
           </li>
 
           <li>
             <span class="font-medium text-gray-900">Copy the five BlackSea seeder classes and edit constants only.</span>
+            Set the id from the previous step as the file id. In the file seeder keep only the part that writes the
+            data source record; remove the part that creates the <code class="font-mono text-xs">files</code> row.
             There is no generic importer — that was a deliberate decision, not a gap. Stream the file in one read pass;
             never load it into an array.
           </li>
