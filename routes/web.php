@@ -15,6 +15,7 @@ use App\Http\Controllers\Backend\ProjectController;
 use App\Http\Controllers\Backend\QueryLogController;
 use App\Http\Controllers\Backend\ServerPaymentController;
 use App\Http\Controllers\Backend\SystemSettingsController;
+use App\Http\Controllers\Backend\ManualController;
 use App\Http\Controllers\Backend\TemplateController;
 use App\Http\Controllers\Backend\UsageStatisticsController;
 use App\Http\Controllers\Backend\UserActivityController;
@@ -124,6 +125,18 @@ Route::prefix('backend')->middleware('auth')->group(function () {
         Route::patch('templates/{template}/archive', [TemplateController::class, 'archive'])->where('template', '[0-9]{1,18}')->name('templates.archive');
         Route::get('templates/{template}/restore', [TemplateController::class, 'confirmRestore'])->where('template', '[0-9]{1,18}')->name('templates.restore.confirm');
         Route::patch('templates/{template}/restore', [TemplateController::class, 'restore'])->where('template', '[0-9]{1,18}')->name('templates.restore');
+    });
+    // Manuals: admin and super_admin read them, only super_admin writes them. A manual is never deleted, only switched off.
+    Route::middleware('role:super_admin')->group(function () {
+        Route::get('manuals/create', [ManualController::class, 'create'])->name('manuals.create');
+        Route::post('manuals', [ManualController::class, 'store'])->name('manuals.store');
+        Route::post('manuals/preview', [ManualController::class, 'preview'])->name('manuals.preview');
+        Route::get('manuals/{manual:slug}/edit', [ManualController::class, 'edit'])->name('manuals.edit');
+        Route::put('manuals/{manual:slug}', [ManualController::class, 'update'])->name('manuals.update');
+    });
+    Route::middleware('role:super_admin|admin')->group(function () {
+        Route::get('manuals', [ManualController::class, 'index'])->name('manuals.index');
+        Route::get('manuals/{manual:slug}', [ManualController::class, 'show'])->name('manuals.show');
     });
     // File management. None of these are linked from outside the admin Files pages.
     Route::middleware('role:super_admin|admin')->group(function () {

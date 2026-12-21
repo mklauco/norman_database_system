@@ -19,6 +19,9 @@
   <x-nav-link-header :href="route('files.audits.index')" :active="request()->routeIs('files.audits.*')">
     DCT Audit Log
   </x-nav-link-header>
+  <x-nav-link-header :href="route('manuals.index')" :active="request()->routeIs('manuals.*')">
+    Manuals
+  </x-nav-link-header>
   @endhasanyrole
   @hasanyrole('super_admin|admin')
   <x-nav-link-header :href="route('usage-statistics.index')" :active="request()->routeIs('usage-statistics.*')">
