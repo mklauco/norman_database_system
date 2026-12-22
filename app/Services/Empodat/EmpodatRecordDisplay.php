@@ -27,9 +27,9 @@ use Illuminate\Support\Facades\Log;
  *     entry there keep their raw column name, which the frontend
  *     Title-Cases.
  *
- * Only the modal payload is affected. `EmpodatResource` and
- * `EmpodatCsvExportJob` read the underlying models directly and keep
- * seeing raw column values.
+ * Only the modal payload is affected. `EmpodatResource` reads the underlying
+ * models directly and keeps seeing raw column values. The CSV export resolves
+ * the codelists itself (EmpodatExportRow).
  */
 class EmpodatRecordDisplay
 {

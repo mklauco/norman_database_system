@@ -74,6 +74,38 @@ final class EmpodatLegacyFormat
     }
 
     /**
+     * The sampling date as separate integers, 0 when unknown. When both the
+     * stored day and month are empty, they are taken from `sampling_date`
+     * if that is a real date of the same year.
+     *
+     * @return array{day: int, month: int, year: int, hour: int, minute: int}
+     */
+    public static function samplingDateParts(mixed $year, mixed $sampleDate, mixed $month, mixed $day, mixed $time): array
+    {
+        $year = (int) $year;
+        $month = (int) $month;
+        $day = (int) $day;
+
+        if ($month === 0 && $day === 0) {
+            $parts = self::partsFromDatetime($sampleDate);
+
+            if ($parts !== null && $parts[0] === $year && checkdate($parts[1], $parts[2], $parts[0])) {
+                [, $month, $day] = $parts;
+            }
+        }
+
+        $hasTime = is_string($time) && preg_match('/^(\d{1,2}):(\d{2})(?::\d{2})?$/', trim($time), $t) === 1;
+
+        return [
+            'day' => $day,
+            'month' => $month,
+            'year' => $year,
+            'hour' => $hasTime ? (int) $t[1] : 0,
+            'minute' => $hasTime ? (int) $t[2] : 0,
+        ];
+    }
+
+    /**
      * @return array{0: int, 1: int, 2: int}|null
      */
     private static function partsFromDatetime(mixed $value): ?array

@@ -42,6 +42,13 @@
       Click the button below to download your file:
     </p>
 
+    @php($isZip = str_ends_with($messageContent['filename'] ?? '', '.zip'))
+    @if($isZip)
+    <p style="margin-bottom: 16px;">
+      The archive has one CSV per matrix group.
+    </p>
+    @endif
+
     <!-- Export Details -->
     <div style="background-color: #e9f7f6; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
       <p style="margin: 0 0 8px 0;"><strong>File:</strong> {{ $messageContent['filename'] ?? 'Export file' }}</p>
@@ -58,7 +65,7 @@
     <p style="margin-bottom: 24px;">
       <a href="{{ $messageContent['download_link'] ?? '#' }}"
          style="display: inline-block; padding: 12px 24px; background-color: #2A9D8F; color: #ffffff; text-decoration: none; border-radius: 4px; font-size: 14px;">
-        Download CSV
+        {{ $isZip ? 'Download ZIP' : 'Download CSV' }}
       </a>
     </p>
     
