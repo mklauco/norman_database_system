@@ -16,6 +16,7 @@ class DataSourceLaboratory extends Model
      */
     protected $fillable = [
         'name',
+        'code',
         'city',
         'country_id',
     ];

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Empodat;
 
 use App\Models\List\DataSourceLaboratory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -181,9 +182,9 @@ final class EmpodatExportRow
     private array $lists = [];
 
     /**
-     * @var array<int, string>|null id => "name, city, country"
+     * @var Collection<int, DataSourceLaboratory>|null keyed by id
      */
-    private ?array $laboratories = null;
+    private ?Collection $laboratories = null;
 
     /**
      * @param  string  $sourceSql  a SELECT of `empodat_main` rows
@@ -311,9 +312,8 @@ final class EmpodatExportRow
             'dtm_other' => $this->otherText($row['type_monitoring_other'] ?? null, $row['type_monitoring_id'] ?? null),
             'title_project' => (string) ($row['project_title'] ?? ''),
             'organisation_name_en' => $this->name('list_data_source_organisations', $row['organisation_id'] ?? null),
-            'laboratory_name' => $this->laboratory($row['laboratory1_id'] ?? null),
-            // NDS2 does not store the legacy laboratory ID.
-            'laboratory_id' => '',
+            'laboratory_name' => (string) $this->laboratory($row['laboratory1_id'] ?? null)?->full_name,
+            'laboratory_id' => (string) $this->laboratory($row['laboratory1_id'] ?? null)?->code,
             'literature1' => (string) ($row['reference1'] ?? ''),
             'literature2' => (string) ($row['reference2'] ?? ''),
             'dcf_name' => $this->name('list_coverage_factors', $row['coverage_factor_id'] ?? null),
@@ -413,19 +413,15 @@ final class EmpodatExportRow
         return (string) ($this->lists[$list][$id] ?? '');
     }
 
-    private function laboratory(mixed $id): string
+    private function laboratory(mixed $id): ?DataSourceLaboratory
     {
         if ((int) $id < 1) {
-            return '';
+            return null;
         }
 
-        $this->laboratories ??= DataSourceLaboratory::query()
-            ->with('country')
-            ->get()
-            ->mapWithKeys(fn (DataSourceLaboratory $laboratory): array => [$laboratory->id => $laboratory->full_name])
-            ->all();
+        $this->laboratories ??= DataSourceLaboratory::query()->with('country')->get()->keyBy('id');
 
-        return $this->laboratories[(int) $id] ?? '';
+        return $this->laboratories->get((int) $id);
     }
 
     /**
