@@ -1,0 +1,20 @@
+---
+paths:
+  - "database/**"
+  - "app/**"
+---
+- These rules are for new code. Do not refactor existing code unless I order it.
+- All schema changes through migrations. Migrations change structure, seeders load data. I run both; you never do.
+- `jsonb`, not `json`. Do not convert existing `json` columns.
+- Index foreign keys and frequently queried columns.
+- Transactions for multi-step operations.
+- Queries: Eloquent first, then the query builder. Avoid `DB::raw()` and other raw SQL; use them only when neither can do the job, and say why. Never put user input into raw SQL; use bindings.
+- No `SELECT *` in production queries.
+- UUID primary keys only when I ask: `$table->uuid('id')->primary()`.
+- Modifying a column: repeat all its existing attributes, or they are dropped.
+- Heavy seeders and commands: call Telescope's `stopRecording()` first.
+- Rows that NDS1 no longer has: never delete or hide them on your own. Report them; I decide every time.
+- Never rebuild `susdat_substances` or change its ids.
+- `files` ids: every new file, also from a seeder, gets the next automatic id from 100001 up. Never set the id by hand. The ranges below 100001 are only for the legacy files already there; never add to them.
+- Any artisan command that changes or deletes data: always ask me first, every time.
+- Seeder `file_path` values are relative to the public disk, with no leading `/`.

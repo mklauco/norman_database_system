@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__pg-prod",
+      "Agent(general-purpose)",
+      "Bash(*artisan migrate*)",
+      "Bash(*artisan db*)",
+      "Bash(ssh mk03 *)",
+      "Bash(ssh * mk03 *)",
+      "Bash(ssh mk02*)",
+      "Bash(rsync *)",
+      "Edit(./vendor/**)",
+      "Edit(./.env)"
+    ],
+    "ask": [
+      "Bash(*artisan empodat-suspect:truncate-main-and-metadata*)",
+      "Bash(*artisan empodat-stations:merge-duplicates*)",
+      "Bash(*artisan empodat-legacy:rollback*)",
+      "Bash(*artisan empodat-reconcile:rollback*)",
+      "Bash(git push *)",
+      "Bash(gh pr merge *)",
+      "Bash(composer require *)",
+      "Bash(npm install *)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"${CLAUDE_PROJECT_DIR}/.claude/scope.txt\""
+          }
+        ]
+      }
+    ]
+  }
+}

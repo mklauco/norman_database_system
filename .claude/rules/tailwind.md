@@ -1,0 +1,19 @@
+---
+paths:
+  - "resources/**/*.blade.php"
+  - "resources/css/**"
+  - "app/Livewire/**"
+---
+- These rules are for new code. Do not refactor existing pages unless I order it.
+- Tailwind utilities only; no custom CSS unless a pattern repeats. Exceptions: emails use inline styles, PDF views their own `<style>` block.
+- Repeated patterns: `@utility` in `resources/css/app.css`, not `@layer components`.
+- `tailwind.config.js` is still used (via `@config`): safelist, Figtree, forms plugin.
+- Other stylesheets using `@apply` need `@reference "./app.css";` at the top.
+- Desktop first, mobile must work: `md:`, `lg:`.
+- Never blue or indigo. Links in text: `class="link-lime-text"`.
+- Use gap utilities, not margins, for lists.
+- Links: named routes with `route()`.
+- Multiple choice fields in normal forms: `<x-multiselect>`, not Select2. It sends a JSON string, so decode it before validation. It does not work with `wire:model`; in a Livewire form, ask me.
+- Livewire, new loops: `wire:key` with a stable unique id, never the loop index.
+- Livewire, new fields: `wire:model.live` only when the page must react immediately; otherwise `wire:model`.
+- Never add, change or remove `wire:key` or `wire:model` in existing pages unless I order it.
