@@ -19,9 +19,10 @@ use RuntimeException;
  * laboratory data (laboratories, their legacy Laboratory ID and data source
  * links) and the legacy laboratory text (empodat_data_sources.legacy_laboratory_name).
  *
- * Changes existing values: 43 organisation names are replaced by the legacy
- * names, data source 13656577 is moved from organisation 391 to 82 and two
- * laboratory city typos are corrected.
+ * Changes existing values: data source 13656577 is moved from organisation 391
+ * to 82 and two laboratory city typos are corrected. The 43 short organisation
+ * names are kept, and restored where an earlier run of this seeder wrote the
+ * long legacy names.
  *
  * A value that is neither the expected old one nor the new one stops the run,
  * so the seeder can be run repeatedly.
@@ -153,7 +154,7 @@ class EmpodatExportGapsSeeder extends Seeder
             $addedLaboratories = $this->addLaboratories();
             $filledCodes = $this->fillLaboratoryCodes();
             $linkedSources = $this->linkDataSources();
-            $renamedOrganisations = $this->renameOrganisations($organisationNames);
+            $restoredOrganisations = $this->restoreOrganisationNames($organisationNames);
             $relinkedSources = $this->relinkOrganisation();
 
             $filledNames = 0;
@@ -182,7 +183,7 @@ class EmpodatExportGapsSeeder extends Seeder
             $this->command?->info(self::LABORATORIES.": {$filledCodes} codes filled");
             $this->command?->info(self::LABORATORIES.": {$correctedCities} cities corrected");
             $this->command?->info("empodat_data_sources: {$linkedSources} data sources linked");
-            $this->command?->info(self::ORGANISATIONS.": {$renamedOrganisations} names changed");
+            $this->command?->info(self::ORGANISATIONS.": {$restoredOrganisations} names restored");
             $this->command?->info("empodat_data_sources: {$relinkedSources} organisation links changed");
             $this->command?->info("empodat_data_sources: {$filledNames} legacy laboratory names filled");
             $this->command?->info("empodat_matrix_biota: {$updated} records updated");
@@ -373,30 +374,30 @@ class EmpodatExportGapsSeeder extends Seeder
     }
 
     /**
-     * @param  array<int, array{string, string}>  $names  organisation id => [current name, legacy name]
+     * @param  array<int, array{string, string}>  $names  organisation id => [short name, legacy name]
      */
-    private function renameOrganisations(array $names): int
+    private function restoreOrganisationNames(array $names): int
     {
         $current = DB::table(self::ORGANISATIONS)->whereIn('id', array_keys($names))->lockForUpdate()->pluck('name', 'id');
-        $renamed = 0;
+        $restored = 0;
 
         foreach ($names as $id => [$name, $legacyName]) {
             if (! $current->has($id)) {
                 throw new RuntimeException(self::ORGANISATIONS.": id {$id} does not exist. Nothing was written.");
             }
 
-            if ($current[$id] === $legacyName) {
+            if ($current[$id] === $name) {
                 continue;
             }
 
-            if ($current[$id] !== $name) {
+            if ($current[$id] !== $legacyName) {
                 throw new RuntimeException(self::ORGANISATIONS.": id {$id} is \"{$current[$id]}\", expected \"{$name}\". Nothing was written.");
             }
 
-            $renamed += DB::table(self::ORGANISATIONS)->where('id', $id)->update(['name' => $legacyName, 'updated_at' => now()]);
+            $restored += DB::table(self::ORGANISATIONS)->where('id', $id)->update(['name' => $name, 'updated_at' => now()]);
         }
 
-        return $renamed;
+        return $restored;
     }
 
     private function relinkOrganisation(): int
@@ -590,7 +591,7 @@ class EmpodatExportGapsSeeder extends Seeder
     }
 
     /**
-     * @return array<int, array{string, string}> organisation id => [current name, legacy name]
+     * @return array<int, array{string, string}> organisation id => [short name, legacy name]
      */
     private function readOrganisationNames(string $path): array
     {
