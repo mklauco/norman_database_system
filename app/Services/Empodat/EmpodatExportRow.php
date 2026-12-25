@@ -45,6 +45,7 @@ final class EmpodatExportRow
         'dcto_name' => ['dcto_id', 'list_air_concentration_types'],
         'dloc_name' => ['dloca_id', 'list_air_locations'],
         'dproxy_name' => ['dproxy_id', 'list_air_proxy_pressures'],
+        'dtiel_name' => ['dtiel_id', 'list_tissues'],
     ];
 
     /**
@@ -59,18 +60,6 @@ final class EmpodatExportRow
         'dsgr_other' => 'dsgr_id',
         'dmeas_other' => 'dmeas_id',
         'dtiel_other' => 'dtiel_id',
-    ];
-
-    /**
-     * Names of `empodat_matrix_biota.dtiel_id`. Deliberately NOT read from
-     * `list_tissues`: that table has a different numbering than the ids
-     * stored in the records.
-     */
-    private const TISSUE_ELEMENTS = [
-        1 => 'Eggs', 2 => 'Liver', 3 => 'Muscle', 4 => 'Soft body', 5 => 'Whole body', 6 => 'Not known', 7 => 'Other',
-        8 => 'Placenta', 9 => 'NR', 10 => 'Adipose tissue', 11 => 'Bone', 12 => 'Excreta', 13 => 'Feathers',
-        14 => 'Heart', 15 => 'Kidney', 16 => 'Lung', 17 => 'Mixed species leaves', 18 => 'Mixed species whole animals',
-        19 => 'Pellets', 20 => 'Tail feathers', 21 => 'Muscular foot', 22 => 'Pooled liver', 23 => 'Pooled muscle',
     ];
 
     /**
@@ -388,10 +377,6 @@ final class EmpodatExportRow
             return $this->otherText($column($key), $column(self::MATRIX_OTHER_COLUMNS[$key]));
         }
 
-        if ($key === 'dtiel_name') {
-            return self::TISSUE_ELEMENTS[(int) $column('dtiel_id')] ?? '';
-        }
-
         return null;
     }
 
@@ -416,7 +401,6 @@ final class EmpodatExportRow
                     in_array($key, self::MATRIX_PLAIN_COLUMNS, true) => [$key],
                     isset(self::MATRIX_CODELISTS[$key]) => [self::MATRIX_CODELISTS[$key][0]],
                     isset(self::MATRIX_OTHER_COLUMNS[$key]) => [$key, self::MATRIX_OTHER_COLUMNS[$key]],
-                    $key === 'dtiel_name' => ['dtiel_id'],
                     default => [],
                 };
 
