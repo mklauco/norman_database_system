@@ -836,7 +836,7 @@ class EmpodatRecordDisplay
                 'dspc_id' => 'list_biota_species',
                 'diop_id' => 'list_individual_or_pooled',
                 'dcat_id' => 'list_categories',
-                'dht_id' => null,
+                'dht_id' => 'list_habitat_types',
                 'dmeas_id' => 'list_measurements',
                 'dtiel_id' => 'list_tissues',
                 'dpr_id' => 'list_proxy_pressures',
