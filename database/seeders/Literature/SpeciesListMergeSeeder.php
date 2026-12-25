@@ -22,8 +22,12 @@ use RuntimeException;
  * empodat_matrix_biota.dspc_id and dht_id is emptied, so that foreign keys can
  * be added.
  *
- * Nothing is deleted. Safe to run twice: when the list is already the new one,
- * the list and the Literature references are not written.
+ * The merge leaves nine old entries with an old number above 145 as exact copies
+ * of entries which now have a number 1-145. These copies are deleted, if no
+ * Literature or Empodat row uses them; the final list has 520 entries. Safe to
+ * run twice: when the list is already merged, the merge is skipped and the
+ * Literature references are not written, and when the copies are gone too,
+ * nothing is deleted.
  *
  * Production:
  * docker exec nds-app php artisan db:seed --class='Database\Seeders\Literature\SpeciesListMergeSeeder' --force
@@ -43,6 +47,9 @@ final class SpeciesListMergeSeeder extends Seeder
     /** Species known to both modules. */
     private const SHARED_COUNT = 25;
 
+    /** Old entries above EMPODAT_COUNT which the merge leaves as copies. */
+    private const COPY_COUNT = 9;
+
     private const TEXT_COLUMNS = ['name', 'name_latin', 'kingdom', 'phylum', 'order', 'class', 'genus'];
 
     public function run(): void
@@ -55,18 +62,25 @@ final class SpeciesListMergeSeeder extends Seeder
         $rows = $this->readRenumbering(database_path(self::RENUMBER_FILE));
         $empodatNames = $this->readEmpodatNames(database_path(self::EMPODAT_FILE));
 
-        DB::transaction(function () use ($rows, $empodatNames): void {
+        $copies = $this->copiedIds($rows);
+
+        DB::transaction(function () use ($rows, $empodatNames, $copies): void {
             DB::statement('LOCK TABLE list_species, literature_temp_main IN SHARE ROW EXCLUSIVE MODE');
 
             $old = $this->oldList($rows);
             $new = $this->newList($rows, $empodatNames);
+            $final = array_diff_key($new, $copies);
             $current = $this->readList();
             $renumbered = 0;
+            $deleted = 0;
 
-            if ($current === $new) {
+            if ($current === $final) {
                 $this->command->info('list_species is already merged.');
+            } elseif ($current === $new) {
+                $deleted = $this->deleteCopies($copies, $final);
             } elseif ($current === $old) {
                 $renumbered = $this->merge($rows, $empodatNames, $new);
+                $deleted = $this->deleteCopies($copies, $final);
             } else {
                 throw new RuntimeException($this->describeDifferences($current, $old));
             }
@@ -75,6 +89,7 @@ final class SpeciesListMergeSeeder extends Seeder
             $this->verifyEmpodatReferences();
 
             $this->command->info("literature_temp_main: {$renumbered} rows renumbered");
+            $this->command->info("list_species: {$deleted} copies deleted");
             $this->command->info('list_species: '.DB::table('list_species')->count().' entries');
             $this->command->info("empodat_matrix_biota: {$emptied} rows with 0 emptied");
         });
@@ -120,10 +135,10 @@ final class SpeciesListMergeSeeder extends Seeder
     }
 
     /**
-     * Numbers 146-400 stay as they are. This includes nine old entries with an
-     * old number above 145 which are shared with an Empodat species (new number
-     * up to 145): they stay in the list unchanged, only without Literature
-     * records.
+     * The merged list. Numbers 146-400 stay as they are. This includes nine old
+     * entries with an old number above 145 which are shared with an Empodat
+     * species (new number up to 145): the merge leaves them unchanged, only
+     * without Literature records, and deleteCopies() removes them afterwards.
      *
      * @param  array<int, array{new_id: int, name: ?string, name_latin: ?string}>  $rows
      * @param  array<int, ?string>  $empodatNames
@@ -149,6 +164,67 @@ final class SpeciesListMergeSeeder extends Seeder
         ksort($list);
 
         return $list;
+    }
+
+    /**
+     * Old entries above EMPODAT_COUNT which are shared with an Empodat species.
+     *
+     * @param  array<int, array{new_id: int, name: ?string, name_latin: ?string}>  $rows
+     * @return array<int, int> old id => new id
+     */
+    private function copiedIds(array $rows): array
+    {
+        $copies = [];
+
+        foreach ($rows as $oldId => $row) {
+            if ($oldId > self::EMPODAT_COUNT && $row['new_id'] <= self::EMPODAT_COUNT) {
+                $copies[$oldId] = $row['new_id'];
+            }
+        }
+
+        if (count($copies) !== self::COPY_COUNT) {
+            throw new RuntimeException(count($copies).' copied entries in the renumbering, expected '.self::COPY_COUNT.'. Nothing was written.');
+        }
+
+        return $copies;
+    }
+
+    /**
+     * @param  array<int, int>  $copies  old id => new id
+     * @param  array<int, array{?string, ?string}>  $final
+     * @return int Entries deleted
+     */
+    private function deleteCopies(array $copies, array $final): int
+    {
+        $species = $this->readSpecies();
+
+        foreach ($copies as $copyId => $newId) {
+            if ($species[$copyId] !== $species[$newId]) {
+                throw new RuntimeException("list_species: id {$copyId} is not an exact copy of id {$newId}. Nothing was written.");
+            }
+        }
+
+        $ids = array_keys($copies);
+
+        if (DB::table('literature_temp_main')->whereIn('species_id', $ids)->exists()) {
+            throw new RuntimeException('literature_temp_main: rows use entries which would be deleted. Nothing was written.');
+        }
+
+        if (DB::table('empodat_matrix_biota')->whereIn('dspc_id', $ids)->exists()) {
+            throw new RuntimeException('empodat_matrix_biota: rows use entries which would be deleted. Nothing was written.');
+        }
+
+        $deleted = DB::table('list_species')->whereIn('id', $ids)->delete();
+
+        if ($deleted !== self::COPY_COUNT) {
+            throw new RuntimeException("list_species: {$deleted} rows deleted, expected ".self::COPY_COUNT.'. Nothing was written.');
+        }
+
+        if ($this->readList() !== $final) {
+            throw new RuntimeException('list_species does not match the final list. Nothing was written.');
+        }
+
+        return $deleted;
     }
 
     /**
