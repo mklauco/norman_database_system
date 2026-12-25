@@ -190,6 +190,8 @@ class EmpodatRecordDisplay
         }
 
         $attributes = $this->stripEnvelope($dataSource->getAttributes());
+        // Used by the CSV export only, not shown on the record page.
+        unset($attributes['legacy_laboratory_name']);
 
         $fields = $this->build($attributes, $this->dataSourceLookups(), 'data_source');
 

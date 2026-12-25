@@ -11,14 +11,23 @@ use Laravel\Telescope\Telescope;
 use RuntimeException;
 
 /**
- * Closes four data gaps against the legacy database: missing analytical
- * methods, missing sample preparation methods, missing biota species group
- * (empodat_matrix_biota.dsgr_id) and missing laboratory data (laboratories,
- * their legacy Laboratory ID and data source links). Existing values are not
- * changed except for one laboratory city typo, so the seeder can be run
- * repeatedly.
+ * Brings the data printed by the EMPODAT CSV export in line with the legacy
+ * database.
  *
- * Needs the migration adding list_data_source_laboratories.code.
+ * Fills gaps: missing analytical methods, missing sample preparation methods,
+ * missing biota species group (empodat_matrix_biota.dsgr_id), missing
+ * laboratory data (laboratories, their legacy Laboratory ID and data source
+ * links) and the legacy laboratory text (empodat_data_sources.legacy_laboratory_name).
+ *
+ * Changes existing values: 43 organisation names are replaced by the legacy
+ * names, data source 13656577 is moved from organisation 391 to 82 and two
+ * laboratory city typos are corrected.
+ *
+ * A value that is neither the expected old one nor the new one stops the run,
+ * so the seeder can be run repeatedly.
+ *
+ * Needs the migrations adding list_data_source_laboratories.code and
+ * empodat_data_sources.legacy_laboratory_name.
  *
  * Run (production additionally needs --force):
  *   php artisan db:seed --class="Database\\Seeders\\EmpodatLegacy\\EmpodatExportGapsSeeder"
@@ -51,9 +60,15 @@ class EmpodatExportGapsSeeder extends Seeder
 
     private const JOINT_RESEARCH_CENTRE = ['Joint Research Centre', 'Ispra', 'IT'];
 
-    private const JOINT_RESEARCH_CENTRE_TYPO = ['Joint Research Centre', 'Ipra', 'IT'];
-
     private const NEW_LABORATORIES = [self::LABERCA, self::SOOS_ERNO, self::EXPOSURE_SCIENCE];
+
+    /**
+     * [name, country code, wrong city, correct city]
+     */
+    private const CITY_CORRECTIONS = [
+        ['Joint Research Centre', 'IT', 'Ipra', 'Ispra'],
+        ['Analytica AB', 'SE', 'Lule?', 'Luleå'],
+    ];
 
     /**
      * Legacy Laboratory ID => laboratory.
@@ -83,6 +98,22 @@ class EmpodatExportGapsSeeder extends Seeder
         ],
     ];
 
+    private const ORGANISATIONS = 'list_data_source_organisations';
+
+    private const ORGANISATION_NAMES_FILE = 'seeders/seeds/empodat_organisation_legacy_names.csv';
+
+    private const EXPECTED_ORGANISATION_NAMES = 43;
+
+    private const LABORATORY_NAMES_FILE = 'seeders/seeds/empodat_data_source_laboratory_names.csv';
+
+    private const EXPECTED_LABORATORY_NAMES = 2700;
+
+    private const RELINKED_SOURCE = 13656577;
+
+    private const OLD_ORGANISATION = 391;
+
+    private const NEW_ORGANISATION = [82, 'Seneur'];
+
     private const RANGES_FILE = 'seeders/seeds/empodat_biota_species_group_ranges.csv';
 
     private const EXPECTED_RECORDS = 52413;
@@ -103,19 +134,36 @@ class EmpodatExportGapsSeeder extends Seeder
             throw new RuntimeException(self::LABORATORIES.'.code does not exist. Run the migration first. Nothing was written.');
         }
 
-        $ranges = $this->readRanges(database_path(self::RANGES_FILE));
+        if (! Schema::hasColumn('empodat_data_sources', 'legacy_laboratory_name')) {
+            throw new RuntimeException('empodat_data_sources.legacy_laboratory_name does not exist. Run the migration first. Nothing was written.');
+        }
 
-        DB::transaction(function () use ($ranges): void {
+        $ranges = $this->readRanges(database_path(self::RANGES_FILE));
+        $organisationNames = $this->readOrganisationNames(database_path(self::ORGANISATION_NAMES_FILE));
+        $laboratoryNames = $this->readLaboratoryNames(database_path(self::LABORATORY_NAMES_FILE));
+
+        DB::transaction(function () use ($ranges, $organisationNames, $laboratoryNames): void {
             $missingAnalytical = $this->findMissingRows('list_analytical_methods', self::ANALYTICAL_METHODS);
             $missingPreparation = $this->findMissingRows('list_sample_preparation_methods', self::SAMPLE_PREPARATION_METHODS);
 
             $addedAnalytical = $this->addRows('list_analytical_methods', $missingAnalytical);
             $addedPreparation = $this->addRows('list_sample_preparation_methods', $missingPreparation);
 
-            $correctedCities = $this->correctLaboratoryCity();
+            $correctedCities = $this->correctLaboratoryCities();
             $addedLaboratories = $this->addLaboratories();
             $filledCodes = $this->fillLaboratoryCodes();
             $linkedSources = $this->linkDataSources();
+            $renamedOrganisations = $this->renameOrganisations($organisationNames);
+            $relinkedSources = $this->relinkOrganisation();
+
+            $filledNames = 0;
+            $missingSources = 0;
+
+            foreach (array_chunk($laboratoryNames, self::CHUNK_SIZE) as $chunk) {
+                [$chunkFilled, $chunkMissing] = $this->fillLaboratoryNames($chunk);
+                $filledNames += $chunkFilled;
+                $missingSources += $chunkMissing;
+            }
 
             $updated = 0;
             $found = 0;
@@ -132,10 +180,17 @@ class EmpodatExportGapsSeeder extends Seeder
             $this->command?->info("list_sample_preparation_methods: {$addedPreparation} rows added");
             $this->command?->info(self::LABORATORIES.": {$addedLaboratories} rows added");
             $this->command?->info(self::LABORATORIES.": {$filledCodes} codes filled");
-            $this->command?->info(self::LABORATORIES.": {$correctedCities} city corrected");
+            $this->command?->info(self::LABORATORIES.": {$correctedCities} cities corrected");
             $this->command?->info("empodat_data_sources: {$linkedSources} data sources linked");
+            $this->command?->info(self::ORGANISATIONS.": {$renamedOrganisations} names changed");
+            $this->command?->info("empodat_data_sources: {$relinkedSources} organisation links changed");
+            $this->command?->info("empodat_data_sources: {$filledNames} legacy laboratory names filled");
             $this->command?->info("empodat_matrix_biota: {$updated} records updated");
             $this->command?->info("Records in the ranges still without species group: {$remaining} (expected 0)");
+
+            if ($missingSources > 0) {
+                $this->command?->warn("empodat_data_sources: {$missingSources} data sources with a laboratory name do not exist, skipped.");
+            }
 
             if ($found !== self::EXPECTED_RECORDS) {
                 $this->command?->warn('Only '.$found.' of '.self::EXPECTED_RECORDS.' records in the ranges exist in empodat_matrix_biota.');
@@ -196,27 +251,39 @@ class EmpodatExportGapsSeeder extends Seeder
         }
     }
 
-    private function correctLaboratoryCity(): int
+    private function correctLaboratoryCities(): int
     {
-        $typo = $this->findLaboratoryIds(...self::JOINT_RESEARCH_CENTRE_TYPO);
-        $correct = $this->findLaboratoryIds(...self::JOINT_RESEARCH_CENTRE);
+        $corrected = 0;
 
-        if ($typo === [] && count($correct) === 1) {
-            return 0;
+        foreach (self::CITY_CORRECTIONS as [$name, $countryCode, $wrongCity, $city]) {
+            $typo = $this->findLaboratoryIds($name, $wrongCity, $countryCode);
+            $correct = $this->findLaboratoryIds($name, $city, $countryCode);
+
+            if ($typo === [] && count($correct) === 1) {
+                continue;
+            }
+
+            if (count($typo) !== 1 || $correct !== []) {
+                throw new RuntimeException(sprintf(
+                    '%s: expected one "%s" in %s or %s (%s), found %d in %s and %d in %s. Nothing was written.',
+                    self::LABORATORIES,
+                    $name,
+                    $wrongCity,
+                    $city,
+                    $countryCode,
+                    count($typo),
+                    $wrongCity,
+                    count($correct),
+                    $city
+                ));
+            }
+
+            $corrected += DB::table(self::LABORATORIES)
+                ->where('id', $typo[0])
+                ->update(['city' => $city, 'updated_at' => now()]);
         }
 
-        if (count($typo) !== 1 || $correct !== []) {
-            throw new RuntimeException(sprintf(
-                '%s: expected one "Joint Research Centre" in Ipra or Ispra (IT), found %d in Ipra and %d in Ispra. Nothing was written.',
-                self::LABORATORIES,
-                count($typo),
-                count($correct)
-            ));
-        }
-
-        return DB::table(self::LABORATORIES)
-            ->where('id', $typo[0])
-            ->update(['city' => self::JOINT_RESEARCH_CENTRE[1], 'updated_at' => now()]);
+        return $corrected;
     }
 
     private function addLaboratories(): int
@@ -306,6 +373,113 @@ class EmpodatExportGapsSeeder extends Seeder
     }
 
     /**
+     * @param  array<int, array{string, string}>  $names  organisation id => [current name, legacy name]
+     */
+    private function renameOrganisations(array $names): int
+    {
+        $current = DB::table(self::ORGANISATIONS)->whereIn('id', array_keys($names))->lockForUpdate()->pluck('name', 'id');
+        $renamed = 0;
+
+        foreach ($names as $id => [$name, $legacyName]) {
+            if (! $current->has($id)) {
+                throw new RuntimeException(self::ORGANISATIONS.": id {$id} does not exist. Nothing was written.");
+            }
+
+            if ($current[$id] === $legacyName) {
+                continue;
+            }
+
+            if ($current[$id] !== $name) {
+                throw new RuntimeException(self::ORGANISATIONS.": id {$id} is \"{$current[$id]}\", expected \"{$name}\". Nothing was written.");
+            }
+
+            $renamed += DB::table(self::ORGANISATIONS)->where('id', $id)->update(['name' => $legacyName, 'updated_at' => now()]);
+        }
+
+        return $renamed;
+    }
+
+    private function relinkOrganisation(): int
+    {
+        [$organisationId, $organisationName] = self::NEW_ORGANISATION;
+        $source = DB::table('empodat_data_sources')->where('id', self::RELINKED_SOURCE)->lockForUpdate()->first(['organisation_id']);
+
+        if ($source === null) {
+            $this->command?->warn('empodat_data_sources: id '.self::RELINKED_SOURCE.' does not exist, skipped.');
+
+            return 0;
+        }
+
+        $name = DB::table(self::ORGANISATIONS)->where('id', $organisationId)->value('name');
+
+        if ($name !== $organisationName) {
+            throw new RuntimeException(self::ORGANISATIONS.": id {$organisationId} is \"{$name}\", expected \"{$organisationName}\". Nothing was written.");
+        }
+
+        $current = (int) $source->organisation_id;
+
+        if ($current === $organisationId) {
+            return 0;
+        }
+
+        if ($current !== self::OLD_ORGANISATION) {
+            throw new RuntimeException('empodat_data_sources: id '.self::RELINKED_SOURCE." has organisation_id {$current}, expected ".self::OLD_ORGANISATION.'. Nothing was written.');
+        }
+
+        return DB::table('empodat_data_sources')
+            ->where('id', self::RELINKED_SOURCE)
+            ->update(['organisation_id' => $organisationId, 'updated_at' => now()]);
+    }
+
+    /**
+     * @param  non-empty-array<int, array{int, string}>  $chunk  data source id, laboratory name
+     * @return array{int, int} names filled, data sources that do not exist
+     */
+    private function fillLaboratoryNames(array $chunk): array
+    {
+        $current = DB::table('empodat_data_sources')
+            ->whereIn('id', array_column($chunk, 0))
+            ->lockForUpdate()
+            ->pluck('legacy_laboratory_name', 'id');
+
+        $values = [];
+        $bindings = [now()];
+        $missing = 0;
+
+        foreach ($chunk as [$id, $name]) {
+            if (! $current->has($id)) {
+                $missing++;
+
+                continue;
+            }
+
+            if ($current[$id] === $name) {
+                continue;
+            }
+
+            if ($current[$id] !== null) {
+                throw new RuntimeException("empodat_data_sources: id {$id} has legacy_laboratory_name \"{$current[$id]}\", expected \"{$name}\". Nothing was written.");
+            }
+
+            $values[] = sprintf('(%d, ?::text)', $id);
+            $bindings[] = $name;
+        }
+
+        if ($values === []) {
+            return [0, $missing];
+        }
+
+        $filled = DB::affectingStatement(
+            'UPDATE empodat_data_sources AS s SET legacy_laboratory_name = v.legacy_laboratory_name, updated_at = ?'
+            .' FROM (VALUES '.implode(',', $values).') AS v(id, legacy_laboratory_name)'
+            .' WHERE s.id = v.id AND s.legacy_laboratory_name IS NULL',
+            $bindings
+        );
+
+        return [$filled, $missing];
+    }
+
+    /**
      * The id of the only laboratory with this name, city and country.
      */
     private function laboratoryId(string $name, ?string $city, ?string $countryCode): int
@@ -350,21 +524,24 @@ class EmpodatExportGapsSeeder extends Seeder
     }
 
     /**
-     * @return list<array{int, int, int}> id_from, id_to, dsgr_id
+     * Data rows of a CSV file with the given header. Values are not trimmed.
+     *
+     * @param  list<string>  $header
+     * @return array<int, list<string>> row number in the file => values
      */
-    private function readRanges(string $path): array
+    private function readCsv(string $path, array $header): array
     {
         $handle = is_file($path) ? fopen($path, 'r') : false;
 
         if ($handle === false) {
-            throw new RuntimeException("Ranges file not found or not readable: {$path}");
+            throw new RuntimeException("File not found or not readable: {$path}. Nothing was written.");
         }
 
-        $ranges = [];
+        $rows = [];
 
         try {
-            if (fgetcsv($handle, escape: '') !== ['id_from', 'id_to', 'dsgr_id']) {
-                throw new RuntimeException("Unexpected header in {$path}");
+            if (fgetcsv($handle, escape: '') !== $header) {
+                throw new RuntimeException("Unexpected header in {$path}. Nothing was written.");
             }
 
             $line = 1;
@@ -372,26 +549,89 @@ class EmpodatExportGapsSeeder extends Seeder
             while (($row = fgetcsv($handle, escape: '')) !== false) {
                 $line++;
 
-                if (count($row) !== 3) {
-                    throw new RuntimeException("Line {$line}: expected 3 columns.");
+                if (count($row) !== count($header)) {
+                    throw new RuntimeException("{$path}, row {$line}: expected ".count($header).' columns. Nothing was written.');
                 }
 
-                foreach ($row as $value) {
-                    if (! is_string($value) || ! ctype_digit($value) || (int) $value < 1) {
-                        throw new RuntimeException("Line {$line}: all values must be positive integers.");
-                    }
-                }
-
-                [$from, $to, $group] = array_map('intval', $row);
-
-                if ($from > $to) {
-                    throw new RuntimeException("Line {$line}: id_from is greater than id_to.");
-                }
-
-                $ranges[] = [$from, $to, $group];
+                $rows[$line] = $row;
             }
         } finally {
             fclose($handle);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Data rows of a CSV file whose first column is a unique positive id.
+     *
+     * @param  list<string>  $header
+     * @return array<int, list<string>> id => remaining values
+     */
+    private function readCsvById(string $path, array $header, int $expected): array
+    {
+        $rows = [];
+
+        foreach ($this->readCsv($path, $header) as $line => $row) {
+            $id = array_shift($row);
+
+            if (! ctype_digit($id) || (int) $id < 1 || isset($rows[(int) $id])) {
+                throw new RuntimeException("{$path}, row {$line}: the id must be a unique positive integer. Nothing was written.");
+            }
+
+            $rows[(int) $id] = $row;
+        }
+
+        if (count($rows) !== $expected) {
+            throw new RuntimeException("{$path}: ".count($rows)." rows, expected {$expected}. Nothing was written.");
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<int, array{string, string}> organisation id => [current name, legacy name]
+     */
+    private function readOrganisationNames(string $path): array
+    {
+        return $this->readCsvById($path, ['id', 'name', 'legacy_name'], self::EXPECTED_ORGANISATION_NAMES);
+    }
+
+    /**
+     * @return list<array{int, string}> data source id, laboratory name
+     */
+    private function readLaboratoryNames(string $path): array
+    {
+        $names = [];
+
+        foreach ($this->readCsvById($path, ['data_source_id', 'laboratory_name'], self::EXPECTED_LABORATORY_NAMES) as $id => [$name]) {
+            $names[] = [$id, $name];
+        }
+
+        return $names;
+    }
+
+    /**
+     * @return list<array{int, int, int}> id_from, id_to, dsgr_id
+     */
+    private function readRanges(string $path): array
+    {
+        $ranges = [];
+
+        foreach ($this->readCsv($path, ['id_from', 'id_to', 'dsgr_id']) as $line => $row) {
+            foreach ($row as $value) {
+                if (! ctype_digit($value) || (int) $value < 1) {
+                    throw new RuntimeException("Line {$line}: all values must be positive integers. Nothing was written.");
+                }
+            }
+
+            [$from, $to, $group] = array_map('intval', $row);
+
+            if ($from > $to) {
+                throw new RuntimeException("Line {$line}: id_from is greater than id_to. Nothing was written.");
+            }
+
+            $ranges[] = [$from, $to, $group];
         }
 
         usort($ranges, fn (array $a, array $b): int => $a[0] <=> $b[0]);
@@ -401,14 +641,14 @@ class EmpodatExportGapsSeeder extends Seeder
 
         foreach ($ranges as [$from, $to]) {
             if ($from <= $previousTo) {
-                throw new RuntimeException("Overlapping ranges at id {$from}.");
+                throw new RuntimeException("Overlapping ranges at id {$from}. Nothing was written.");
             }
             $previousTo = $to;
             $covered += $to - $from + 1;
         }
 
         if ($covered !== self::EXPECTED_RECORDS) {
-            throw new RuntimeException("Ranges cover {$covered} ids, expected ".self::EXPECTED_RECORDS.'.');
+            throw new RuntimeException("Ranges cover {$covered} ids, expected ".self::EXPECTED_RECORDS.'. Nothing was written.');
         }
 
         return $ranges;

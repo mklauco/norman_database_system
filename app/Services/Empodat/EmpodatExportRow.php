@@ -130,6 +130,7 @@ final class EmpodatExportRow
         'src.organisation_id',
         'src.email',
         'src.laboratory1_id',
+        'src.legacy_laboratory_name',
         'src.reference1',
         'src.reference2',
         'src.author',
@@ -170,6 +171,34 @@ final class EmpodatExportRow
      * `concentration_indicator_id` of "Less than LoD" and "Less than LoQ".
      */
     private const BELOW_LIMIT_INDICATORS = [2, 3];
+
+    /**
+     * Analytical methods (`empodat_analytical_methods.id`) whose LoD is empty
+     * in NDS1 too, so it is printed as ''. Every other empty LoD of an existing
+     * method was 0 in legacy (the import stored it as NULL).
+     */
+    private const METHODS_WITH_EMPTY_LOD = [
+        161141649 => true, 161141653 => true, 161141654 => true, 161141655 => true, 161141656 => true,
+        161141677 => true, 161141679 => true, 161141682 => true, 161141683 => true, 161141684 => true,
+        161141697 => true, 161141698 => true, 161141699 => true, 161141700 => true, 161141701 => true,
+        161141702 => true, 161141703 => true, 161141709 => true, 161141710 => true, 161141711 => true,
+        161141718 => true, 161141719 => true, 161141812 => true, 161141894 => true, 179921990 => true,
+        179921991 => true, 179924558 => true,
+    ];
+
+    /**
+     * The same as METHODS_WITH_EMPTY_LOD, for the LoQ.
+     */
+    private const METHODS_WITH_EMPTY_LOQ = [
+        161141649 => true, 161141656 => true, 161141677 => true, 161141679 => true, 161141838 => true,
+        177068192 => true, 177597396 => true,
+    ];
+
+    /**
+     * Last record id for which NDS1 holds 0 as the empty value below the LoD
+     * or LoQ; from the next id on the value is empty in NDS1.
+     */
+    private const LAST_ID_WITH_ZERO_BELOW_LIMIT = 179856621;
 
     /**
      * @var array<string, list<string>> group => layout keys
@@ -290,8 +319,9 @@ final class EmpodatExportRow
 
         return match ($key) {
             'concentration_value' => $this->concentrationValue($row),
-            // NDS1 prints 0 for an empty limit of an existing method.
-            'am_lod', 'am_loq' => (string) ($row[$key] ?? (($row['met_id'] ?? null) === null ? '' : '0')),
+            'am_lod' => $this->limit($row, $key, self::METHODS_WITH_EMPTY_LOD),
+            'am_loq' => $this->limit($row, $key, self::METHODS_WITH_EMPTY_LOQ),
+            'am_uncertainty_loq', 'longitude_decimal', 'latitude_decimal' => $this->plainNumber((string) ($row[$key] ?? '')),
             'sus_id' => $this->susId($row['sus_code'] ?? null),
             'sus_cas' => $this->casNumber($row['cas_number'] ?? null),
             'StdInChIKey' => (string) ($row['stdinchikey'] ?? ''),
@@ -302,8 +332,8 @@ final class EmpodatExportRow
                 $row['unit_extra'] ?? null,
                 EmpodatRecordDisplay::plainUnit($row['matrix_unit'] ?? null),
             ) ?? '',
-            'sampling_date_d' => (string) $date['day'],
-            'sampling_date_m' => (string) $date['month'],
+            'sampling_date_d' => sprintf('%02d', $date['day']),
+            'sampling_date_m' => sprintf('%02d', $date['month']),
             'sampling_date_y' => (string) $date['year'],
             'sampling_hour' => (string) $date['hour'],
             'sampling_minute' => (string) $date['minute'],
@@ -312,7 +342,7 @@ final class EmpodatExportRow
             'dtm_other' => $this->otherText($row['type_monitoring_other'] ?? null, $row['type_monitoring_id'] ?? null),
             'title_project' => (string) ($row['project_title'] ?? ''),
             'organisation_name_en' => $this->name('list_data_source_organisations', $row['organisation_id'] ?? null),
-            'laboratory_name' => (string) $this->laboratory($row['laboratory1_id'] ?? null)?->full_name,
+            'laboratory_name' => $this->laboratoryName($row),
             'laboratory_id' => (string) $this->laboratory($row['laboratory1_id'] ?? null)?->code,
             'literature1' => (string) ($row['reference1'] ?? ''),
             'literature2' => (string) ($row['reference2'] ?? ''),
@@ -341,7 +371,11 @@ final class EmpodatExportRow
         $column = fn (string $name): mixed => $row[$this->matrixAlias($table, $name)] ?? null;
 
         if (in_array($key, self::MATRIX_PLAIN_COLUMNS, true)) {
-            return (string) $column($key);
+            $value = (string) $column($key);
+
+            return $key === 'end_longitude_decimal' || $key === 'end_latitude_decimal'
+                ? $this->plainNumber($value)
+                : $value;
         }
 
         if (isset(self::MATRIX_CODELISTS[$key])) {
@@ -425,6 +459,59 @@ final class EmpodatExportRow
     }
 
     /**
+     * The data source's own laboratory text, unchanged, else the name of its
+     * first laboratory.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function laboratoryName(array $row): string
+    {
+        $name = (string) ($row['legacy_laboratory_name'] ?? '');
+
+        return $name !== '' ? $name : (string) $this->laboratory($row['laboratory1_id'] ?? null)?->full_name;
+    }
+
+    /**
+     * The LoD or LoQ. NDS1 prints 0 for an empty limit of an existing method,
+     * except for the methods listed as empty.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array<int, true>  $emptyMethods  keyed by method id
+     */
+    private function limit(array $row, string $key, array $emptyMethods): string
+    {
+        if (isset($row[$key])) {
+            return $this->plainNumber((string) $row[$key]);
+        }
+
+        $method = $row['met_id'] ?? null;
+
+        return $method === null || isset($emptyMethods[(int) $method]) ? '' : '0';
+    }
+
+    /**
+     * A number in the form NDS1 (MariaDB) prints it. PostgreSQL uses an
+     * exponent below 1e-4 and from 1e15, MariaDB only below 1e-15 and from
+     * 1e15 and writes it without "+" and leading zeros. The digits are moved
+     * as text, so none is lost.
+     */
+    private function plainNumber(string $number): string
+    {
+        if (! str_contains($number, 'e') || preg_match('/^(-?)(\d)(?:\.(\d+))?e([+-])0*(\d+)$/', $number, $parts) !== 1) {
+            return $number;
+        }
+
+        [, $sign, $integer, $fraction, $exponentSign, $exponentDigits] = $parts;
+        $exponent = (int) ($exponentSign.$exponentDigits);
+
+        if ($exponent < 0 && $exponent >= -15) {
+            return $sign.'0.'.str_repeat('0', -$exponent - 1).$integer.$fraction;
+        }
+
+        return $sign.$integer.($fraction === '' ? '' : '.'.$fraction).'e'.$exponent;
+    }
+
+    /**
      * A `*_other` free text, empty when it is only a copy of its own list id.
      */
     private function otherText(mixed $text, mixed $id): string
@@ -435,15 +522,21 @@ final class EmpodatExportRow
     }
 
     /**
-     * NDS1 prints 0 for an empty value that is below the LoD or LoQ.
+     * NDS1 prints 0 for an empty value that is below the LoD or LoQ, on records
+     * up to LAST_ID_WITH_ZERO_BELOW_LIMIT.
      *
      * @param  array<string, mixed>  $row
      */
     private function concentrationValue(array $row): string
     {
-        $belowLimit = in_array((int) ($row['concentration_indicator_id'] ?? 0), self::BELOW_LIMIT_INDICATORS, true);
+        if (isset($row['concentration_value'])) {
+            return $this->plainNumber((string) $row['concentration_value']);
+        }
 
-        return (string) ($row['concentration_value'] ?? ($belowLimit ? '0' : ''));
+        $isZero = (int) ($row['id'] ?? 0) <= self::LAST_ID_WITH_ZERO_BELOW_LIMIT
+            && in_array((int) ($row['concentration_indicator_id'] ?? 0), self::BELOW_LIMIT_INDICATORS, true);
+
+        return $isZero ? '0' : '';
     }
 
     private function susId(mixed $code): string
