@@ -13,6 +13,11 @@ use InvalidArgumentException;
  */
 final class TableSpec
 {
+    /** Columns with a foreign key to a list: legacy 0 means "not set" and becomes NULL. */
+    private const ZERO_IS_NULL = [
+        'empodat_matrix_biota' => ['dtiel_id', 'dht_id', 'dspc_id', 'dcla_id'],
+    ];
+
     /** @var array<string, string> pg column => kind (i, n, s) */
     private array $columns = [];
 
@@ -120,6 +125,9 @@ final class TableSpec
             $values[$pgColumn] = $converted;
             if ($converted === null && $raw !== null && trim((string) $raw) !== '') {
                 $nulled[] = $pgColumn;
+            }
+            if ($converted === '0' && in_array($pgColumn, self::ZERO_IS_NULL[$this->pgTable] ?? [], true)) {
+                $values[$pgColumn] = null;
             }
         }
 

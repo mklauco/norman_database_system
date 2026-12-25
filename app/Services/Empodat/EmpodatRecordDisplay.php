@@ -833,7 +833,7 @@ class EmpodatRecordDisplay
                 'dcla_id' => 'list_classes',
                 'dord_id' => null,
                 'dfam_id' => null,
-                'dspc_id' => 'list_biota_species',
+                'dspc_id' => 'list_species',
                 'diop_id' => 'list_individual_or_pooled',
                 'dcat_id' => 'list_categories',
                 'dht_id' => 'list_habitat_types',

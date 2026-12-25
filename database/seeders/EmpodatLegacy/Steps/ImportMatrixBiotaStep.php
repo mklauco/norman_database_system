@@ -326,7 +326,7 @@ class ImportMatrixBiotaStep extends Step
             $r->species_alive,
             $this->intOrNull($r->dmeas_id),
             $r->dmeas_other,
-            $this->intOrNull($r->dtiel_id),
+            $this->listIdOrNull($r->dtiel_id),
             $r->dtiel_other,
             $r->biota_size,
             $r->biota_length,
@@ -353,14 +353,14 @@ class ImportMatrixBiotaStep extends Step
             $r->year_death,
             $this->intOrNull($r->dki_id),
             $this->intOrNull($r->dph_id),
-            $this->intOrNull($r->dcla_id),
+            $this->listIdOrNull($r->dcla_id),
             $this->intOrNull($r->dord_id),
             $this->intOrNull($r->dfam_id),
-            $this->intOrNull($r->dspc_id),
+            $this->listIdOrNull($r->dspc_id),
             $this->intOrNull($r->diop_id),
             $this->intOrNull($r->dcat_id),
             $r->dcat_other,
-            $this->intOrNull($r->dht_id),
+            $this->listIdOrNull($r->dht_id),
             $r->eunis_habitat_type,
             $r->head_length,
             $r->bill_length,
@@ -373,5 +373,13 @@ class ImportMatrixBiotaStep extends Step
     private function intOrNull(mixed $v): ?int
     {
         return $v !== null ? (int) $v : null;
+    }
+
+    /**
+     * For columns with a foreign key to a list: legacy 0 means "not set".
+     */
+    private function listIdOrNull(mixed $v): ?int
+    {
+        return $this->intOrNull($v) ?: null;
     }
 }
