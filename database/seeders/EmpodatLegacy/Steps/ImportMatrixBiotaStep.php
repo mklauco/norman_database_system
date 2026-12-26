@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\EmpodatLegacy\Steps;
 
+use Database\Seeders\EmpodatLegacy\MatrixLookups;
 use RuntimeException;
 use Throwable;
 
@@ -11,8 +12,7 @@ use Throwable;
  * Phase 4b — bulk insert delta biota rows into `empodat_matrix_biota`.
  *
  * Source : legacy `dct_analysis_biota` WHERE id > $sinceId.
- * Target : PG `empodat_matrix_biota` (53 cols: original 36 + 17 from
- *          migration 2026_05_19_132538_add_terrestrial_biota_columns_*).
+ * Target : PG `empodat_matrix_biota` (56 cols).
  *
  * Row alignment: 1:1 with `empodat_main` by id, but only the subset of main
  * rows that have a biota matrix. Delta = 1 054 477 rows (~half of 2 155 268
@@ -28,7 +28,9 @@ use Throwable;
  *   - Legacy tinyint(1|2) FK-style ids -> PG smallint/bigint, cast to int.
  *   - Legacy int(11) ids (dord_id, dfam_id, dht_id, dspc_id, nutrition_condition)
  *     -> PG bigint/integer, cast to int.
- *   - All text/varchar -> PG character varying / text, verbatim.
+ *   - All text/varchar -> PG character varying / text, verbatim, except
+ *     taxonomic_order ('' -> NULL). The sea region, ocean category and
+ *     dpms_id are converted by MatrixLookups.
  *
  * No FK constraints enforced yet — the lookup tables (data_kingdom, data_phylum,
  * data_class, data_order, data_family, data_species, data_individual_or_pooled,
@@ -46,13 +48,13 @@ class ImportMatrixBiotaStep extends Step
 
     /**
      * Legacy columns pulled from MariaDB, in the exact order produced by
-     * mapRow() and consumed by COPY. 52 cols + id = 53 (mirrors PG_COLUMNS).
+     * mapRow() and consumed by COPY. 55 cols + id = 56 (mirrors PG_COLUMNS).
      *
      * @var list<string>
      */
     private const LEGACY_COLUMNS = [
         'id',
-        'name', 'basin_name', 'km',
+        'name', 'basin_name', 'sea_region_name', 'ocean_category', 'km',
         'dpr_id', 'dsgr_id', 'dsgr_other',
         'species', 'species_name', 'species_alive',
         'dmeas_id', 'dmeas_other',
@@ -62,12 +64,13 @@ class ImportMatrixBiotaStep extends Step
         'number_organisms', 'water_content', 'dry_wet', 'fat_content',
         'nutrition_condition', 'no_pooled_individuals',
         'standardised_protocols', 'time_freezing', 'storage_temperature',
-        'packing_material', 'geographic_range',
+        'dpms_id', 'geographic_range',
         'was_species_alive', 'receive_medical_treatment', 'was_species_euthanised',
         'cause_death', 'year_death',
         'dki_id', 'dph_id', 'dcla_id', 'dord_id', 'dfam_id', 'dspc_id',
         'diop_id', 'dcat_id', 'dcat_other', 'dht_id', 'eunis_habitat_type',
         'head_length', 'bill_length', 'wing_length', 'tarsus_length', 'tarsus_width',
+        'taxonomic_order',
     ];
 
     /**
@@ -77,7 +80,7 @@ class ImportMatrixBiotaStep extends Step
      */
     private const PG_COLUMNS = [
         'id',
-        'name', 'basin_name', 'km',
+        'name', 'basin_name', 'sea_region_id', 'ocean_category_id', 'km',
         'dpr_id', 'dsgr_id', 'dsgr_other',
         'species', 'species_name', 'species_alive',
         'dmeas_id', 'dmeas_other',
@@ -93,6 +96,7 @@ class ImportMatrixBiotaStep extends Step
         'dki_id', 'dph_id', 'dcla_id', 'dord_id', 'dfam_id', 'dspc_id',
         'diop_id', 'dcat_id', 'dcat_other', 'dht_id', 'eunis_habitat_type',
         'head_length', 'bill_length', 'wing_length', 'tarsus_length', 'tarsus_width',
+        'taxonomic_order',
     ];
 
     /** Native pgsql connection used only for COPY. Separate from Laravel's PDO. */
@@ -317,6 +321,8 @@ class ImportMatrixBiotaStep extends Step
             (int) $r->id,
             $r->name,
             $r->basin_name,
+            MatrixLookups::seaRegionId($r->sea_region_name),
+            MatrixLookups::oceanCategoryId($r->ocean_category),
             $r->km,
             $this->intOrNull($r->dpr_id),
             $this->intOrNull($r->dsgr_id),
@@ -344,7 +350,7 @@ class ImportMatrixBiotaStep extends Step
             $r->standardised_protocols,
             $r->time_freezing,
             $r->storage_temperature,
-            $r->packing_material,
+            MatrixLookups::packingMaterial($r->dpms_id),
             $r->geographic_range,
             $r->was_species_alive,
             $r->receive_medical_treatment,
@@ -367,6 +373,7 @@ class ImportMatrixBiotaStep extends Step
             $r->wing_length,
             $r->tarsus_length,
             $r->tarsus_width,
+            MatrixLookups::textOrNull($r->taxonomic_order),
         ];
     }
 

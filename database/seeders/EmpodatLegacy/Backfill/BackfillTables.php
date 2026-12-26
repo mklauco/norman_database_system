@@ -16,6 +16,7 @@ final class BackfillTables
     /**
      * PG matrix table => [legacy source table, column spec]. Spec is `column:kind`,
      * kind i = integer, n = numeric/double, s = text; `id` is implicit.
+     * Legacy names that differ are in BackfillOptions::DEFAULT_COLUMN_ALIASES.
      * Generated from information_schema of the PG target (2026-11-22).
      *
      * @var array<string, array{0: string, 1: string}>
@@ -27,9 +28,10 @@ final class BackfillTables
             'de_other:s,depth_m:s,surface:s,salinity_min:s,salinity_mean:s,salinity_max:s,'.
             'spm:s,ph:s,temperature:s,conductivity:s,doc:s,carbon:s,hardness:s,horizon:s,'.
             'doc_mg_cl:s,o2_m:s,o2_p:s,dcat_id:i,dcat_other:s,dtbu_id:i,p_total:s,'.
-            'ocean_sea_region_name:s,flow:s,sampled_volume:s,p_po4:s,n_no2:s,n_no3:s,'.
+            'flow:s,sampled_volume:s,p_po4:s,n_no2:s,n_no3:s,'.
             'n_total:s,alkalinity:s,nh4:s,dissolved_o2:s,cod:s,so42:s,hco3:s,toc:s,cl:s,'.
-            'po43:s,calcium:s,iron:s,magnesium:s,manganese:s,chlorides:s,sulfates:s',
+            'po43:s,calcium:s,iron:s,magnesium:s,manganese:s,chlorides:s,sulfates:s,'.
+            'sea_region_id:i,ocean_category_id:i,salinity:n,tss:s,spm_conc:s',
         ],
         'empodat_matrix_water_ground' => [
             'dct_analysis_water_ground',
@@ -60,12 +62,15 @@ final class BackfillTables
             'receive_medical_treatment:s,was_species_euthanised:s,cause_death:s,year_death:s,'.
             'biota_weight_dry:s,dki_id:i,dph_id:i,dcla_id:i,dord_id:i,dfam_id:i,dspc_id:i,'.
             'diop_id:i,dcat_id:i,dcat_other:s,dht_id:i,eunis_habitat_type:s,head_length:s,'.
-            'bill_length:s,wing_length:s,tarsus_length:s,tarsus_width:s',
+            'bill_length:s,wing_length:s,tarsus_length:s,tarsus_width:s,'.
+            'sea_region_id:i,ocean_category_id:i,taxonomic_order:s',
         ],
         'empodat_matrix_sediments' => [
             'dct_analysis_sediments',
             'name:s,basin_name:s,km:s,dpr_id:i,de_id:i,depth_m:s,carbon:s,df_id:i,df_other:s,'.
-            'dcat_id:i,dcat_other:s,dtbu_id:i,dtbu_other:s,total_carbon:s',
+            'dcat_id:i,dcat_other:s,dtbu_id:i,dtbu_other:s,total_carbon:s,'.
+            'sea_region_id:i,ocean_category_id:i,organic_nitrogen_mg_kg:n,total_phosphorus_mg_kg:n,'.
+            'total_organic_carbon_mg_kg:n,dry_matter:n,moisture_content:n',
         ],
         'empodat_matrix_soil' => [
             'dct_analysis_soil',
@@ -91,7 +96,8 @@ final class BackfillTables
             'carbon_orig:s,distance:s,end_east_west:i,end_longitude_d:s,end_longitude_m:s,'.
             'end_longitude_s:s,end_longitude_decimal:s,end_north_south:i,end_latitude_d:s,'.
             'end_latitude_m:s,end_latitude_s:s,end_latitude_decimal:s,df_id:i,df_other:s,'.
-            'dsa_id:i,dsa_other:s,dtt_id:i,dtt_other:s,capacity:s,flow:n',
+            'dsa_id:i,dsa_other:s,dtt_id:i,dtt_other:s,capacity:s,flow:n,'.
+            'sea_region_id:i,ocean_category_id:i',
         ],
         'empodat_matrix_air' => [
             'dct_analysis_air_ambient',

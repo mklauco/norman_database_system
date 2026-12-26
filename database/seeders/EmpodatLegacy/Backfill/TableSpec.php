@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\EmpodatLegacy\Backfill;
 
+use Database\Seeders\EmpodatLegacy\MatrixLookups;
 use InvalidArgumentException;
 
 /**
@@ -16,6 +17,30 @@ final class TableSpec
     /** Columns with a foreign key to a list: legacy 0 means "not set" and becomes NULL. */
     private const ZERO_IS_NULL = [
         'empodat_matrix_biota' => ['dtiel_id', 'dht_id', 'dspc_id', 'dcla_id'],
+    ];
+
+    /** Columns converted by a MatrixLookups method instead of by their kind. */
+    private const CONVERTERS = [
+        'empodat_matrix_water_surface' => [
+            'sea_region_id' => 'seaRegionId',
+            'ocean_category_id' => 'oceanCategoryId',
+            'tss' => 'textOrNull',
+            'spm_conc' => 'textOrNull',
+        ],
+        'empodat_matrix_biota' => [
+            'sea_region_id' => 'seaRegionId',
+            'ocean_category_id' => 'oceanCategoryId',
+            'taxonomic_order' => 'textOrNull',
+            'packing_material' => 'packingMaterial',
+        ],
+        'empodat_matrix_sediments' => [
+            'sea_region_id' => 'seaRegionId',
+            'ocean_category_id' => 'oceanCategoryId',
+        ],
+        'empodat_matrix_suspended_matter' => [
+            'sea_region_id' => 'seaRegionId',
+            'ocean_category_id' => 'oceanCategoryId',
+        ],
     ];
 
     /** @var array<string, string> pg column => kind (i, n, s) */
@@ -121,6 +146,13 @@ final class TableSpec
                 continue;
             }
             $raw = $row->{$legacy} ?? null;
+            $converter = self::CONVERTERS[$this->pgTable][$pgColumn] ?? null;
+            if ($converter !== null) {
+                $result = MatrixLookups::{$converter}($raw);
+                $values[$pgColumn] = $result === null ? null : (string) $result;
+
+                continue;
+            }
             $converted = ValueCoercer::convert($kind, $raw);
             $values[$pgColumn] = $converted;
             if ($converted === null && $raw !== null && trim((string) $raw) !== '') {

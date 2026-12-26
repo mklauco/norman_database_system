@@ -18,9 +18,10 @@ use Illuminate\Support\Str;
  *   - hide internal columns, null/empty values and unresolved "0" ids.
  *
  * The configuration is per-matrix. Only `biota` is fully mapped today; the other
- * eight matrix types fall through to a humanised-label / raw-value rendering
- * until their legacy lookup counterparts are available — add a `self::FIELDS`
- * entry to enrich them, no other change required.
+ * eight matrix types (apart from the sea region and ocean category) fall
+ * through to a humanised-label / raw-value rendering until their legacy lookup
+ * counterparts are available — add a `self::FIELDS` entry to enrich them, no
+ * other change required.
  *
  * Literature-module guard (these collide by name — do NOT cross them):
  *   - `dspc_id`  -> `list_species`        (shared with Literature; NOT `list_biota_species`)
@@ -52,6 +53,8 @@ class MatrixMetadataLabeller
             'diop_id' => ['label' => 'Individual or pooled', 'lookup' => 'list_individual_or_pooled'],
             'dcat_id' => ['label' => 'Category', 'lookup' => 'list_categories'],
             'dht_id' => ['label' => 'Habitat type', 'lookup' => 'list_habitat_types'],
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
 
             // --- legacy FK columns WITHOUT a PG lookup table (no dump available) -
             // Rendered as raw integers until `list_orders` / `list_families` exist.
@@ -73,6 +76,18 @@ class MatrixMetadataLabeller
             'tarsus_width' => ['label' => 'Tarsus width', 'unit' => 'mm'],
             'km' => ['label' => 'River-km', 'unit' => 'km'],
             'storage_temperature' => ['label' => 'Storage temperature', 'unit' => '°C'],
+        ],
+        'sediments' => [
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
+        ],
+        'water_surface' => [
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
+        ],
+        'suspended_matter' => [
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
         ],
     ];
 
