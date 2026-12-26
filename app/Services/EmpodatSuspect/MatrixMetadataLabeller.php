@@ -18,12 +18,13 @@ use Illuminate\Support\Str;
  *   - hide internal columns, null/empty values and unresolved "0" ids.
  *
  * The configuration is per-matrix. Only `biota` is fully mapped today; the other
- * eight matrix types fall through to a humanised-label / raw-value rendering
- * until their legacy lookup counterparts are available — add a `self::FIELDS`
- * entry to enrich them, no other change required.
+ * eight matrix types (apart from the sea region and ocean category) fall
+ * through to a humanised-label / raw-value rendering until their legacy lookup
+ * counterparts are available — add a `self::FIELDS` entry to enrich them, no
+ * other change required.
  *
  * Literature-module guard (these collide by name — do NOT cross them):
- *   - `dspc_id`  -> `list_biota_species`  (NOT `list_species`, which is Literature)
+ *   - `dspc_id`  -> `list_species`        (shared with Literature; NOT `list_biota_species`)
  *   - `dmeas_id` -> `list_measurements`   (NOT `list_basis_of_measurements`, empty)
  */
 class MatrixMetadataLabeller
@@ -48,10 +49,12 @@ class MatrixMetadataLabeller
             'dki_id' => ['label' => 'Kingdom', 'lookup' => 'list_kingdoms'],
             'dph_id' => ['label' => 'Phylum', 'lookup' => 'list_phyla'],
             'dcla_id' => ['label' => 'Class', 'lookup' => 'list_classes'],
-            'dspc_id' => ['label' => 'Species (common name)', 'lookup' => 'list_biota_species'],
+            'dspc_id' => ['label' => 'Species (common name)', 'lookup' => 'list_species'],
             'diop_id' => ['label' => 'Individual or pooled', 'lookup' => 'list_individual_or_pooled'],
             'dcat_id' => ['label' => 'Category', 'lookup' => 'list_categories'],
             'dht_id' => ['label' => 'Habitat type', 'lookup' => 'list_habitat_types'],
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
 
             // --- legacy FK columns WITHOUT a PG lookup table (no dump available) -
             // Rendered as raw integers until `list_orders` / `list_families` exist.
@@ -73,6 +76,18 @@ class MatrixMetadataLabeller
             'tarsus_width' => ['label' => 'Tarsus width', 'unit' => 'mm'],
             'km' => ['label' => 'River-km', 'unit' => 'km'],
             'storage_temperature' => ['label' => 'Storage temperature', 'unit' => '°C'],
+        ],
+        'sediments' => [
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
+        ],
+        'water_surface' => [
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
+        ],
+        'suspended_matter' => [
+            'sea_region_id' => ['label' => 'Sea region name', 'lookup' => 'list_sea_regions'],
+            'ocean_category_id' => ['label' => 'Ocean category', 'lookup' => 'list_ocean_categories'],
         ],
     ];
 

@@ -72,7 +72,6 @@ class ImportSimpleLookupsStep extends Step
         ['data_class', 'dcla_id', 'dcla_name', 'list_classes'],
         ['data_individual_or_pooled', 'diop_id', 'diop_name', 'list_individual_or_pooled'],
         ['data_category', 'dcat_id', 'dcat_name', 'list_categories'],
-        ['data_biota_species', 'dspc_id', 'dspc_name', 'list_biota_species'],
         ['data_measurement', 'dmeas_id', 'dmeas_name', 'list_measurements'],
         ['data_concentration_data', 'dcod_id', 'dcod_name', 'list_concentration_data'],
         ['data_prevalent_land_use', 'dplu_id', 'dplu_name', 'list_prevalent_land_uses'],

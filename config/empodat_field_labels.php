@@ -173,6 +173,8 @@ return [
         'dss_id' => 'Type of sewage sludge',
         'name' => 'Name of river / estuary / lake / reservoir / sea',
         'basin_name' => 'River Basin / Sea Region Name',
+        'sea_region_id' => 'Sea region name',
+        'ocean_category_id' => 'Ocean category',
         'km' => 'River km',
         'depth_m' => 'Depth [m]',
         'ph' => 'pH',
@@ -283,7 +285,6 @@ return [
         // Water body description
         'surface' => 'Surface',
         'horizon' => 'Horizon [m]',
-        'ocean_sea_region_name' => 'Ocean / sea region name',
         'sampled_volume' => 'Sampled volume',
 
         // Supporting water chemistry
@@ -294,8 +295,8 @@ return [
         'o2_p' => 'Oxygen saturation [%]',
         'dissolved_o2' => 'Dissolved oxygen',
         'alkalinity' => 'Alkalinity',
-        'spm_conc' => 'Suspended particulate matter concentration',
-        'tss' => 'Total suspended solids (TSS)',
+        'spm_conc' => 'Suspended particulate matter concentration [mg/l]',
+        'tss' => 'Total suspended solids (TSS) [mg/l]',
         'n_total' => 'Total nitrogen',
         'p_total' => 'Total phosphorus',
         'n_no2' => 'Nitrite nitrogen (N-NO2)',
@@ -316,6 +317,21 @@ return [
         'iron' => 'Iron',
         'magnesium' => 'Magnesium',
         'manganese' => 'Manganese',
+
+        // Marine and sediment fields
+        'salinity' => 'Salinity [‰]',
+        'taxonomic_order' => 'Taxonomic order',
+        'organic_nitrogen_mg_kg' => 'Organic nitrogen [mg/kg]',
+        'total_phosphorus_mg_kg' => 'Total phosphorus [mg/kg]',
+        'total_organic_carbon_mg_kg' => 'Total organic carbon [mg/kg]',
+        'moisture_content' => 'Moisture content [%]',
+    ],
+
+    // Labels that differ from 'matrix' for one matrix type only.
+    'matrix_by_type' => [
+        'sediments' => [
+            'dry_matter' => 'Dry matter [%]',
+        ],
     ],
 
 ];

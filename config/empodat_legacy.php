@@ -29,8 +29,9 @@ return [
     | matters because production runs with a cached config.
     |
     | column_aliases: "pg_table.pg_column=legacy_column;..." (empty right side
-    | fills NULL). Defaults: empodat_matrix_water_surface.ocean_sea_region_name
-    | and empodat_matrix_biota.packing_material have no legacy column and are NULL.
+    | fills NULL). Defaults: sea_region_id is read from sea_region_name and
+    | ocean_category_id from ocean_category (water_surface, biota, sediments,
+    | suspended_matter); empodat_matrix_biota.packing_material from dpms_id.
     |
     */
 

@@ -27,9 +27,9 @@ use Illuminate\Support\Facades\Log;
  *     entry there keep their raw column name, which the frontend
  *     Title-Cases.
  *
- * Only the modal payload is affected. `EmpodatResource` and
- * `EmpodatCsvExportJob` read the underlying models directly and keep
- * seeing raw column values.
+ * Only the modal payload is affected. `EmpodatResource` reads the underlying
+ * models directly and keeps seeing raw column values. The CSV export resolves
+ * the codelists itself (EmpodatExportRow).
  */
 class EmpodatRecordDisplay
 {
@@ -190,6 +190,8 @@ class EmpodatRecordDisplay
         }
 
         $attributes = $this->stripEnvelope($dataSource->getAttributes());
+        // Used by the CSV export only, not shown on the record page.
+        unset($attributes['legacy_laboratory_name']);
 
         $fields = $this->build($attributes, $this->dataSourceLookups(), 'data_source');
 
@@ -314,7 +316,47 @@ class EmpodatRecordDisplay
             }
         }
 
-        return $this->build($metaData, $lookups, 'matrix');
+        // Replaced by `sea_region_id`.
+        unset($metaData['ocean_sea_region_name']);
+
+        return $this->build(
+            $this->placeSeaRegion($metaData),
+            $lookups,
+            'matrix',
+            config('empodat_field_labels.matrix_by_type.'.strtolower($matrixType), []),
+        );
+    }
+
+    /**
+     * Move the sea region and ocean category directly after `basin_name`.
+     * Empty columns are not in the map, so without a basin name they follow
+     * `name`, and without both they open the section.
+     *
+     * @param  array<string, mixed>  $metaData
+     * @return array<string, mixed>
+     */
+    private function placeSeaRegion(array $metaData): array
+    {
+        $moved = [];
+        foreach (['sea_region_id', 'ocean_category_id'] as $column) {
+            if (array_key_exists($column, $metaData)) {
+                $moved[$column] = $metaData[$column];
+                unset($metaData[$column]);
+            }
+        }
+
+        $columns = array_keys($metaData);
+        $position = 0;
+        foreach (['basin_name', 'name'] as $anchor) {
+            $index = array_search($anchor, $columns, true);
+            if ($index !== false) {
+                $position = $index + 1;
+
+                break;
+            }
+        }
+
+        return array_slice($metaData, 0, $position, true) + $moved + array_slice($metaData, $position, null, true);
     }
 
     /**
@@ -346,9 +388,10 @@ class EmpodatRecordDisplay
      *
      * @param  array<string, mixed>  $attributes
      * @param  array<string, ?string>  $lookups  column => `list_*` table (null: no table available)
+     * @param  array<string, string>  $labels  column => label replacing the one of the label group
      * @return array<string, mixed>
      */
-    private function build(array $attributes, array $lookups, string $labelGroup): array
+    private function build(array $attributes, array $lookups, string $labelGroup, array $labels = []): array
     {
         $names = $this->resolveNames($attributes, $lookups);
 
@@ -372,7 +415,7 @@ class EmpodatRecordDisplay
                 continue;
             }
 
-            $fields[$this->label($labelGroup, $column)] = $this->trimMidnight($value);
+            $fields[$labels[$column] ?? $this->label($labelGroup, $column)] = $this->trimMidnight($value);
         }
 
         return $fields;
@@ -817,6 +860,11 @@ class EmpodatRecordDisplay
             'dsa_id' => 'list_sampling_methods',
         ];
 
+        $marine = [
+            'sea_region_id' => 'list_sea_regions',
+            'ocean_category_id' => 'list_ocean_categories',
+        ];
+
         return match (strtolower($matrixType)) {
             'air' => [
                 'dloca_id' => 'list_air_locations',
@@ -831,29 +879,30 @@ class EmpodatRecordDisplay
                 'dcla_id' => 'list_classes',
                 'dord_id' => null,
                 'dfam_id' => null,
-                'dspc_id' => 'list_biota_species',
+                'dspc_id' => 'list_species',
                 'diop_id' => 'list_individual_or_pooled',
                 'dcat_id' => 'list_categories',
-                'dht_id' => null,
+                'dht_id' => 'list_habitat_types',
                 'dmeas_id' => 'list_measurements',
                 'dtiel_id' => 'list_tissues',
                 'dpr_id' => 'list_proxy_pressures',
                 'dsgr_id' => 'list_species_groups',
-            ],
+            ] + $marine,
             'soil' => $shared + [
                 'dps_id' => 'list_particle_sizes',
                 'dgra_id' => 'list_grain_size_distributions',
                 'dsot_id' => 'list_soil_textures',
                 'dcnps_id' => 'list_conc_normal_particle_sizes',
             ],
-            'suspended_matter' => $shared + [
+            'suspended_matter' => $shared + $marine + [
                 'dsa_id' => 'list_sampling_methods',
                 'dtt_id' => 'list_advanced_treatment_steps',
             ],
             'sewage_sludge' => $shared + $treatment + [
                 'dss_id' => 'list_sewage_sludges',
             ],
-            'sediments', 'water_surface', 'water_ground' => $shared,
+            'sediments', 'water_surface' => $shared + $marine,
+            'water_ground' => $shared,
             'water_waste' => $shared + $treatment + [
                 'effluent_influent_id' => 'list_effluent_influents',
                 'dtw_id' => 'list_type_wastes',

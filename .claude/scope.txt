@@ -1,0 +1,8 @@
+Scope rules for this turn:
+- A question gets an answer. Read-only investigation is allowed; edits are not.
+- An order covers the named work only. Approval covers the last agreed plan only.
+- Anything outside the plan (source, tool, server, wider check): stop, ask, give the reason.
+- Other problems found: report in one sentence. Do not investigate or fix.
+- Every agent brief contains: my order verbatim, allowed sources, "do nothing else".
+- If you did something I did not order, say so in the first sentence.
+- If approved sources cannot decide something, write "not decided". Do not guess.
