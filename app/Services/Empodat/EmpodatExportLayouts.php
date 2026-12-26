@@ -6,9 +6,11 @@ namespace App\Services\Empodat;
 
 /**
  * Column layouts of the EMPODAT CSV export, one per matrix group
- * (`list_matrices.dct_name`), as in the legacy "NDS1" export. Each column is
- * [header row 1, header row 2, header row 3, field key]. The header texts are
- * the legacy ones, byte for byte, including double and trailing spaces.
+ * (`list_matrices.dct_name`). Each column is [header row 1, header row 2,
+ * header row 3, field key]. The layouts are those of the legacy "NDS1" export,
+ * with its header texts byte for byte, including double and trailing spaces,
+ * except for ADDITIONAL_COLUMNS: these are not in NDS1 and follow the NDS1
+ * columns at the end of the file.
  */
 final class EmpodatExportLayouts
 {
@@ -99,6 +101,39 @@ final class EmpodatExportLayouts
         ['', 'Are control charts recorded for the given determinand?', '', 'control_charts'],
         ['', 'Are the data controlled by competent authority (apart from accreditation body)?', '', 'authority'],
         ['', 'REMARK', '', 'am_remark'],
+    ];
+
+    /**
+     * Columns that end the layout of some groups, after SOURCE_COLUMNS, so
+     * that no NDS1 column moves: group => columns.
+     */
+    private const ADDITIONAL_COLUMNS = [
+        'Surface water' => [
+            ['ADDITIONAL MATRIX INFORMATION', 'Sea region name', '', 'sea_region_name'],
+            ['', 'Ocean category', '', 'ocean_category'],
+            ['', 'Salinity', '[‰]', 'salinity'],
+            ['', 'Total suspended solids (TSS)', '[mg/l]', 'tss'],
+            ['', 'Suspended particulate matter concentration', '[mg/l]', 'spm_conc'],
+        ],
+        'Sediments' => [
+            ['ADDITIONAL MATRIX INFORMATION', 'Sea region name', '', 'sea_region_name'],
+            ['', 'Ocean category', '', 'ocean_category'],
+            ['', 'Organic nitrogen', '[mg/kg]', 'organic_nitrogen_mg_kg'],
+            ['', 'Total phosphorus', '[mg/kg]', 'total_phosphorus_mg_kg'],
+            ['', 'Total organic carbon', '[mg/kg]', 'total_organic_carbon_mg_kg'],
+            ['', 'Dry matter', '[%]', 'dry_matter'],
+            ['', 'Moisture content', '[%]', 'moisture_content'],
+        ],
+        'Suspended matter' => [
+            ['ADDITIONAL MATRIX INFORMATION', 'Sea region name', '', 'sea_region_name'],
+            ['', 'Ocean category', '', 'ocean_category'],
+        ],
+        'Biota' => [
+            ['ADDITIONAL MATRIX INFORMATION', 'Sea region name', '', 'sea_region_name'],
+            ['', 'Ocean category', '', 'ocean_category'],
+            ['', 'Packing material', '', 'packing_material'],
+            ['', 'Taxonomic order', '', 'taxonomic_order'],
+        ],
     ];
 
     /** Columns only the "Surface water" layout has in this place. */
@@ -382,6 +417,7 @@ final class EmpodatExportLayouts
             self::DETERMINAND_COLUMNS,
             $layout['columns'],
             self::SOURCE_COLUMNS,
+            self::ADDITIONAL_COLUMNS[$group] ?? [],
         );
     }
 

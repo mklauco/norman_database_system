@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Exports;
 
 use App\Jobs\Ecotox\LowestPnecCsvExportJob;
+use App\Jobs\Empodat\EmpodatCsvExportJob;
+use App\Jobs\EmpodatSuspect\EmpodatSuspectCsvExportJob;
 use App\Mail\Ecotox\LowestPnecCsvReady;
 use App\Mail\Empodat\CsvExportReady as EmpodatCsvExportReady;
 use App\Mail\EmpodatSuspect\CsvExportReady as EmpodatSuspectCsvExportReady;
@@ -31,6 +33,26 @@ class BackgroundCsvExportTest extends TestCase
     use RefreshDatabase;
 
     private const TRICKY_VALUE = "He said \"hi\", then\nleft";
+
+    private const SEA_REGION = 'Adriatic "Northern" Sea, Šibenik';
+
+    /** Columns of the Surface water layout: column index => the texts of its three header rows. */
+    private const SURFACE_WATER_HEADERS = [
+        0 => ['', 'ID', ''],
+        1 => ['COUNTRY', 'Name of country', ''],
+        2 => ['SAMPLING SITE / STATION', 'Station name and codes', 'Name'],
+        13 => ['ECOSYSTEM / MATRIX: WATER - SURFACE WATER', 'Sample matrix', ''],
+        15 => ['DETERMINAND / MEASURAND', 'Individual compound', ''],
+        16 => ['', 'NORMAN SusDat ID', ''],
+        26 => ['', '', 'Hour'],
+        27 => ['', '', 'Minute'],
+        44 => ['', 'REMARK', ''],
+        77 => ['ADDITIONAL MATRIX INFORMATION', 'Sea region name', ''],
+        78 => ['', 'Ocean category', ''],
+        79 => ['', 'Salinity', '[‰]'],
+        80 => ['', 'Total suspended solids (TSS)', '[mg/l]'],
+        81 => ['', 'Suspended particulate matter concentration', '[mg/l]'],
+    ];
 
     protected function setUp(): void
     {
@@ -92,23 +114,25 @@ class BackgroundCsvExportTest extends TestCase
         $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
 
         $rows = $this->parseCsv($content);
-        $header = array_shift($rows);
-        $this->assertCount($this->config($module)['header_count'], $header);
-        $this->assertSame($this->config($module)['first_columns'], array_slice($header, 0, count($this->config($module)['first_columns'])));
+        $headerRows = array_splice($rows, 0, $this->config($module)['header_rows']);
         $this->assertCount(3, $rows);
-        foreach ($rows as $row) {
-            $this->assertCount(count($header), $row);
+        foreach ([...$headerRows, ...$rows] as $row) {
+            $this->assertCount($this->config($module)['header_count'], $row);
         }
         $this->assertSame(['1', '2', '3'], array_map(fn (array $row): string => $row[0], $rows));
 
         if ($module === 'empodat_suspect') {
+            $this->assertSame($this->config($module)['first_columns'], array_slice($headerRows[0], 0, count($this->config($module)['first_columns'])));
             $this->assertSame(['NS10001', 'Alpha'], array_slice($rows[0], 1, 2));
             $this->assertSame(['NS10002', 'Bravo'], array_slice($rows[1], 1, 2));
             $this->assertSame(['NS10003', 'Charlie'], array_slice($rows[2], 1, 2));
         } else {
-            $this->assertSame(['10', 'Alpha'], [$rows[0][10], $rows[0][11]]);
-            $this->assertSame(['11', 'Bravo'], [$rows[1][10], $rows[1][11]]);
-            $this->assertSame(['12', 'Charlie'], [$rows[2][10], $rows[2][11]]);
+            foreach (self::SURFACE_WATER_HEADERS as $index => $texts) {
+                $this->assertSame($texts, array_column($headerRows, $index), "header of column {$index}");
+            }
+            $this->assertSame(['Alpha', 'NS10001'], array_slice($rows[0], 15, 2));
+            $this->assertSame(['Bravo', 'NS10002'], array_slice($rows[1], 15, 2));
+            $this->assertSame(['Charlie', 'NS10003'], array_slice($rows[2], 15, 2));
         }
 
         Mail::assertQueued(
@@ -131,12 +155,44 @@ class BackgroundCsvExportTest extends TestCase
         $export = ExportDownload::firstOrFail();
         $content = Storage::disk('local')->get($this->config($module)['directory'].'/'.$export->filename);
         $rows = $this->parseCsv($content);
-        $header = array_shift($rows);
+        $headerRows = array_splice($rows, 0, $this->config($module)['header_rows']);
+        $names = $headerRows[$this->config($module)['names_row']];
 
-        $column = array_search($this->config($module)['tricky_column'], $header, true);
+        $column = array_search($this->config($module)['tricky_column'], $names, true);
         $this->assertIsInt($column);
         $this->assertSame(self::TRICKY_VALUE, $rows[0][$column]);
-        $this->assertCount(count($header), $rows[0]);
+        $this->assertCount(count($names), $rows[0]);
+
+        if ($module === 'empodat') {
+            // Record 1: every filled column, all others empty.
+            $this->assertSame(array_replace(array_fill(0, 82, ''), [
+                0 => '1',
+                2 => 'Test Station',
+                13 => 'Water - Surface water - River water',
+                15 => 'Alpha',
+                16 => 'NS10001',
+                17 => 'CAS_RN: 50-00-0',
+                18 => 'AAAAAAAAAAAAAA-BBBBBBBBBB-N',
+                21 => '1.5',
+                22 => 'µg/l',
+                23 => '12',
+                24 => '06',
+                25 => '2020',
+                26 => '13',
+                27 => '5',
+                44 => self::TRICKY_VALUE,
+                77 => self::SEA_REGION,
+                78 => 'Coastal / transitional waters',
+                79 => '4.5',
+                80 => '12.5',
+                81 => '3.25',
+            ]), $rows[0]);
+
+            // Record 2: no stored time, so hour and minute are empty, and no matrix values.
+            $this->assertSame(['00', '00', '2020', '', ''], array_slice($rows[1], 23, 5));
+            $this->assertSame('plain', $rows[1][44]);
+            $this->assertSame(['', '', '', '', ''], array_slice($rows[1], 77, 5));
+        }
     }
 
     #[DataProvider('sharedEngineModules')]
@@ -179,7 +235,7 @@ class BackgroundCsvExportTest extends TestCase
         $queryLog = $this->seedModule($module, $user);
         $filename = 'blocked_export.csv';
 
-        // A directory where the file should be written makes fopen() fail without any database error.
+        // A directory where the file should be written makes writing it fail without any database error.
         Storage::disk('local')->makeDirectory($this->config($module)['directory'].'/'.$filename);
 
         $jobClass = $this->config($module)['job'];
@@ -188,6 +244,7 @@ class BackgroundCsvExportTest extends TestCase
         $export = ExportDownload::where('filename', $filename)->firstOrFail();
         $this->assertSame('failed', $export->status);
         $this->assertNotEmpty($export->message);
+        $this->assertSame([], Storage::disk('local')->files($this->config($module)['directory']), 'no partial file may remain');
 
         Mail::assertQueued(
             $this->config($module)['mail'],
@@ -367,17 +424,20 @@ class BackgroundCsvExportTest extends TestCase
                 'download_route' => 'csv.download',
                 'directory' => 'exports/empodat',
                 'mail' => EmpodatCsvExportReady::class,
-                'job' => \App\Jobs\Empodat\EmpodatCsvExportJob::class,
-                'header_count' => 63,
-                'first_columns' => ['ID', 'Station ID', 'Station Name', 'Country ID', 'Country', 'Country Code'],
-                'tricky_column' => 'Description',
+                'job' => EmpodatCsvExportJob::class,
+                'header_rows' => 3,
+                'names_row' => 1,
+                'header_count' => 82,
+                'tricky_column' => 'REMARK',
             ],
             'empodat_suspect' => [
                 'start_route' => 'empodat_suspect.search.download',
                 'download_route' => 'empodat_suspect.csv.download',
                 'directory' => 'exports/empodat_suspect',
                 'mail' => EmpodatSuspectCsvExportReady::class,
-                'job' => \App\Jobs\EmpodatSuspect\EmpodatSuspectCsvExportJob::class,
+                'job' => EmpodatSuspectCsvExportJob::class,
+                'header_rows' => 1,
+                'names_row' => 0,
                 'header_count' => 113,
                 'first_columns' => ['ID', 'Norman SUS ID', 'Substance Name', 'Concentration', 'Units'],
                 'tricky_column' => 'Units',
@@ -401,19 +461,32 @@ class BackgroundCsvExportTest extends TestCase
     }
 
     /**
-     * Three empodat_main rows (ids 1-3) for substances 10-12; row 1 carries the tricky text in empodat_minor.description.
+     * Three Surface water empodat_main rows (ids 1-3) for substances 10-12. Row 1 carries the tricky text in
+     * empodat_minor.remark, a stored sampling time and the sea region, ocean category, salinity, TSS and SPM values.
+     * Rows 2 and 3 have no stored time and no matrix row.
      */
     private function seedEmpodatRows(User $user): QueryLog
     {
         DB::table('empodat_stations')->insert(['id' => 1, 'name' => 'Test Station']);
+        DB::table('list_matrices')->insert(['id' => 1, 'name' => 'Water - Surface water - River water', 'dct_name' => 'Surface water', 'unit' => 'µg/l']);
+        DB::table('list_sea_regions')->insert(['id' => 1, 'name' => self::SEA_REGION]);
+        DB::table('list_ocean_categories')->insert(['id' => 1, 'name' => 'Coastal / transitional waters']);
 
         foreach ([[10, '10001', 'Alpha'], [11, '10002', 'Bravo'], [12, '10003', 'Charlie']] as $index => [$substanceId, $code, $name]) {
-            Substance::factory()->create(['id' => $substanceId, 'code' => $code, 'name' => $name, 'added_by' => $user->id]);
+            Substance::factory()->create([
+                'id' => $substanceId,
+                'code' => $code,
+                'name' => $name,
+                'cas_number' => '50-00-'.$index,
+                'stdinchikey' => 'AAAAAAAAAAAAAA-BBBBBBBBBB-N',
+                'added_by' => $user->id,
+            ]);
             $id = $index + 1;
 
             DB::table('empodat_main')->insert([
                 'id' => $id,
                 'station_id' => 1,
+                'matrix_id' => 1,
                 'substance_id' => $substanceId,
                 'sampling_date_year' => 2020,
                 'concentration_value' => 1.5 * $id,
@@ -422,9 +495,21 @@ class BackgroundCsvExportTest extends TestCase
             ]);
             DB::table('empodat_minor')->insert([
                 'id' => $id,
-                'description' => $id === 1 ? self::TRICKY_VALUE : 'plain',
+                'remark' => $id === 1 ? self::TRICKY_VALUE : 'plain',
+                'sampling_date_d' => $id === 1 ? '12' : null,
+                'sampling_date_m' => $id === 1 ? '06' : null,
+                'sampling_date_t' => $id === 1 ? '13:05:00' : null,
             ]);
         }
+
+        DB::table('empodat_matrix_water_surface')->insert([
+            'id' => 1,
+            'sea_region_id' => 1,
+            'ocean_category_id' => 1,
+            'salinity' => 4.50,
+            'tss' => '12.5',
+            'spm_conc' => '3.25',
+        ]);
 
         return QueryLog::create([
             'content' => json_encode(['request' => [], 'bindings' => []]),

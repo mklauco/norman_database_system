@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
 final class EmpodatExportRow
 {
     /**
-     * Matrix columns exported as stored: the layout key is the column name.
+     * Matrix columns exported as stored, apart from MATRIX_DECIMAL_COLUMNS:
+     * the layout key is the column name.
      */
     private const MATRIX_PLAIN_COLUMNS = [
         'name', 'basin_name', 'km', 'depth_m', 'surface', 'salinity_min', 'salinity_mean', 'salinity_max', 'spm', 'ph',
@@ -25,7 +26,21 @@ final class EmpodatExportRow
         'distance', 'description_sampling', 'wider_area', 'soil_type', 'soil_texture', 'dry_wet', 'species_name',
         'species_alive', 'biota_size', 'biota_weight', 'number_organisms', 'fat_content', 'height_level', 'sea_level',
         'barometric_pressure', 'humidity', 'wind_speed', 'wind_direction', 'flow_rate', 'ground_level',
-        'end_longitude_decimal', 'end_latitude_decimal',
+        'end_longitude_decimal', 'end_latitude_decimal', 'salinity', 'tss', 'spm_conc', 'organic_nitrogen_mg_kg',
+        'total_phosphorus_mg_kg', 'total_organic_carbon_mg_kg', 'moisture_content', 'packing_material',
+        'taxonomic_order',
+    ];
+
+    /**
+     * Numeric matrix columns, printed without trailing zeros: table => columns.
+     * `dry_matter` of waste water is a text column and stays as stored.
+     */
+    private const MATRIX_DECIMAL_COLUMNS = [
+        'empodat_matrix_water_surface' => ['salinity'],
+        'empodat_matrix_sediments' => [
+            'organic_nitrogen_mg_kg', 'total_phosphorus_mg_kg', 'total_organic_carbon_mg_kg', 'dry_matter',
+            'moisture_content',
+        ],
     ];
 
     /**
@@ -46,6 +61,8 @@ final class EmpodatExportRow
         'dloc_name' => ['dloca_id', 'list_air_locations'],
         'dproxy_name' => ['dproxy_id', 'list_air_proxy_pressures'],
         'dtiel_name' => ['dtiel_id', 'list_tissues'],
+        'sea_region_name' => ['sea_region_id', 'list_sea_regions'],
+        'ocean_category' => ['ocean_category_id', 'list_ocean_categories'],
     ];
 
     /**
@@ -362,6 +379,10 @@ final class EmpodatExportRow
         if (in_array($key, self::MATRIX_PLAIN_COLUMNS, true)) {
             $value = (string) $column($key);
 
+            if (in_array($key, self::MATRIX_DECIMAL_COLUMNS[$table] ?? [], true)) {
+                return $this->trimmedDecimal($value);
+            }
+
             return $key === 'end_longitude_decimal' || $key === 'end_latitude_decimal'
                 ? $this->plainNumber($value)
                 : $value;
@@ -493,6 +514,15 @@ final class EmpodatExportRow
         }
 
         return $sign.$integer.($fraction === '' ? '' : '.'.$fraction).'e'.$exponent;
+    }
+
+    /**
+     * A `numeric` value without the trailing zeros of its column scale. It has
+     * no exponent, and the digits are cut as text, so none is lost.
+     */
+    private function trimmedDecimal(string $number): string
+    {
+        return str_contains($number, '.') ? rtrim(rtrim($number, '0'), '.') : $number;
     }
 
     /**

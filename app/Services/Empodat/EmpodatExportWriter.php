@@ -169,7 +169,8 @@ final class EmpodatExportWriter
      */
     private function write($handle, array $values): void
     {
-        if (fputcsv($handle, $values) === false) {
+        // Empty escape: every quote is doubled (RFC 4180), so Excel splits `\"` correctly.
+        if (fputcsv($handle, $values, escape: '') === false) {
             throw new RuntimeException('Failed to write to the export file of '.$this->filename);
         }
     }
