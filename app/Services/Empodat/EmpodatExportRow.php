@@ -290,7 +290,7 @@ final class EmpodatExportRow
 
     /**
      * @param  array<string, mixed>  $row
-     * @param  array{day: int, month: int, year: int, hour: int, minute: int}  $date
+     * @param  array{day: int, month: int, year: int, hour: ?int, minute: ?int}  $date
      */
     private function value(string $key, array $row, ?string $table, array $date): string
     {

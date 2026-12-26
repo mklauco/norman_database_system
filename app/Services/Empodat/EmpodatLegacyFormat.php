@@ -74,11 +74,12 @@ final class EmpodatLegacyFormat
     }
 
     /**
-     * The sampling date as separate integers, 0 when unknown. When both the
-     * stored day and month are empty, they are taken from `sampling_date`
-     * if that is a real date of the same year.
+     * The sampling date as separate integers: day, month and year are 0 when
+     * unknown, hour and minute are null when no time is stored (a stored
+     * midnight is 0). When both the stored day and month are empty, they are
+     * taken from `sampling_date` if that is a real date of the same year.
      *
-     * @return array{day: int, month: int, year: int, hour: int, minute: int}
+     * @return array{day: int, month: int, year: int, hour: ?int, minute: ?int}
      */
     public static function samplingDateParts(mixed $year, mixed $sampleDate, mixed $month, mixed $day, mixed $time): array
     {
@@ -100,8 +101,8 @@ final class EmpodatLegacyFormat
             'day' => $day,
             'month' => $month,
             'year' => $year,
-            'hour' => $hasTime ? (int) $t[1] : 0,
-            'minute' => $hasTime ? (int) $t[2] : 0,
+            'hour' => $hasTime ? (int) $t[1] : null,
+            'minute' => $hasTime ? (int) $t[2] : null,
         ];
     }
 
