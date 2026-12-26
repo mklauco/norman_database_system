@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\EmpodatLegacy\Steps;
 
+use Database\Seeders\EmpodatLegacy\MatrixLookups;
 use RuntimeException;
 use Throwable;
 
@@ -12,8 +13,7 @@ use Throwable;
  *
  * Source : legacy `dct_analysis_sediments` WHERE id > $sinceId (28 587 rows
  *          in the current delta, id 161 579 095…161 948 790).
- * Target : PG `empodat_matrix_sediments` (15 cols — 1:1 schema parity with
- *          legacy, no schema migration needed).
+ * Target : PG `empodat_matrix_sediments` (22 cols).
  *
  * Row alignment: 1:1 with `empodat_main` by id, but only the subset of main
  * rows whose matrix resolves to a sediments family. Zero orphans verified
@@ -33,7 +33,7 @@ class ImportMatrixSedimentsStep extends Step
 
     /**
      * Legacy columns pulled from MariaDB, in the exact order produced by
-     * mapRow() and consumed by COPY. 14 cols + id = 15 (mirrors PG_COLUMNS).
+     * mapRow() and consumed by COPY. 21 cols + id = 22 (mirrors PG_COLUMNS).
      *
      * @var list<string>
      */
@@ -45,6 +45,9 @@ class ImportMatrixSedimentsStep extends Step
         'dcat_id', 'dcat_other',
         'dtbu_id', 'dtbu_other',
         'total_carbon',
+        'sea_region_name', 'ocean_category',
+        'organic_nitrogen_mg_kg', 'total_phosphorus_mg_kg', 'total_organic_carbon_mg_kg',
+        'dry_matter', 'moisture_content',
     ];
 
     /**
@@ -60,6 +63,9 @@ class ImportMatrixSedimentsStep extends Step
         'dcat_id', 'dcat_other',
         'dtbu_id', 'dtbu_other',
         'total_carbon',
+        'sea_region_id', 'ocean_category_id',
+        'organic_nitrogen_mg_kg', 'total_phosphorus_mg_kg', 'total_organic_carbon_mg_kg',
+        'dry_matter', 'moisture_content',
     ];
 
     /** Native pgsql connection used only for COPY. Separate from Laravel's PDO. */
@@ -282,6 +288,13 @@ class ImportMatrixSedimentsStep extends Step
             $this->intOrNull($r->dtbu_id),
             $r->dtbu_other,
             $r->total_carbon,
+            MatrixLookups::seaRegionId($r->sea_region_name),
+            MatrixLookups::oceanCategoryId($r->ocean_category),
+            $r->organic_nitrogen_mg_kg,
+            $r->total_phosphorus_mg_kg,
+            $r->total_organic_carbon_mg_kg,
+            $r->dry_matter,
+            $r->moisture_content,
         ];
     }
 

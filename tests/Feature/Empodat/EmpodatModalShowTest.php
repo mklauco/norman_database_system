@@ -83,6 +83,59 @@ class EmpodatModalShowTest extends TestCase
         $response->assertJsonPath('substance.name', 'Test substance');
         $response->assertJsonPath('station.name', 'Test station');
         $response->assertJsonPath('matrix.name', 'Soil - Bulk');
+
+        // Matrix metadata, surface water: sea region and ocean category by name, directly after
+        // the basin name. Empty new fields and the old free-text sea region are not shown.
+        DB::table('list_sea_regions')->insert(['id' => 3, 'name' => 'North Sea']);
+        DB::table('list_ocean_categories')->insert(['id' => 2, 'name' => 'Coastal water']);
+        DB::table('empodat_matrix_water_surface')->insert([
+            'id' => $id,
+            'name' => 'Rhine',
+            'basin_name' => 'Rhine basin',
+            'km' => '12',
+            'ocean_sea_region_name' => 'Old sea region text',
+            'sea_region_id' => 3,
+            'ocean_category_id' => 2,
+            'salinity' => 35.1,
+            'tss' => '12.5',
+        ]);
+        DB::table('list_matrices')->update(['empodat_matrix_link' => 'empodat_matrix_water_surface']);
+
+        $water = $this->getJson(route('codsearch.show', $id));
+
+        $water->assertOk();
+        $water->assertJsonPath('matrix_data.type', 'water_surface');
+        $this->assertSame([
+            'Name of river / estuary / lake / reservoir / sea' => 'Rhine',
+            'River Basin / Sea Region Name' => 'Rhine basin',
+            'Sea region name' => 'North Sea',
+            'Ocean category' => 'Coastal water',
+            'River km' => '12',
+            'Salinity [‰]' => '35.1',
+            'Total suspended solids (TSS) [mg/l]' => '12.5',
+        ], $water->json('matrix_data.meta_data'));
+
+        // Matrix metadata, biota: tissue, species and habitat come from the lists shared with Literature.
+        DB::table('list_tissues')->insert(['id' => 5, 'name' => 'Liver']);
+        DB::table('list_species')->insert(['id' => 2, 'name' => 'Barn owl']);
+        DB::table('list_habitat_types')->insert(['id' => 4, 'name' => 'Arable']);
+        DB::table('empodat_matrix_biota')->insert([
+            'id' => $id,
+            'dtiel_id' => 5,
+            'dspc_id' => 2,
+            'dht_id' => 4,
+        ]);
+        DB::table('list_matrices')->update(['empodat_matrix_link' => 'empodat_matrix_biota']);
+
+        $biota = $this->getJson(route('codsearch.show', $id));
+
+        $biota->assertOk();
+        $biota->assertJsonPath('matrix_data.type', 'biota');
+        $this->assertSame([
+            'Tissue element of species monitored' => 'Liver',
+            'Species' => 'Barn owl',
+            'Habitat type' => 'Arable',
+        ], $biota->json('matrix_data.meta_data'));
     }
 
     public function test_record_of_protected_file_is_hidden_from_guest(): void

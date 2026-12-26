@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\EmpodatLegacy\Steps;
 
+use Database\Seeders\EmpodatLegacy\MatrixLookups;
 use RuntimeException;
 use Throwable;
 
@@ -11,11 +12,8 @@ use Throwable;
  * Phase 4e — bulk insert delta surface-water rows into `empodat_matrix_water_surface`.
  *
  * Source : legacy `dct_analysis_water_surface` WHERE id > $sinceId.
- * Target : PG `empodat_matrix_water_surface` (52 cols, after migration
- *          2026_06_22_093808_add_legacy_chemistry_columns_to_empodat_matrix_water_surface
- *          which adds the 22 cols the original v1->v2 pgloader pass omitted:
- *          ocean_sea_region_name, flow, sampled_volume, the N/P/C chemistry,
- *          and the cation/anion list).
+ * Target : PG `empodat_matrix_water_surface` (56 cols written; the unused
+ *          column ocean_sea_region_name is not one of them).
  *
  * Row alignment: 1:1 with `empodat_main` by id, but only the subset of main
  * rows whose matrix resolves to a water-surface family (matrix_id IN
@@ -37,19 +35,19 @@ class ImportMatrixWaterSurfaceStep extends Step
 
     /**
      * Legacy columns pulled from MariaDB, in the exact order produced by
-     * mapRow() and consumed by COPY. 51 cols + id = 52 (mirrors PG_COLUMNS).
+     * mapRow() and consumed by COPY. 55 cols + id = 56 (mirrors PG_COLUMNS).
      *
      * @var list<string>
      */
     private const LEGACY_COLUMNS = [
         'id',
         'df_id', 'df_other',
-        'name', 'basin_name', 'ocean_sea_region_name', 'km',
+        'name', 'basin_name', 'sea_region_name', 'ocean_category', 'km',
         'dpr_id', 'dpr_other',
         'de_id', 'de_other',
         'depth_m', 'surface',
-        'salinity_min', 'salinity_mean', 'salinity_max',
-        'spm', 'ph', 'temperature',
+        'salinity_min', 'salinity_mean', 'salinity_max', 'salinity',
+        'spm', 'tss', 'spm_conc', 'ph', 'temperature',
         'conductivity', 'doc',
         'carbon', 'hardness',
         'horizon', 'doc_mg_cl', 'o2_m', 'o2_p',
@@ -72,12 +70,12 @@ class ImportMatrixWaterSurfaceStep extends Step
     private const PG_COLUMNS = [
         'id',
         'df_id', 'df_other',
-        'name', 'basin_name', 'ocean_sea_region_name', 'km',
+        'name', 'basin_name', 'sea_region_id', 'ocean_category_id', 'km',
         'dpr_id', 'dpr_other',
         'de_id', 'de_other',
         'depth_m', 'surface',
-        'salinity_min', 'salinity_mean', 'salinity_max',
-        'spm', 'ph', 'temperature',
+        'salinity_min', 'salinity_mean', 'salinity_max', 'salinity',
+        'spm', 'tss', 'spm_conc', 'ph', 'temperature',
         'conductivity', 'doc',
         'carbon', 'hardness',
         'horizon', 'doc_mg_cl', 'o2_m', 'o2_p',
@@ -305,7 +303,8 @@ class ImportMatrixWaterSurfaceStep extends Step
             $r->df_other,
             $r->name,
             $r->basin_name,
-            $r->ocean_sea_region_name,
+            MatrixLookups::seaRegionId($r->sea_region_name),
+            MatrixLookups::oceanCategoryId($r->ocean_category),
             $r->km,
             $this->intOrNull($r->dpr_id),
             $r->dpr_other,
@@ -316,7 +315,10 @@ class ImportMatrixWaterSurfaceStep extends Step
             $r->salinity_min,
             $r->salinity_mean,
             $r->salinity_max,
+            $r->salinity,
             $r->spm,
+            MatrixLookups::textOrNull($r->tss),
+            MatrixLookups::textOrNull($r->spm_conc),
             $r->ph,
             $r->temperature,
             $r->conductivity,

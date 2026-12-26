@@ -35,8 +35,15 @@ final readonly class BackfillOptions
      * @var array<string, string|null>
      */
     public const DEFAULT_COLUMN_ALIASES = [
-        'empodat_matrix_water_surface.ocean_sea_region_name' => null,
-        'empodat_matrix_biota.packing_material' => null,
+        'empodat_matrix_water_surface.sea_region_id' => 'sea_region_name',
+        'empodat_matrix_water_surface.ocean_category_id' => 'ocean_category',
+        'empodat_matrix_biota.sea_region_id' => 'sea_region_name',
+        'empodat_matrix_biota.ocean_category_id' => 'ocean_category',
+        'empodat_matrix_sediments.sea_region_id' => 'sea_region_name',
+        'empodat_matrix_sediments.ocean_category_id' => 'ocean_category',
+        'empodat_matrix_suspended_matter.sea_region_id' => 'sea_region_name',
+        'empodat_matrix_suspended_matter.ocean_category_id' => 'ocean_category',
+        'empodat_matrix_biota.packing_material' => 'dpms_id',
     ];
 
     /** Default number of missing ids per table a dry run reads and simulates. */

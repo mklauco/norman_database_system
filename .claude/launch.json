@@ -16,18 +16,6 @@
     {
       "name": "nds-mailpit",
       "url": "http://127.0.0.1:8026"
-    },
-    {
-      "name": "nds-general-ui",
-      "runtimeExecutable": "php",
-      "runtimeArgs": [
-        "/Users/mk/w/norman_database_system/.claude/worktrees/bioactivity/artisan",
-        "serve",
-        "--host=127.0.0.1",
-        "--port=8010"
-      ],
-      "port": 8010,
-      "url": "http://127.0.0.1:8010"
     }
   ]
 }

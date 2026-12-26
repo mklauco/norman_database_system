@@ -22,6 +22,7 @@ class DataSources extends Model
         'organisation_id',
         'laboratory1_id',
         'laboratory2_id',
+        'legacy_laboratory_name',
         'author',
         'email',
         'reference1',

@@ -632,11 +632,13 @@ class LiteratureSeeder_TerraChem extends Seeder
             'whole body' => 'whole body',
             'soft body' => 'soft body',
             'blood' => 'blood',
-            'feather' => 'feather',
-            'feathers' => 'feather',
+            'feather' => 'feathers',
+            'feathers' => 'feathers',
             'brain' => 'brain',
-            'fat' => 'fat',
+            'fat' => 'adipose tissue',
             'kidney' => 'kidney',
+            'bone' => 'bone',
+            'bones' => 'bone',
         ];
 
         $mapped = $mapping[$normalized] ?? null;

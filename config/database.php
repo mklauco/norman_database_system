@@ -96,6 +96,22 @@ return [
             'strict' => false,
         ],
 
+        // Second dev database, on homesrv. Never the default connection;
+        // choose it with --database=homesrv.
+        'homesrv' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_HOST_HOMESRV'),
+            'port' => env('DB_PORT_HOMESRV', '5432'),
+            'database' => env('DB_DATABASE_HOMESRV'),
+            'username' => env('DB_USERNAME_HOMESRV'),
+            'password' => env('DB_PASSWORD_HOMESRV'),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'norman_application' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),

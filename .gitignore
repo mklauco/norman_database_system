@@ -61,6 +61,10 @@ yarn-error.log
 # Canonical copy lives in norman_database_system_internal_documentation.
 .claude/ops-internal.md
 
+# Local only: agent with server access details, and internal issue notes.
+.claude/agents/analyst.md
+/INHOUSE_ISSUES.md
+
 # Working data directory: legacy schema dumps and internal structure notes.
 # The logo and favicon assets that used to live here are the only files that
 # were ever meant to be public, and they are served from public/ instead.

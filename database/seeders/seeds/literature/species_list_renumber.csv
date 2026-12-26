@@ -1,0 +1,401 @@
+old_id,new_id,name,name_latin
+1,401,Alpine swift,Tachymarptis melba
+2,402,American mink,Neogale vison
+3,403,Arctic fox,Vulpes lagopus
+4,404,Asian hornet,Vespa velutina
+5,405,Audouin’s gull,Ichthyaetus audouinii
+6,406,Avocet,
+7,407,Bank vole,Myodes glareolus
+8,408,Barbary falcon,Falco pelegrinoides
+9,409,Barley,
+10,2,Barn owl,Tyto alba
+11,410,Bay bolete,Imleria badia
+12,411,Bean,
+13,412,Bearded vulture,Gypaetus barbatus
+14,413,Bee,
+15,414,Beet,
+16,415,Black guillemot ,Cepphus grylle
+17,416,Black kite,Milvus migrans
+18,417,Blackberry,
+19,418,Black-crowned night heron,Nycticorax nycticorax
+20,419,Black-headed gull,Chroicocephalus ridibundus
+21,420,Black-legged kittiwake,Rissa tridactyla
+22,421,Black-tailed godwit,Limosa limosa
+23,422,Black-winged kite,Elanus caeruleus
+24,423,Blue tit,Cyanistes caeruleus
+25,424,Bonelli's eagle,Aquila fasciata
+26,425,Booted eagle,Hieraaetus pennatus
+27,426,Broad-billed sandpiper,Limicola falcinellus
+28,8,Brown bear,Ursus arctos
+29,66,Brown rat,Rattus norvegicus
+30,427,Brünnich’s guillemot,Uria lomvia
+31,428,Bumblebee,
+32,12,Common buzzard,Buteo buteo
+33,429,Calandra lark,Melanocorypha calandra
+34,430,California kingsnake,Lampropeltis californiae
+35,431,Cape hare,Lepus capensis
+36,432,Carrot,
+37,433,Cattle egret,Bubulcus ibis
+38,434,Ciril buntings,Emberiza cirlus
+39,435,Cinereous vulture,Aegypius monachus
+40,436,Common crane,Grus grus
+41,437,Common eider,Somateria mollissima
+42,438,Common genet,Genetta genetta
+43,439,Common kestrel,Falco tinnunculus
+44,440,Common magpie,Pica pica
+45,441,Common nightingales,Luscinia megarhynchos
+46,442,Common pratincole,Glareola pratincola
+47,443,Common raven,Corvus corax
+48,14,Common shrew,Sorex araneus
+49,444,Common swifts,Apus apus
+50,63,Common vole,Microtus arvalis
+51,445,Common tern,Sterna hirundo
+52,446,Coot,
+53,447,Crow,
+54,448,Cormorant,
+55,449,Dalmatian pelican,Pelecanus crispus
+56,450,Domestic cat,Felis catus
+57,451,Domestic dog,Canis lupus familiaris
+58,452,Eagle,
+59,453,Earthworm,
+60,18,Egyptian mongoose,Herpestes ichneumon
+61,454,Egyptian vulture,Neophron percnopterus
+62,455,Eleonora’s falcon,
+63,456,Iberian lynx,Lynx pardinus
+64,457,Eurasian otter,Lutra lutra
+65,458,Eurasian badger,Meles meles
+66,459,Eurasian collared-dove,Streptopelia decaocto
+67,460,Eurasian goshawk,Accipiter gentilis
+68,461,Eurasian eagle-owl,Bubo bubo
+69,462,Eurasian griffon vulture,Gyps fulvus
+70,463,Eurasian hedgehog,Erinaceus europaeus
+71,464,Eurasian lynx,Lynx lynx
+72,465,Eurasian sparrowhawk,Accipiter nisus
+73,50,Crowned shrew,Sorex coronatus
+74,19,European badger,Meles meles
+75,466,European bison,Bison bonasus
+76,467,Eurasian blackbird,Turdus merula
+77,468,European honey buzzard,Pernis apivorus
+78,469,European kestrel,Falco tinnunculus
+79,470,European mink,Mustela lutreola
+80,471,European pine marten,Martes martes
+81,472,European polecat,Mustela putorius
+82,473,European rabbit,Oryctolagus cuniculus
+83,474,European shag,Phalacrocorax aristotelis
+84,475,European starling,Sturnus vulgaris
+85,476,European storm petrels,Hydrobates pelagicus
+86,477,European water vole,Arvicola amphibius
+87,478,Feral pigeon,Columba livia domestica
+88,479,Fieldfare,Turdus pilaris
+89,480,Foliage-dwelling arthropods,
+90,481,Frog,
+91,482,Gadwall,Mareca strepera
+92,483,Glaucous gull,Larus hyperboreus
+93,484,Golden eagle,Aquila chrysaetos
+94,485,Glossy ibis,Plegadis falcinellus
+95,486,Golden plover,Pluvialis apricaria
+96,487,Grass,
+97,488,Great black-backed gull,Larus marinus
+98,489,Great bustard,Otis tarda
+99,490,Great cormorant,Phalacrocorax carbo
+100,491,Great skua,Stercorarius skua
+101,492,Great spotted cuckoo,Clamator glandarius
+102,493,Great tit,Parus major
+103,494,Great-crested grebe,Podiceps cristatus
+104,495,Great white egret,Ardea alba
+105,496,Greater flamingo,Phoenicopterus roseus
+106,58,Greater white-toothed shrew,Crocidura russula
+107,497,Green shank,Tringa nebularia
+108,498,Grey heron,Ardea cinerea
+109,499,Ggrey partridge,Perdix perdix
+110,25,Grey wolf,Canis lupus
+111,500,Greylag goose,Anser anser
+112,501,Ground beetle,
+113,502,Gyrfalcon,
+114,503,Gull-billed tern,Gelochelidon nilotica
+115,504,Harvest mouse,Micromys minutus
+116,505,Hen harrier,Circus cyaneus
+117,506,Herb,
+118,507,Hermann's tortoise,Testudo hermanni
+119,29,Herring gull,Larus argentatus
+120,508,Hobby,
+121,509,Honeybee/bumblebee,
+122,510,Honey buzzard,Pernis apivorus
+123,511,Hooded crow,Corvus cornix
+124,512,Hop shoot,Humulus lupulus
+125,513,Horseshoe whip snake,Hemorrhois hippocrepis
+126,53,House mouse,Mus musculus
+127,514,House sparrow,Passer domesticus
+128,515,Chamois,Rupicapra rupicapra
+129,516,Chanterelle,Cantharellus cibarius
+130,517,Iberian hare,Lepus granatensis
+131,518,Ivory gull,Pagophila eburnea
+132,519,Lanner falcon,Falco biarmicus
+133,520,Lapwing,Vanellus vanellus
+134,521,Moths - large,
+135,522,Least weasel,Mustela nivalis
+136,523,Lesser black-backed gull,Larus fuscus
+137,524,Lesser kestrel,Falco naumanni
+138,525,Lettuce,
+139,526,Lichen,
+140,527,Little bittern,Botaurus minutus
+141,528,Little egret,Egretta garzetta
+142,30,Little owl,Athene noctua
+143,32,Long-eared owl,Asio otus
+144,529,Lynx,
+145,87,Maize,Zea mays
+146,146,Mallard,Anas platyrhynchos
+147,147,Common pochard,Aythya ferina
+148,148,Eurasian coot,Fulica atra
+149,149,Marsh harrier,Circus aeruginosus
+150,150,Mediterranean gull,Ichthyaetus melanocephalus
+151,151,Merlin,
+152,152,Montagu's harrier,
+153,153,Moss,
+154,154,Mustard,Brassica juncea
+155,155,Mute swan,Cygnus olor
+156,156,Northern racoon,
+157,157,Northern wheatear,Oenanthe oenanthe
+158,158,Norway spruce,Picea abies
+159,159,Oilseed rape,Brassica napus
+160,160,Osprey,Pandion haliaetus
+161,161,Pea,Pisum sativum
+162,162,Peregrine falcon,Falco peregrinus
+163,163,Peregrine falcon,
+164,164,Pigeon,
+165,165,Pine,
+166,166,Oak,
+167,167,Porcini,Boletus edulis
+168,168,Ptarmigan,Lagopus muta
+169,169,Purple heron,Ardea purpurea
+170,170,Pygmy cormorant,Microcarbo pygmeus
+171,171,Raccoon dog,Nyctereutes procyonoides
+172,172,Raspberry,Rubus idaeus
+173,173,Red deer,Cervus elaphus
+174,35,Red fox,Vulpes vulpes
+175,175,Red kite,Milvus milvus
+176,176,Red squirrel,Sciurus vulgaris
+177,177,Red-legged partridge,Alectoris rufa
+178,178,Red-necked grebe,Podiceps grisegena
+179,179,Reindeer,Rangifer tarandus
+180,180,Redwing,Turdus iliacus
+181,181,Rice,Oryza sativa
+182,182,Rock dove,Columba livia
+183,38,Roe deer,Capreolus capreolus
+184,184,Rye,Secale cereale
+185,185,Ruff,Calidris pugnax
+186,186,Short toed snake-eagle,Circaetus gallicus
+187,187,Short-tailed field vole,Microtus agrestis
+188,188,Short-toed snake eagle,Circaetus gallicus
+189,189,Skylark,
+190,190,Slender-billed gull,Chroicocephalus genei
+191,191,Moths - small,
+192,192,Insects - small flying,
+193,193,Rodents - small,
+194,194,Snipe,
+195,195,Snow bunting,Plectrophenax nivalis
+196,196,soil,
+197,197,Song thrush,Turdus philomelos
+198,198,Spanish imperial eagle,Aquila adalberti
+199,199,Sparrowhawk,
+200,200,Spider,
+201,201,Spoonbill,
+202,202,Spotless starling,Sturnus unicolor
+203,203,Spotted redshank,Tringa erythropus
+204,204,Springtail,
+205,205,Squacco heron,Ardeola ralloides
+206,206,Stoat,Mustela erminea
+207,207,Stone marten,Martes foina
+208,208,Strawberry,
+209,209,Sugar beet,Beta vulgaris L.
+210,210,Swan,
+211,211,Sweet cherry,Prunus avium
+212,43,Tawny owl,Strix aluco
+213,213,Teal,
+214,214,Tufted duck,Aythya fuligula
+215,215,Vegetation,
+216,216,water,
+217,217,Western marsh harrier,Circus aeruginosus
+218,218,Wheat,
+219,219,Whimbrel,
+220,220,White stork,Ciconia ciconia
+221,221,White tailed sea eagle,Haliaeetus albicilla
+222,222,Wild boar,Sus scrofa
+223,223,Wild cat,Felis silvestris
+224,224,Willow grouse,Lagopus lagopus
+225,48,Wood mouse,Apodemus sylvaticus
+226,226,wood mouse/common vole,
+227,227,Wood pigeon,Columba palumbus
+228,228,Wood sandpiper,Tringa glareola
+229,229,Yellow-legged gull,Larus michahellis
+230,230,Yellow-necked mouse,Apodemus flavicollis
+231,231,Arctic fox,"Alopex lagopus, Vulpes lagopus"
+232,232,Arctic wolf,Canis lupus arctos
+233,233,Bush dog,Speothos venaticus
+234,234,African Wild Dog + carnivore,
+235,235,Coyote,Canis latrans
+236,236,Crab-eating fox,C. thousCerdocyon thous
+237,237,Jjackal + different species of wild carnivores,
+238,238,Fox/Rabbit,
+239,239,Golden jackal,Canis aureus
+240,240,Grey fox,Urocyon cinereoargenteus
+241,241,Gray wolf,Canis lupus
+242,242,Hoary fox,Lycalopex vetulus
+243,243,Iberian wolf,Canis lupus signatus
+244,244,San Joaquin kit fox,Vulpes macrotis mutica
+245,245,Maned wolf,Chrysocyon brachyurus
+246,246,omnivores including Black backed Jackal,
+247,247,"various species including red fox, Fennec fox, arctic fox, Alaskan Malamute, polar wolf, wolf, raccoon dog",
+248,248,Italian wolf,Canis lupus italicus
+249,249,American marten,Martes americana
+250,250,River otter,Lutra canadensis
+251,251,Cape clawless otter,Aonyx capensis
+252,252,American mink,Neovison vision
+253,253,Chinese ferret-badger,Melogale moschata
+254,254,Giant otter,Pteronura brasiliensis
+255,255,Neotropical otter,Lontra longicaudis
+256,256,North american river otter,Lontra canadensis
+257,257,Asian small-clawed otter,Aonyx cinerea
+258,258,Raccoon,Procyon lotor
+259,259,Smooth-coated otter,Lutrogale perspicillata
+260,4,Beech marten,Martes foina
+261,261,Striped skunk,Mephitis mephitis
+262,262,Wolverine,Gulo gulo
+263,263,North American wolverine,Gulo luscus
+264,1,African grass-owl,Tyto capensis
+265,265,American barn owl,Tyto furcata
+266,266,Western barn owl,Tyto Alba Guttata
+267,267,Asian barred owlet,Glaucidium cuculoides
+268,268,Barred owl,Strix varia
+269,269,Boreal owl,Aegolius funereus
+270,270,Brown fish owl,Bubo zeylonensis
+271,271,Brown boobook,Ninox scutulata
+272,9,Burrowing owl,Athene cunicularia
+273,273,Collared scops owl,Otus lettia
+274,274,Long-eared owl,Otus asio
+275,275,Eastern screech-owl,Megascops asio
+276,276,Eurasian scops owl,Otus scops
+277,277,Great grey owl,Strix nebulosa
+278,278,Great horned owl,Bubo virginianus
+279,279,Northern hawk-owl,Surnia ulula
+280,280,Asian barred owlet,Glaucidium cuculoides
+281,281,Indian eagle-owl,Bubo bengalensis
+282,282,Mantanani scops owl,Otus mantananensis
+283,283,mixed: four Barn owls and one Tawny owl,
+284,284,mixed?,
+285,41,Spotted owlet,Athene brama
+286,286,potentially 2 species,
+287,287,Oriental scops Ool,Otus sunia
+288,288,Northern saw-whet owl,Aegolius acadicus
+289,289,Owl,
+290,290,Mottled wood-owl,Strix ocellata
+291,291,potentially an owl species?,
+292,292,Powerful owl,Ninox strenua
+293,293,"predatory birds among which Long-eared owl (28), Barn owl (2), Tawny owl (2), Little owls (9)",
+294,294,Eurasian pygmy owl,Glaucidium passerinum
+295,295,Short-eared owl,Asio flammeus
+296,296,Snowy owl,Bubo scandiacus
+297,297,Snowy owl,Nyctea scandiaca
+298,298,Stygian owl,Asio stygius
+299,299,Tawny-browed owl,Pulsatrix koeniswaldiana
+300,300,,Aegolius funereus
+301,301,"wild birds, among which 5 owl species",
+302,45,Ural owl,Strix uralensis
+303,303,Western screech owl,Megascops kennicottii
+304,304,Ficedula hypoleuca,Ficedula hypoleuca
+305,305,Lumbricus terrestris / Apporectodea caliginosa,Lumbricus terrestris / Apporectodea caliginosa
+306,306,Lumbricidae,Lumbricidae
+307,307,Lumbricus spp.,Lumbricus spp.
+308,308,Lumbricus terrestris,Lumbricus terrestris
+309,309,Bombus spp.,Bombus spp.
+310,310,Lumbricus sp.,Lumbricus sp.
+311,311,Sorbus aucuparia,Sorbus aucuparia
+312,312,Apis mellifera,Apis mellifera
+313,313,Unknown,Unknown
+314,314,Arion vulgaris,Arion vulgaris
+315,315,P. onocrotalus,P. onocrotalus
+316,316,T. aethiopicus,T. aethiopicus
+317,317,L. crumeniferus,L. crumeniferus
+318,318,S. umbretta,S. umbretta
+319,319,Accipiter cooperii,Accipiter cooperii
+320,320,Haliaeetus leucocephalus,Haliaeetus leucocephalus
+321,321,Athene cunicularia hypugea,Athene cunicularia hypugea
+322,322,Falco femoralis septentrionalis,Falco femoralis septentrionalis
+323,323,Sialia sialis,Sialia sialis
+324,324,Tachycineta bicolor,Tachycineta bicolor
+325,325,Macaca fuscata,Macaca fuscata
+326,326,Troglodytes aedon,Troglodytes aedon
+327,327,Falco sparverius,Falco sparverius
+328,328,Corvus macrorhynchos,Corvus macrorhynchos
+329,329,Ursus maritimus,Ursus maritimus
+330,330,Spheniscus demersus,Spheniscus demersus
+331,331,Sterna paradisaea,Sterna paradisaea
+332,332,Larus delawarensis,Larus delawarensis
+333,333,Petrochelidon fulva,Petrochelidon fulva
+334,334,Phalacrocorax carbo sinensis,Phalacrocorax carbo sinensis
+335,335,Bos (primigenius) taurus,Bos (primigenius) taurus
+336,336,Caretta caretta,Caretta caretta
+337,337,Buteo jamaicensis,Buteo jamaicensis
+338,338,Larus fuscus graellsii,Larus fuscus graellsii
+339,339,Rissatridactyla,Rissatridactyla
+340,340,Papio anubis,Papio anubis
+341,341,Piliocolobus tephrosceles,Piliocolobus tephrosceles
+342,342,Cercopithecus ascanius,Cercopithecus ascanius
+343,343,Pan troglodytes,Pan troglodytes
+344,344,Fulmarus glacialis,Fulmarus glacialis
+345,345,Alopex lagopus,Alopex lagopus
+346,346,Crysocyon brachyurus,Crysocyon brachyurus
+347,347,Cerdocyon thous,Cerdocyon thous
+348,348,"Canis aureus, Hyaena hyaena, Vulpes bengalensis","Canis aureus, Hyaena hyaena, Vulpes bengalensis"
+349,349,Vulpes lagopus?,Vulpes lagopus?
+350,350,C. latrans,C. latrans
+351,351,Alopex lagopus L.,Alopex lagopus L.
+352,352,(Alopex lagopus,(Alopex lagopus
+353,353,"Vulpes vulpes, silver variant (Aabb)","Vulpes vulpes, silver variant (Aabb)"
+354,354,"Vulpes vulpes, golden variant (AABb)","Vulpes vulpes, golden variant (AABb)"
+355,355,Carnivorae (Canis lupus lupus + Canis lupus pambasileus),Carnivorae (Canis lupus lupus + Canis lupus pambasileus)
+356,356,"Carnivorae (incl. Vulpes vulpes, Vulpes (Fennecus) zerda, Alopex lagopus var. dom., Canis familiaris, Canis lupus tundrorum, Canis lupus, Nyctereutes procyonoides)","Carnivorae (incl. Vulpes vulpes, Vulpes (Fennecus) zerda, Alopex lagopus var. dom., Canis familiaris, Canis lupus tundrorum, Canis lupus, Nyctereutes procyonoides)"
+357,357,Canis mesomelas (+Omnivores),Canis mesomelas (+Omnivores)
+358,358,Lycaon pictus (+ Carnivorae),Lycaon pictus (+ Carnivorae)
+359,359,Vulpes,Vulpes
+360,360,Martes foina,Martes foina
+361,361,Mustela vison,Mustela vison
+362,362,Neovison vison,Neovison vison
+363,363,Luntra canadensis,Luntra canadensis
+364,364,Mustela vision,Mustela vision
+365,365,Martes martes + Martes foina + Mustela putorius,Martes martes + Martes foina + Mustela putorius
+366,366,Neovision vison,Neovision vison
+367,367,Nasua nasua + Procyon lotor + Mustela putorius var. Dom.,Nasua nasua + Procyon lotor + Mustela putorius var. Dom.
+368,368,Mustela furo L. × M. putorius L.,Mustela furo L. × M. putorius L.
+369,369,Mustela Putorius furo,Mustela Putorius furo
+370,370,Strigiformes (Tyto Alba; Strix Aluco),Strigiformes (Tyto Alba; Strix Aluco)
+371,371,Stix aluco,Stix aluco
+372,372,Strigiformes (Strix aluco + Asio flammeus + Asio otus + Bubo bubo + Athene noctua),Strigiformes (Strix aluco + Asio flammeus + Asio otus + Bubo bubo + Athene noctua)
+373,373,Strigiformes (Strix aluco + Asio flameus + Asio otus + Bubo bubo),Strigiformes (Strix aluco + Asio flameus + Asio otus + Bubo bubo)
+374,374,Strigiformes (Strix aluco + Asio flameus + Asio otus + Athene noctua),Strigiformes (Strix aluco + Asio flameus + Asio otus + Athene noctua)
+375,375,Strigiformes (Strix aluco + Asio flameus + Bubo bubo + Athene noctua),Strigiformes (Strix aluco + Asio flameus + Bubo bubo + Athene noctua)
+376,376,Strigiformes (Athene cunicularia + Asio stygius + Megascops spp. + Pulsatrix koeniswaldiana + Tyto furcata),Strigiformes (Athene cunicularia + Asio stygius + Megascops spp. + Pulsatrix koeniswaldiana + Tyto furcata)
+377,377,Strigiformes (Athene cunicularia + Tyto furcata),Strigiformes (Athene cunicularia + Tyto furcata)
+378,378,Strigiformes (Tyto furcata + Megascops spp. + Pulsatrix koeniswaldiana + Asio stygius),Strigiformes (Tyto furcata + Megascops spp. + Pulsatrix koeniswaldiana + Asio stygius)
+379,379,Megascops spp,Megascops spp
+380,380,"Strigiformes (Bubo lacteus, Bubo africanus)","Strigiformes (Bubo lacteus, Bubo africanus)"
+381,381,Athene nocta,Athene nocta
+382,382,S trix aluco,S trix aluco
+383,383,"Strigiformes (Tyto alba, Strix aluco)","Strigiformes (Tyto alba, Strix aluco)"
+384,384,Aves (Strigiformes included),Aves (Strigiformes included)
+385,385,Raptor,Raptor
+386,386,"Aves (Strigiformes included: Otus asio, Tyto alba, Strix aluco, Athene noctua)","Aves (Strigiformes included: Otus asio, Tyto alba, Strix aluco, Athene noctua)"
+387,387,Strigiformes (Long-eared owl + Strix aluco + Tyto alba),Strigiformes (Long-eared owl + Strix aluco + Tyto alba)
+388,388,Athena brama,Athena brama
+389,389,Strigiformes (Asio otus + Tyto alba + Strix aluco + Athene noctua),Strigiformes (Asio otus + Tyto alba + Strix aluco + Athene noctua)
+390,390,Otis asio,Otis asio
+391,391,"Aves (Strigiformes - Otus sunia, Tyto alba, Athene brama, Glaucidium cuculoides, Otus lettia)","Aves (Strigiformes - Otus sunia, Tyto alba, Athene brama, Glaucidium cuculoides, Otus lettia)"
+392,392,"Aves (Strigiformes: Otus sunia, Tyto alba, Athene brama, Glaucidium cuculoides, Otus lettia)","Aves (Strigiformes: Otus sunia, Tyto alba, Athene brama, Glaucidium cuculoides, Otus lettia)"
+393,393,Strigiformes,Strigiformes
+394,394,Tyto albus,Tyto albus
+395,395,Otus lempiji,Otus lempiji
+396,396,Strigiformes (Tyto alba; Athene noctua; Strix aluco; Asio otus),Strigiformes (Tyto alba; Athene noctua; Strix aluco; Asio otus)
+397,397,Strigiformes (Strix aluco + Asio otus + Athene noctua),Strigiformes (Strix aluco + Asio otus + Athene noctua)
+398,398,Speotyto cunicularia,Speotyto cunicularia
+399,399,Stric aluco,Stric aluco
+400,400,Athene noctua vidalli,Athene noctua vidalli

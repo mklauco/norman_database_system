@@ -304,7 +304,7 @@ class EmpodatController extends Controller
         }
 
         return response()->download($path, $filename, [
-            'Content-Type' => 'text/csv',
+            'Content-Type' => str_ends_with($filename, '.zip') ? 'application/zip' : 'text/csv',
         ]);
     }
 

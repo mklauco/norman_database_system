@@ -1,0 +1,14 @@
+---
+paths:
+  - "app/**"
+  - "routes/**"
+  - "tests/**"
+---
+- These rules are for new code. Do not refactor existing code unless I order it.
+- A record in the URL: route model binding, with a numeric limit on the id: `->where('<param>', '[0-9]{1,18}')`. Without it, a wrong address gives error 500 instead of 404. `findOrFail()` is fine elsewhere. Leave existing uses.
+- Eager load relationships to avoid N+1.
+- Validation in FormRequests, not inline in controllers. Leave existing inline validation.
+- `config()` only; never `env()` outside config files.
+- Named routes with `route()` for links.
+- Tests only when I order them: PHPUnit classes, not Pest, with factories for test data.
+- CSV exports: disable debugbar and the query log first.

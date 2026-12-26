@@ -1,0 +1,9 @@
+New session: put the list below, exactly as written, at the top of your first reply. Then answer the message. Show it only once.
+
+Agents:
+- analyst: questions and comparisons, code, NDS1, databases (read-only)
+- code-explorer: how a feature works in the code (read-only)
+- implementer: makes one approved change
+- reviewer: checks the changes, fixes nothing
+- git-ops: commit, push, PR
+Example: "use analyst to compare X with NDS1"

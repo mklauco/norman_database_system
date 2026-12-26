@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Laravel\Telescope\Telescope;
 
 class LiteratureSeeder_ULEI extends Seeder
 {
@@ -61,8 +62,8 @@ class LiteratureSeeder_ULEI extends Seeder
         $this->loadLookupCaches();
 
         // Disable Telescope during seeding to prevent memory issues
-        if (class_exists(\Laravel\Telescope\Telescope::class)) {
-            \Laravel\Telescope\Telescope::stopRecording();
+        if (class_exists(Telescope::class)) {
+            Telescope::stopRecording();
             $this->command->info('Telescope recording stopped for memory optimization');
         }
 
@@ -226,8 +227,8 @@ class LiteratureSeeder_ULEI extends Seeder
         DB::connection()->enableQueryLog();
 
         // Re-enable Telescope
-        if (class_exists(\Laravel\Telescope\Telescope::class)) {
-            \Laravel\Telescope\Telescope::startRecording();
+        if (class_exists(Telescope::class)) {
+            Telescope::startRecording();
         }
 
         $this->command->info("All records seeded with file_id: {$this->fileId}");
@@ -286,8 +287,24 @@ class LiteratureSeeder_ULEI extends Seeder
         $this->command->info('Loaded '.count($this->lifeStagesCache).' life stages');
 
         // Load habitat types by name with lowercase keys
+        // Literature habitats only: the list also holds the Empodat habitats, and
+        // a raw value such as "Urban" or "Grassland" must not match those.
         $habitatTypes = DB::table('list_habitat_types')
             ->select('id', 'name')
+            ->whereIn('name', [
+                'Coastal habitats',
+                'Forest and other wooded land',
+                'Grasslands and lands dominated by forbs, mosses or lichens',
+                'Heathland, scrub and tundra',
+                'Ice-associated marine habitats',
+                'Inland habitats with no or little soil and mostly with sparse vegetation',
+                'Marine benthic habitats',
+                'Pelagic water column',
+                'Vegetated man-made habitats',
+                'Wetlands',
+                'NR',
+                'Other',
+            ])
             ->get();
         foreach ($habitatTypes as $ht) {
             $this->habitatTypesCache[strtolower($ht->name)] = $ht->id;
