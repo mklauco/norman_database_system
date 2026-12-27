@@ -12,7 +12,7 @@
         </div>
 
         @if ($selected->count() > 0)
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 max-h-80 overflow-y-auto">
                 @foreach ($selected as $substance)
                     <div wire:key="sel-{{ $substance->id }}" class="flex items-center px-4 py-2 rounded-lg bg-lime-50 border border-lime-200 shadow-xs group hover:bg-lime-100 transition duration-150 ease-in-out">
                         <input type="hidden" name="substances[]" value="{{ $substance->id }}">
@@ -113,6 +113,52 @@
             </div>
         @endif
     </div>
+
+    @if ($batchInput)
+        <div class="mt-6 border-t border-gray-300 pt-4">
+            <label for="batch-{{ $this->getId() }}" class="block text-sm font-medium text-gray-700 mb-2">List of substances (NORMAN SusDat IDs only)</label>
+            <textarea id="batch-{{ $this->getId() }}" rows="3" wire:model="batchText"
+                class="w-full px-4 py-2 border border-gray-300 shadow-xs focus:outline-hidden focus:ring-2 focus:ring-lime-500 focus:border-transparent transition duration-200 ease-in-out"
+                placeholder="e.g. NS00010282, NS00010280"></textarea>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <p class="text-xs text-gray-500">Only NORMAN SusDat IDs work here, not CAS numbers, names or InChIKeys. Enter up to 200 IDs separated by commas, semicolons, spaces or new lines, then click Add to selection.</p>
+                <button type="button" wire:click="addBatch" wire:loading.attr="disabled" class="shrink-0 rounded-md border border-lime-600 bg-lime-600 px-3 py-1 text-sm text-white hover:bg-lime-700 disabled:opacity-40">
+                    Add to selection
+                </button>
+            </div>
+
+            <div role="status" class="mt-2 text-sm text-lime-800 break-words">
+                @if (isset($batchFeedback['error']))
+                    <p class="text-red-600">{{ $batchFeedback['error'] }}</p>
+                @else
+                    @if (($batchFeedback['added'] ?? 0) > 0)
+                        <p>{{ number_format($batchFeedback['added'], 0, '.', ' ') }} added</p>
+                    @endif
+                    @if (($batchFeedback['already'] ?? 0) > 0)
+                        <p>{{ number_format($batchFeedback['already'], 0, '.', ' ') }} already selected</p>
+                    @endif
+                    @if (! empty($batchFeedback['notFound']))
+                        <p>
+                            Not found as a NORMAN SusDat ID: <span class="font-mono">{{ implode(', ', array_slice($batchFeedback['notFound'], 0, $batchListed)) }}</span>
+                            @if (count($batchFeedback['notFound']) > $batchListed)
+                                and {{ number_format(count($batchFeedback['notFound']) - $batchListed, 0, '.', ' ') }} more
+                            @endif
+                        </p>
+                    @endif
+                    @if (! empty($batchFeedback['duplicates']))
+                        @foreach (array_slice($batchFeedback['duplicates'], 0, $batchListed) as $duplicate)
+                            <p wire:key="dup-{{ $duplicate['code'] }}">
+                                <span class="font-mono">NS{{ $duplicate['code'] }}</span> is a duplicate, use <span class="font-mono">NS{{ $duplicate['use'] }}</span>
+                            </p>
+                        @endforeach
+                        @if (count($batchFeedback['duplicates']) > $batchListed)
+                            <p>and {{ number_format(count($batchFeedback['duplicates']) - $batchListed, 0, '.', ' ') }} more</p>
+                        @endif
+                    @endif
+                @endif
+            </div>
+        </div>
+    @endif
 
     @if ($dialogOpen)
         <div x-data x-on:keydown.escape.window="$wire.closeDialog()" class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6" role="dialog" aria-modal="true">

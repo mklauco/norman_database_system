@@ -26,6 +26,12 @@ class SubstancePicker extends Component
 
     private const MAX_SELECTED = 500;
 
+    private const BATCH_MAX = 200;
+
+    private const BATCH_MAX_CHARS = 10000;
+
+    private const BATCH_LISTED = 10;
+
     private const STATEMENT_TIMEOUT_MS = 5000;
 
     private const SCOPES = ['all', 'ecotox', 'pnec', 'quality', 'hazards'];
@@ -62,11 +68,21 @@ class SubstancePicker extends Component
 
     public bool $experimentalOnly = false;
 
-    public function mount(bool $multiple = true, string $scope = 'all', mixed $existingSubstances = [], bool $experimentalFilter = false): void
+    #[Locked]
+    public bool $batchInput = false;
+
+    public ?string $batchText = '';
+
+    /** @var array<string, mixed> */
+    #[Locked]
+    public array $batchFeedback = [];
+
+    public function mount(bool $multiple = true, string $scope = 'all', mixed $existingSubstances = [], bool $experimentalFilter = false, bool $batchInput = false): void
     {
         $this->multiple = $multiple;
         $this->experimentalFilter = $experimentalFilter;
         $this->scope = in_array($scope, self::SCOPES, true) ? $scope : 'all';
+        $this->batchInput = $batchInput && $multiple && $this->scope === 'all';
 
         $ids = $this->normaliseIds($existingSubstances);
 
@@ -74,7 +90,7 @@ class SubstancePicker extends Component
             return;
         }
 
-        $found = Substance::query()->whereIn('id', $ids)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+        $found = Substance::query()->canonicalOnly()->whereIn('id', $ids)->pluck('id')->map(fn ($id): int => (int) $id)->all();
         $ordered = array_values(array_filter($ids, fn (int $id): bool => in_array($id, $found, true)));
 
         $this->selectedIds = $this->multiple ? $ordered : array_slice($ordered, 0, 1);
@@ -120,7 +136,7 @@ class SubstancePicker extends Component
     public function updating(string $property, mixed $value): void
     {
         $valid = match ($property) {
-            'search' => $value === null || is_string($value),
+            'search', 'batchText' => $value === null || is_string($value),
             'searchType' => is_string($value),
             'experimentalOnly' => is_bool($value),
             default => true,
@@ -182,6 +198,125 @@ class SubstancePicker extends Component
     public function clearSelection(): void
     {
         $this->selectedIds = [];
+        $this->batchFeedback = [];
+    }
+
+    /**
+     * Adds the substances from the pasted list of SusDat IDs to the selection.
+     */
+    public function addBatch(): void
+    {
+        abort_unless($this->batchInput, 400);
+
+        $text = (string) $this->batchText;
+        $this->batchFeedback = [];
+
+        if (mb_strlen($text) > self::BATCH_MAX_CHARS) {
+            $this->batchFeedback = ['error' => 'The list is too long. A maximum of '.self::BATCH_MAX.' substances can be selected.'];
+
+            return;
+        }
+
+        $tokens = preg_split('/[,;\s\x{00A0}\x{2007}\x{202F}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
+
+        if ($tokens === false) {
+            $this->batchFeedback = ['error' => 'The list contains characters that cannot be read.'];
+
+            return;
+        }
+
+        if ($tokens === []) {
+            return;
+        }
+
+        $entries = $this->parseBatch($tokens);
+        $rows = $this->rowsByCode(array_values(array_filter(array_column($entries, 'code'))));
+
+        $ids = [];
+        $notFound = [];
+        $duplicates = [];
+        $unresolved = [];
+
+        foreach ($entries as $entry) {
+            $matches = $entry['code'] === null ? collect() : $rows->get('c'.$entry['code'], collect());
+            $active = $matches->whereNull('canonical_id');
+
+            if ($active->isNotEmpty()) {
+                foreach ($active as $row) {
+                    $ids[] = (int) $row->id;
+                }
+
+                continue;
+            }
+
+            $unresolved[] = $entry['token'];
+            $valid = $matches->pluck('canonical')->filter()->first();
+
+            if ($valid === null) {
+                $notFound[] = $entry['token'];
+            } else {
+                $duplicates[] = ['code' => $entry['code'], 'use' => trim((string) $valid->code)];
+            }
+        }
+
+        $new = array_values(array_diff($ids, $this->selectedIds));
+        $total = count($this->selectedIds) + count($new);
+
+        if ($new !== [] && $total > self::BATCH_MAX) {
+            $this->batchFeedback = ['error' => 'A maximum of '.self::BATCH_MAX.' substances can be selected. Your list would make it '.number_format($total, 0, '.', ' ').'.'];
+
+            return;
+        }
+
+        $this->selectedIds = array_merge($this->selectedIds, $new);
+        $this->batchText = implode(', ', $unresolved);
+        $this->batchFeedback = [
+            'added' => count($new),
+            'already' => count($ids) - count($new),
+            'notFound' => $notFound,
+            'duplicates' => $duplicates,
+        ];
+    }
+
+    /**
+     * One entry per distinct token, in the order of the list; `code` is null for an invalid token.
+     *
+     * @param  array<int, string>  $tokens
+     * @return array<int, array{token: string, code: ?string}>
+     */
+    private function parseBatch(array $tokens): array
+    {
+        $entries = [];
+
+        foreach ($tokens as $token) {
+            $code = preg_match('/^(?:NS)?([0-9]{8})$/iD', $token, $match) === 1 ? $match[1] : null;
+            $key = $code === null ? 't'.mb_strtoupper($token) : 'c'.$code;
+            $entries[$key] ??= ['token' => $token, 'code' => $code];
+        }
+
+        return array_values($entries);
+    }
+
+    /**
+     * Substances with the given codes, grouped by 'c' followed by the code.
+     *
+     * @param  array<int, string>  $codes
+     * @return Collection<string, Collection<int, Substance>>
+     */
+    private function rowsByCode(array $codes): Collection
+    {
+        if ($codes === []) {
+            return collect();
+        }
+
+        return Substance::query()
+            ->select(['id', 'code', 'canonical_id'])
+            ->with('canonical:id,code')
+            ->whereIn('code', $codes)
+            ->orderBy('id')
+            ->get()
+            ->toBase()
+            ->groupBy(fn (Substance $row): string => 'c'.$row->code);
     }
 
     public function openDialog(): void
@@ -325,6 +460,7 @@ class SubstancePicker extends Component
             'dialogRows' => $dialogRows,
             'lastPage' => $lastPage,
             'hasRecords' => $this->scope !== 'all',
+            'batchListed' => self::BATCH_LISTED,
         ]);
     }
 
@@ -351,7 +487,7 @@ class SubstancePicker extends Component
             return collect();
         }
 
-        $rows = $this->withRecords(Substance::query())
+        $rows = $this->withRecords(Substance::query()->canonicalOnly())
             ->whereIn('id', array_slice($this->selectedIds, 0, self::MAX_SELECTED))
             ->get()
             ->keyBy('id');
@@ -369,7 +505,7 @@ class SubstancePicker extends Component
      */
     private function filteredQuery(string $term): Builder
     {
-        $query = Substance::query();
+        $query = Substance::query()->canonicalOnly();
 
         $scopeRows = $this->scopeRows();
         if ($scopeRows !== null) {
