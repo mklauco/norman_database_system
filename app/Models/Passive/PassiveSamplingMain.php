@@ -2,9 +2,11 @@
 
 namespace App\Models\Passive;
 
+use App\Models\Backend\File;
 use App\Models\Susdat\Substance;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PassiveSamplingMain extends Model
 {
@@ -337,5 +339,13 @@ class PassiveSamplingMain extends Model
         }
 
         return $startCoords ?: $endCoords;
+    }
+
+    /**
+     * @return BelongsTo<File, $this>
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
     }
 }

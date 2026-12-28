@@ -2,9 +2,11 @@
 
 namespace App\Models\Ecotox;
 
+use App\Models\Backend\File;
 use App\Models\Susdat\Substance;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class PNEC3 extends Model
 {
@@ -100,5 +102,13 @@ class PNEC3 extends Model
     public function substance()
     {
         return $this->belongsTo(Substance::class, 'substance_id', 'id');
+    }
+
+    /**
+     * @return BelongsTo<File, $this>
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models\Backend;
 
+use App\Http\Requests\Backend\FileListRequest;
 use App\Models\DatabaseEntity;
 use App\Models\Empodat\EmpodatMain;
 use App\Models\EmpodatSuspect\EmpodatSuspectMain;
@@ -210,6 +211,88 @@ class File extends Model implements Auditable
     public function empodatSuspectRecords()
     {
         return $this->hasMany(EmpodatSuspectMain::class, 'file_id');
+    }
+
+    /**
+     * Scope to the text search of the file list and its exports: name, original name and description,
+     * and, for a number, the file id. The exact id match is ordered first, so call this before orderBy().
+     */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        $term = (string) $search;
+
+        if ($term === '') {
+            return $query;
+        }
+
+        // At most 18 digits, so the value always fits bigint.
+        $id = preg_match('/^[0-9]{1,18}$/D', trim($term)) === 1 ? (int) trim($term) : null;
+
+        // The LIKE wildcards are escaped so the user's text is matched literally.
+        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+
+        $query->where(function (Builder $match) use ($like, $id): void {
+            $match->where('name', 'ilike', $like)
+                ->orWhere('original_name', 'ilike', $like)
+                ->orWhere('description', 'ilike', $like);
+
+            if ($id !== null) {
+                $match->orWhere('files.id', $id);
+            }
+        });
+
+        if ($id !== null) {
+            // Raw: the query builder cannot order by a comparison with a bound value.
+            $query->orderByRaw('CASE WHEN files.id = ? THEN 0 ELSE 1 END', [$id]);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Scope to the sorting of the file list and its exports. Empty values come last in both directions,
+     * and files with equal values are ordered by id descending, so that paging is stable.
+     */
+    public function scopeSorted(Builder $query, ?string $sort, ?string $direction): Builder
+    {
+        $column = in_array($sort, FileListRequest::SORT_COLUMNS, true) ? $sort : 'id';
+        $order = $direction === 'asc' ? 'asc' : 'desc';
+
+        if ($column === 'id') {
+            return $query->orderBy('files.id', $order);
+        }
+
+        // Project, database and uploader are sorted by the displayed name. A subquery, not a join,
+        // so that the selected columns, withCount and pagination are not affected.
+        $names = match ($column) {
+            'project' => Project::query()
+                ->selectRaw("nullif(lower(projects.name), '')")
+                ->whereColumn('projects.id', 'files.project_id'),
+            'database' => DatabaseEntity::query()
+                ->selectRaw("nullif(lower(database_entities.name), '')")
+                ->whereColumn('database_entities.id', 'files.database_entity_id'),
+            'uploaded_by' => User::query()
+                ->selectRaw("nullif(lower(concat_ws(' ', users.first_name, users.last_name)), '')")
+                ->whereColumn('users.id', 'files.uploaded_by'),
+            default => null,
+        };
+
+        // Raw SQL because the query builder has no "nulls last". Only fixed expressions are used:
+        // the plain column names come from SORT_COLUMNS and the direction is 'asc' or 'desc'.
+        $expression = match ($column) {
+            'project', 'database', 'uploaded_by' => '('.$names->toBase()->toSql().')',
+            // The "File Name" column shows original_name, or name when there is none.
+            'original_name' => "nullif(lower(coalesce(files.original_name, files.name)), '')",
+            'name' => "nullif(lower(files.name), '')",
+            'doi' => "nullif(files.doi, '')",
+            // Shown as "-" when 0.
+            'main_id_from', 'main_id_to' => 'nullif(files.'.$column.', 0)',
+            default => 'files.'.$column,
+        };
+
+        return $query
+            ->orderByRaw($expression.' '.$order.' nulls last', $names?->toBase()->getBindings() ?? [])
+            ->orderBy('files.id', 'desc');
     }
 
     /**
