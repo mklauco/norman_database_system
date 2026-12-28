@@ -125,27 +125,56 @@
                The widths below are sized to real content at text-xs:
                "Empodat Suspect", "Martin Klaučo", "2026-08-19", 11-digit ids.
                "Not processed yet" fills the 110px Version column.
-               They total 1604px with both optional columns shown, which
-               min-w-[1610px] holds — below that the container scrolls
+               Sortable headers also need room for the sort icon.
+               They total 1634px with both optional columns shown, which
+               min-w-[1640px] holds — below that the container scrolls
                rather than scaling every column down and pushing the Actions
                icons outside their cell. --}}
           <div class="overflow-x-auto">
-            <table class="table-standard w-full min-w-[1610px] text-xs table-fixed">
+            <table class="table-standard w-full min-w-[1640px] text-xs table-fixed">
               <thead>
                 <tr class="bg-gray-600 text-white">
-                  <th class="px-1 py-1 text-left w-[60px]">ID</th>
-                  <th class="px-1 py-1 text-left w-[300px]">File Name</th>
-                  <th class="px-1 py-1 text-center w-[70px]">DOI</th>
-                  <th class="px-1 py-1 text-left w-[110px]">Version</th>
-                  <th class="px-1 py-1 text-left w-[70px]">Project</th>
-                  <th class="px-1 py-1 text-left w-[100px]">DB</th>
-                  <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">ID From</th>
-                  <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">ID To</th>
-                  <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">Records</th>
-                  <th class="px-1 py-1 text-center w-[70px]">Protected</th>
-                  <th class="px-1 py-1 text-center w-[60px]">Deleted</th>
-                  <th class="px-1 py-1 text-left w-[100px]">Uploaded By</th>
-                  <th class="px-1 py-1 text-left w-[80px]">Date</th>
+                  @php
+                    $sortLink = fn (string $column) => request()->fullUrlWithQuery([
+                        'sort' => $column,
+                        'direction' => ($sort === $column && $direction === 'asc') ? 'desc' : 'asc',
+                        'page' => null,
+                    ]);
+
+                    // Columns in display order: [sort key or null, label, classes]
+                    $headers = [
+                        ['id', 'ID', 'text-left w-[60px]'],
+                        ['original_name', 'File Name', 'text-left w-[300px]'],
+                        ['doi', 'DOI', 'text-center w-[70px]'],
+                        [null, 'Version', 'text-left w-[110px]'],
+                        ['project', 'Project', 'text-left w-[70px]'],
+                        ['database', 'DB', 'text-left w-[100px]'],
+                        ['main_id_from', 'ID From', 'text-right w-[90px]'],
+                        ['main_id_to', 'ID To', 'text-right w-[90px]'],
+                        ['number_of_records', 'Records', 'text-right w-[90px]'],
+                        ['is_protected', 'Protected', 'text-center w-[85px]'],
+                        ['is_deleted', 'Deleted', 'text-center w-[75px]'],
+                        ['uploaded_by', 'Uploaded By', 'text-left w-[100px]'],
+                        ['uploaded_at', 'Date', 'text-left w-[80px]'],
+                    ];
+                  @endphp
+                  @foreach($headers as [$key, $label, $classes])
+                    <th class="px-1 py-1 whitespace-nowrap {{ $classes }}"
+                      @if($key !== null && $sort === $key) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                      @if($key === null)
+                        {{ $label }}
+                      @else
+                        <a href="{{ $sortLink($key) }}" class="inline-flex items-center gap-1 hover:underline">
+                          {{ $label }}
+                          @if($sort === $key)
+                            <i class="fas fa-sort-{{ $direction === 'asc' ? 'up' : 'down' }}"></i>
+                          @else
+                            <i class="fas fa-sort text-gray-400"></i>
+                          @endif
+                        </a>
+                      @endif
+                    </th>
+                  @endforeach
                   @if($showPrioritisationCoverage)
                     <th class="px-1 py-1 text-right w-[90px]" title="Rows this file contributes to empodat_suspect_prioritisation_dataset, as recorded by its last successful rebuild">
                       Prioritisation rows

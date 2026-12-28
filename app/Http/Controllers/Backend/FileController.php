@@ -72,13 +72,8 @@ class FileController extends Controller
             $query->withNewVersionNotProcessed();
         }
 
-        // Apply sorting - only allow safe columns
-        $allowedSortColumns = ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'];
-        if (in_array($sort, $allowedSortColumns)) {
-            $query->orderBy($sort, $direction);
-        } else {
-            $query->orderBy('id', 'desc');
-        }
+        // Apply sorting
+        $query->sorted($sort, $direction);
 
         $files = $query->paginate($perPage)->appends($request->except('page'));
         $databaseEntities = DatabaseEntity::forFilePicker()->get()
@@ -163,9 +158,7 @@ class FileController extends Controller
         }
 
         // Apply sorting
-        if (in_array($sort, ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'])) {
-            $query->orderBy($sort, $direction);
-        }
+        $query->sorted($sort, $direction);
 
         $results = $query->paginate($perPage);
 
@@ -582,12 +575,7 @@ class FileController extends Controller
             $query->where('database_entity_id', $databaseEntityId);
         }
 
-        $allowedSortColumns = ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'];
-        if (in_array($sort, $allowedSortColumns)) {
-            $query->orderBy($sort, $direction);
-        } else {
-            $query->orderBy('id', 'desc');
-        }
+        $query->sorted($sort, $direction);
 
         return $query;
     }

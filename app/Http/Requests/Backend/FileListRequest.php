@@ -15,7 +15,11 @@ class FileListRequest extends FormRequest
 {
     public const VERSION_FILTER_NEW_NOT_PROCESSED = 'new_not_processed';
 
-    public const SORT_COLUMNS = ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'];
+    public const SORT_COLUMNS = [
+        'id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at',
+        'doi', 'project', 'database', 'main_id_from', 'main_id_to', 'number_of_records',
+        'is_protected', 'is_deleted', 'uploaded_by',
+    ];
 
     /**
      * On failure the user is sent back to the (unfiltered) list.
