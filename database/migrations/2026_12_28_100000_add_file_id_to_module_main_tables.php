@@ -18,11 +18,8 @@ return new class extends Migration
         'indoor_main',
         'bioassay_field_studies',
         'bioactivities',
-        'ecotox_main_3',
-        'ecotox_lowest_pnec',
         'ecotox_pnec3',
         'sars_cov_main',
-        'suspect_list_exchanges',
     ];
 
     public function up(): void

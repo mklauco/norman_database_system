@@ -2,12 +2,10 @@
 
 namespace App\Models\Ecotox;
 
-use App\Models\Backend\File;
 use App\Models\Susdat\Substance;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EcotoxFinal extends Model
 {
@@ -356,13 +354,5 @@ class EcotoxFinal extends Model
         }
 
         return $query;
-    }
-
-    /**
-     * @return BelongsTo<File, $this>
-     */
-    public function file(): BelongsTo
-    {
-        return $this->belongsTo(File::class, 'file_id');
     }
 }

@@ -28,8 +28,6 @@ final readonly class RescanTargets
      */
     public static function map(): array
     {
-        $ecotoxMain = new self('ecotox_main_3');
-
         return [
             'empodat' => new self('empodat_main', 'empodat_data_sources', 'data_source_id', 'column', 'empodat_analytical_methods', 'method_id', 'column'),
             'arbg.bacteria' => new self('arbg_bacteria_main', 'arbg_bacteria_data_source', 'source_id', 'column', 'arbg_analytical_method', 'method_id', 'column'),
@@ -40,12 +38,9 @@ final readonly class RescanTargets
             'indoor' => new self('indoor_main', 'indoor_data_source', 'id_data', 'column', 'indoor_analytical_method', 'id_method', 'column'),
             'bioassay' => new self('bioassay_field_studies', 'bioassay_monitor_data_source', 'm_ds_id', 'column'),
             'bioactivity' => new self('bioactivities'),
-            'ecotox' => $ecotoxMain,
-            'ecotox.ecotox' => $ecotoxMain,
-            'ecotox.pnec' => new self('ecotox_lowest_pnec'),
+            'ecotox' => new self('ecotox_pnec3'),
             'ecotox.pnec3' => new self('ecotox_pnec3'),
             'sars' => new self('sars_cov_main'),
-            'sle' => new self('suspect_list_exchanges', 'suspect_list_exchange_sources', 'source_id', 'column'),
         ];
     }
 
