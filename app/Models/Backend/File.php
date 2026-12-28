@@ -213,6 +213,42 @@ class File extends Model implements Auditable
     }
 
     /**
+     * Scope to the text search of the file list and its exports: name, original name and description,
+     * and, for a number, the file id. The exact id match is ordered first, so call this before orderBy().
+     */
+    public function scopeSearch(Builder $query, ?string $search): Builder
+    {
+        $term = (string) $search;
+
+        if ($term === '') {
+            return $query;
+        }
+
+        // At most 18 digits, so the value always fits bigint.
+        $id = preg_match('/^[0-9]{1,18}$/D', trim($term)) === 1 ? (int) trim($term) : null;
+
+        // The LIKE wildcards are escaped so the user's text is matched literally.
+        $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term).'%';
+
+        $query->where(function (Builder $match) use ($like, $id): void {
+            $match->where('name', 'ilike', $like)
+                ->orWhere('original_name', 'ilike', $like)
+                ->orWhere('description', 'ilike', $like);
+
+            if ($id !== null) {
+                $match->orWhere('files.id', $id);
+            }
+        });
+
+        if ($id !== null) {
+            // Raw: the query builder cannot order by a comparison with a bound value.
+            $query->orderByRaw('CASE WHEN files.id = ? THEN 0 ELSE 1 END', [$id]);
+        }
+
+        return $query;
+    }
+
+    /**
      * Scope to filter out deleted files.
      */
     public function scopeNotDeleted($query)
