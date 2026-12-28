@@ -49,36 +49,8 @@ class FileRescanService
      */
     private function scan(File $file, RescanTargets $target): array
     {
-        $isRange = $target->link === RescanTargets::LINK_RANGE;
-        $scope = null;
-
-        if ($target->link === RescanTargets::LINK_FILE_ID) {
-            $scope = ['file_id = ?', [$file->id]];
-        } elseif ($target->link === RescanTargets::LINK_SARS) {
-            $uploadIds = $this->sarsUploadIds($file);
-
-            if ($uploadIds === []) {
-                $isRange = true;
-            } else {
-                $scope = ['sars_cov_file_upload_id in ('.implode(',', array_fill(0, count($uploadIds), '?')).')', $uploadIds];
-            }
-        }
-
-        if ($isRange) {
-            $from = $file->main_id_from;
-            $to = $file->main_id_to;
-
-            if ($from === null || $to === null || $from > $to) {
-                return [
-                    'success' => false,
-                    'message' => $target->table.' does not store which file a record came from. Fill in the first and last ID of the records, save the dataset and rescan again.',
-                ];
-            }
-
-            $scope = ['id between ? and ?', [$from, $to]];
-        }
-
-        [$where, $bindings] = $scope;
+        $where = 'file_id = ?';
+        $bindings = [$file->id];
 
         $main = DB::selectOne(
             "select min(id) as first_id, max(id) as last_id, count(*) as total from {$target->table} where {$where}",
@@ -94,12 +66,12 @@ class FileRescanService
         }
 
         $records = min($records, self::INT_MAX);
-        $changes = ['number_of_records' => $records, 'analysis_number' => $records];
-
-        if (! $isRange) {
-            $changes['main_id_from'] = $main->first_id;
-            $changes['main_id_to'] = $main->last_id;
-        }
+        $changes = [
+            'number_of_records' => $records,
+            'analysis_number' => $records,
+            'main_id_from' => $main->first_id,
+            'main_id_to' => $main->last_id,
+        ];
 
         $sources = null;
         $methods = null;
@@ -169,28 +141,6 @@ class FileRescanService
         );
 
         return ['first' => $row->first_id, 'last' => $row->last_id, 'count' => (int) $row->total];
-    }
-
-    /**
-     * Uploads of SARS-CoV-2 files that are this dataset: same file name and the stored path ends with directory/file name.
-     *
-     * @return list<int>
-     */
-    private function sarsUploadIds(File $file): array
-    {
-        if ($file->original_name === null || $file->original_name === '' || $file->file_path === null) {
-            return [];
-        }
-
-        $ids = [];
-
-        foreach (DB::select('select id, directory, filename from sars_cov_file_uploads where filename = ?', [$file->original_name]) as $upload) {
-            if (str_ends_with($file->file_path, '/'.$upload->directory.'/'.$upload->filename)) {
-                $ids[] = (int) $upload->id;
-            }
-        }
-
-        return $ids;
     }
 
     private function number(int $value): string

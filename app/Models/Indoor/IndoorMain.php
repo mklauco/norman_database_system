@@ -2,9 +2,11 @@
 
 namespace App\Models\Indoor;
 
+use App\Models\Backend\File;
 use App\Models\Susdat\Substance;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class IndoorMain extends Model
 {
@@ -240,5 +242,13 @@ class IndoorMain extends Model
             ->whereIn('susdat_source_substance.source_id', $sourceIds)
             ->select('indoor_main.*')
             ->distinct();
+    }
+
+    /**
+     * @return BelongsTo<File, $this>
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
     }
 }
