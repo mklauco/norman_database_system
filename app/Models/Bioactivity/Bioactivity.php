@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Bioactivity;
 
+use App\Models\Backend\File;
 use App\Models\Susdat\Substance;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -92,5 +93,13 @@ class Bioactivity extends Model
         $related->setConnection($this->getConnectionName());
 
         return new BelongsTo($related->newQuery(), $this, $foreignKey, $related->getKeyName(), $relation);
+    }
+
+    /**
+     * @return BelongsTo<File, $this>
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
     }
 }

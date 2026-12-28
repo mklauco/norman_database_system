@@ -2,7 +2,9 @@
 
 namespace App\Models\Sars;
 
+use App\Models\Backend\File;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SarsMain extends Model
 {
@@ -95,4 +97,12 @@ class SarsMain extends Model
         'longitude_decimal_show',
         'sars_cov_file_upload_id',
     ];
+
+    /**
+     * @return BelongsTo<File, $this>
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
+    }
 }

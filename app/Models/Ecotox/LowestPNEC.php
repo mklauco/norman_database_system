@@ -2,10 +2,12 @@
 
 namespace App\Models\Ecotox;
 
+use App\Models\Backend\File;
 use App\Models\Susdat\Substance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LowestPNEC extends Model
@@ -177,5 +179,13 @@ class LowestPNEC extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * @return BelongsTo<File, $this>
+     */
+    public function file(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
     }
 }
