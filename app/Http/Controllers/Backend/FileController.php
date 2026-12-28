@@ -61,13 +61,7 @@ class FileController extends Controller
             ->withCount('versions');
 
         // Apply search
-        if (! empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
-                    ->orWhere('original_name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
-                    ->orWhere('description', 'ilike', '%'.$this->escapeLike((string) $search).'%');
-            });
-        }
+        $query->search((string) $search);
 
         // Apply database entity filter
         if (! empty($databaseEntityId)) {
@@ -78,16 +72,19 @@ class FileController extends Controller
             $query->withNewVersionNotProcessed();
         }
 
-        // Apply sorting - only allow safe columns
-        $allowedSortColumns = ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'];
-        if (in_array($sort, $allowedSortColumns)) {
-            $query->orderBy($sort, $direction);
-        } else {
-            $query->orderBy('id', 'desc');
-        }
+        // Apply sorting
+        $query->sorted($sort, $direction);
 
         $files = $query->paginate($perPage)->appends($request->except('page'));
-        $databaseEntities = DatabaseEntity::whereNull('parent_id')->orderBy('id')->get();
+        $databaseEntities = DatabaseEntity::forFilePicker()->get()
+            ->sortBy('name', SORT_STRING | SORT_FLAG_CASE)
+            ->values();
+
+        // The two databases most often opened from this page, in this order.
+        $entitiesByCode = DatabaseEntity::whereIn('code', ['empodat', 'empodat_suspect'])->get()->keyBy('code');
+        $quickLinkEntities = collect(['empodat', 'empodat_suspect'])
+            ->map(fn (string $code) => $entitiesByCode->get($code))
+            ->filter();
 
         $queue = app(QueueEmpodatSuspectCommand::class);
         $empodatSuspectEntityId = $queue->empodatSuspectEntityId();
@@ -112,6 +109,7 @@ class FileController extends Controller
             'sort' => $sort,
             'direction' => $direction,
             'databaseEntities' => $databaseEntities,
+            'quickLinkEntities' => $quickLinkEntities,
             'databaseEntityId' => $databaseEntityId,
             'versionFilter' => $versionFilter,
             'showingEmpodatSuspect' => $showingEmpodatSuspect,
@@ -144,13 +142,7 @@ class FileController extends Controller
             ->withCount('versions');
 
         // Apply search
-        if (! empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
-                    ->orWhere('original_name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
-                    ->orWhere('description', 'ilike', '%'.$this->escapeLike((string) $search).'%');
-            });
-        }
+        $query->search((string) $search);
 
         // Apply filters
         if (! empty($entityId)) {
@@ -166,21 +158,11 @@ class FileController extends Controller
         }
 
         // Apply sorting
-        if (in_array($sort, ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'])) {
-            $query->orderBy($sort, $direction);
-        }
+        $query->sorted($sort, $direction);
 
         $results = $query->paginate($perPage);
 
         return response()->json($results);
-    }
-
-    /**
-     * Escapes the LIKE wildcards so the user's text is matched literally.
-     */
-    private function escapeLike(string $value): string
-    {
-        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
     /**
@@ -587,24 +569,13 @@ class FileController extends Controller
             $query->withNewVersionNotProcessed();
         }
 
-        if (! empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
-                    ->orWhere('original_name', 'ilike', '%'.$this->escapeLike((string) $search).'%')
-                    ->orWhere('description', 'ilike', '%'.$this->escapeLike((string) $search).'%');
-            });
-        }
+        $query->search((string) $search);
 
         if (! empty($databaseEntityId)) {
             $query->where('database_entity_id', $databaseEntityId);
         }
 
-        $allowedSortColumns = ['id', 'name', 'original_name', 'file_size', 'uploaded_at', 'created_at', 'updated_at'];
-        if (in_array($sort, $allowedSortColumns)) {
-            $query->orderBy($sort, $direction);
-        } else {
-            $query->orderBy('id', 'desc');
-        }
+        $query->sorted($sort, $direction);
 
         return $query;
     }

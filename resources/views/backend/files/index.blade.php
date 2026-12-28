@@ -9,9 +9,16 @@
         <div class="p-6 text-gray-900">
 
           <!-- File Actions -->
-          <div class="mb-6 flex justify-between items-center">
-            <h2 class="text-xl font-semibold text-gray-800">Uploaded DCT Files</h2>
-            <div class="flex space-x-3">
+          <div class="mb-6 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h2 class="text-xl font-semibold text-gray-800">Uploaded DCT Files</h2>
+              @foreach($quickLinkEntities as $entity)
+                <a href="{{ route('files.index', ['database_entity_id' => $entity->id]) }}"
+                  @class(['link-lime-text text-sm', 'font-semibold' => $databaseEntityId == $entity->id])
+                  @if($databaseEntityId == $entity->id) aria-current="page" @endif>{{ $entity->name }}</a>
+              @endforeach
+            </div>
+            <div class="flex flex-wrap gap-3">
               @php
                 $exportParams = array_filter([
                     'database_entity_id' => $databaseEntityId,
@@ -40,10 +47,10 @@
           <div class="mb-4 flex items-end gap-4">
             <div>
               <label for="database_entity_id" class="block text-sm font-medium text-gray-700">Database</label>
-              <select id="database_entity_id" onchange="window.location.href='{{ route('files.index') }}?database_entity_id=' + this.value" class="mt-1 block w-64 pl-3 pr-10 py-2 text-base border-gray-300 rounded-md focus:outline-hidden focus:ring-gray-500 focus:border-gray-500 sm:text-sm">
+              <select id="database_entity_id" onchange="window.location.href='{{ route('files.index') }}?database_entity_id=' + this.value" class="mt-1 block w-md max-w-full pl-3 pr-10 py-2 text-base border-gray-300 rounded-md focus:outline-hidden focus:ring-gray-500 focus:border-gray-500 sm:text-sm">
                 <option value="">All Databases</option>
                 @foreach($databaseEntities as $entity)
-                  <option value="{{ $entity->id }}" {{ $databaseEntityId == $entity->id ? 'selected' : '' }}>{{ $entity->name }}</option>
+                  <option value="{{ $entity->id }}" {{ $databaseEntityId == $entity->id ? 'selected' : '' }}>{{ $entity->name }} ({{ $entity->code }})</option>
                 @endforeach
               </select>
             </div>
@@ -74,7 +81,7 @@
                     name="search"
                     id="search"
                     value="{{ $search }}"
-                    placeholder="Search by name or description..."
+                    placeholder="Search by ID, name or description..."
                     class="mt-1 block w-full border border-gray-300 rounded-md shadow-xs py-2 px-3 focus:outline-hidden focus:ring-gray-500 focus:border-gray-500 sm:text-sm">
                 </div>
 
@@ -95,7 +102,7 @@
                   <button type="submit" class="btn-submit px-4 py-2">
                     Search
                   </button>
-                  @if($search || $versionFilter || $perPage != 100)
+                  @if($search !== '' || $versionFilter || $perPage != 100)
                     <a href="{{ route('files.index', ['database_entity_id' => $databaseEntityId]) }}" class="ml-2 px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
                       Clear
                     </a>
@@ -118,26 +125,56 @@
                The widths below are sized to real content at text-xs:
                "Empodat Suspect", "Martin Klaučo", "2026-08-19", 11-digit ids.
                "Not processed yet" fills the 110px Version column.
-               They total 1468px with both optional columns shown, which is
-               what min-w-[1470px] holds — below that the container scrolls
+               Sortable headers also need room for the sort icon.
+               They total 1634px with both optional columns shown, which
+               min-w-[1640px] holds — below that the container scrolls
                rather than scaling every column down and pushing the Actions
                icons outside their cell. --}}
           <div class="overflow-x-auto">
-            <table class="table-standard w-full min-w-[1470px] text-xs table-fixed">
+            <table class="table-standard w-full min-w-[1640px] text-xs table-fixed">
               <thead>
                 <tr class="bg-gray-600 text-white">
-                  <th class="px-1 py-1 text-left w-[60px]">ID</th>
-                  <th class="px-1 py-1 text-left w-[300px]">File Name</th>
-                  <th class="px-1 py-1 text-left w-[110px]">Version</th>
-                  <th class="px-1 py-1 text-left w-[70px]">Project</th>
-                  <th class="px-1 py-1 text-left w-[100px]">DB</th>
-                  <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">ID From</th>
-                  <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">ID To</th>
-                  <th class="px-1 py-1 text-right w-[90px] whitespace-nowrap">Records</th>
-                  <th class="px-1 py-1 text-center w-[70px]">Protected</th>
-                  <th class="px-1 py-1 text-center w-[60px]">Deleted</th>
-                  <th class="px-1 py-1 text-left w-[100px]">Uploaded By</th>
-                  <th class="px-1 py-1 text-left w-[80px]">Date</th>
+                  @php
+                    $sortLink = fn (string $column) => request()->fullUrlWithQuery([
+                        'sort' => $column,
+                        'direction' => ($sort === $column && $direction === 'asc') ? 'desc' : 'asc',
+                        'page' => null,
+                    ]);
+
+                    // Columns in display order: [sort key or null, label, classes]
+                    $headers = [
+                        ['id', 'ID', 'text-left w-[60px]'],
+                        ['original_name', 'File Name', 'text-left w-[300px]'],
+                        ['doi', 'DOI', 'text-center w-[70px]'],
+                        [null, 'Version', 'text-left w-[110px]'],
+                        ['project', 'Project', 'text-left w-[70px]'],
+                        ['database', 'DB', 'text-left w-[100px]'],
+                        ['main_id_from', 'ID From', 'text-right w-[90px]'],
+                        ['main_id_to', 'ID To', 'text-right w-[90px]'],
+                        ['number_of_records', 'Records', 'text-right w-[90px]'],
+                        ['is_protected', 'Protected', 'text-center w-[85px]'],
+                        ['is_deleted', 'Deleted', 'text-center w-[75px]'],
+                        ['uploaded_by', 'Uploaded By', 'text-left w-[100px]'],
+                        ['uploaded_at', 'Date', 'text-left w-[80px]'],
+                    ];
+                  @endphp
+                  @foreach($headers as [$key, $label, $classes])
+                    <th class="px-1 py-1 whitespace-nowrap {{ $classes }}"
+                      @if($key !== null && $sort === $key) aria-sort="{{ $direction === 'asc' ? 'ascending' : 'descending' }}" @endif>
+                      @if($key === null)
+                        {{ $label }}
+                      @else
+                        <a href="{{ $sortLink($key) }}" class="inline-flex items-center gap-1 hover:underline">
+                          {{ $label }}
+                          @if($sort === $key)
+                            <i class="fas fa-sort-{{ $direction === 'asc' ? 'up' : 'down' }}"></i>
+                          @else
+                            <i class="fas fa-sort text-gray-400"></i>
+                          @endif
+                        </a>
+                      @endif
+                    </th>
+                  @endforeach
                   @if($showPrioritisationCoverage)
                     <th class="px-1 py-1 text-right w-[90px]" title="Rows this file contributes to empodat_suspect_prioritisation_dataset, as recorded by its last successful rebuild">
                       Prioritisation rows
@@ -148,11 +185,11 @@
                       <th class="px-1 py-1 text-center w-[80px]">Prioritisation</th>
                     @endrole
                   @endif
-                  {{-- 4 icons x 16px + 3 gaps x 2px + px-1 padding = 78px.
+                  {{-- 4 slots x 28px + 3 gaps x 8px + px-1 padding = 144px.
                        Anything narrower and the icons overflow the cell,
                        because table-fixed will not grow a column to fit its
                        content. --}}
-                  <th class="px-1 py-1 text-center w-[78px]">Actions</th>
+                  <th class="px-1 py-1 text-center w-[144px]">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,6 +197,13 @@
                   <tr class="@if ($loop->odd) bg-slate-100 @else bg-slate-200 @endif hover:bg-slate-300">
                     <td class="px-1 py-1 font-mono break-all">{{ $file->id }}</td>
                     <td class="px-1 py-1 wrap-break-word">{{ $file->original_name ?? $file->name ?? '-' }} @if($file->formatted_file_size)<span class="text-gray-500">({{ $file->formatted_file_size }})</span>@endif</td>
+                    <td class="px-1 py-1 text-center">
+                      @if(filled($file->doi))
+                        <span class="px-1 py-0.5 bg-green-100 text-green-800 text-xs font-medium rounded-sm" title="{{ $file->doi }}">Assigned</span>
+                      @else
+                        <span class="px-1 py-0.5 bg-gray-200 text-gray-700 text-xs font-medium rounded-sm">No</span>
+                      @endif
+                    </td>
                     <td class="px-1 py-1 wrap-break-word" title="{{ $file->version_label }}">{{ $file->version_label }}</td>
                     <td class="px-1 py-1 truncate" title="{{ $file->project->name ?? '' }}">{{ $file->project->name ?? '-' }}</td>
                     <td class="px-1 py-1 truncate" title="{{ $file->databaseEntity->name ?? '' }}">{{ $file->databaseEntity->name ?? '-' }}</td>
@@ -248,39 +292,39 @@
                            up column-to-column. Every row now reserves all four
                            slots and renders an empty one where the action does
                            not apply. --}}
-                      <div class="inline-grid grid-cols-4 gap-0.5 items-center">
-                        <a href="{{ route('files.show', $file) }}" class="text-gray-600 hover:text-gray-900" title="View">
+                      <div class="inline-grid grid-cols-4 gap-2 items-center">
+                        <a href="{{ route('files.show', $file) }}" class="flex h-7 w-7 items-center justify-center text-gray-600 hover:text-gray-900" title="View">
                           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                           </svg>
                         </a>
-                        <a href="{{ route('files.edit', $file) }}" class="text-yellow-600 hover:text-yellow-800" title="Edit">
+                        <a href="{{ route('files.edit', $file) }}" class="flex h-7 w-7 items-center justify-center text-yellow-600 hover:text-yellow-800" title="Edit">
                           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
                         </a>
                         @if($file->file_path && Storage::disk('public')->exists($file->file_path))
-                          <a href="{{ route('files.download', $file) }}" class="text-green-600 hover:text-green-800" title="Download">
+                          <a href="{{ route('files.download', $file) }}" class="flex h-7 w-7 items-center justify-center text-green-600 hover:text-green-800" title="Download">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                             </svg>
                           </a>
                         @else
-                          <span class="block h-4 w-4" title="File not found on disk" aria-hidden="true"></span>
+                          <span class="block h-7 w-7" title="File not found on disk" aria-hidden="true"></span>
                         @endif
                         @php $rescanTarget = auth()->user()?->hasRole('super_admin') ? \App\Services\Backend\RescanTargets::find($file->databaseEntity?->code) : null; @endphp
                         @if($rescanTarget)
                           <form action="{{ route('files.rescan', $file) }}" method="POST" onsubmit="return confirm('Count the records of this dataset in {{ $rescanTarget->table }} again?')">
                             @csrf
-                            <button type="submit" class="block text-purple-600 hover:text-purple-800" title="Rescan: count the records in {{ $rescanTarget->table }} again">
+                            <button type="submit" class="flex h-7 w-7 items-center justify-center text-purple-600 hover:text-purple-800" title="Rescan: count the records in {{ $rescanTarget->table }} again">
                               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                               </svg>
                             </button>
                           </form>
                         @else
-                          <span class="block h-4 w-4" aria-hidden="true"></span>
+                          <span class="block h-7 w-7" aria-hidden="true"></span>
                         @endif
                       </div>
                       @endrole
@@ -288,9 +332,9 @@
                   </tr>
                 @empty
                   @php
-                    // 13 base columns, plus the coverage column, plus the
+                    // 14 base columns, plus the coverage column, plus the
                     // super_admin-only rebuild column.
-                    $emptyColspan = 13
+                    $emptyColspan = 14
                         + ($showPrioritisationCoverage ? 1 : 0)
                         + ($showingEmpodatSuspect && auth()->user()?->hasRole('super_admin') ? 1 : 0);
                   @endphp

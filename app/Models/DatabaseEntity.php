@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Backend\DisplaySection;
 use App\Models\Backend\File;
 use App\Models\Backend\Template;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -93,6 +94,19 @@ class DatabaseEntity extends Model
     public function displaySections(): HasMany
     {
         return $this->hasMany(DisplaySection::class, 'database_entity_id');
+    }
+
+    /**
+     * Scope to the databases offered in the picker of the file list: top level only, without
+     * those whose dashboard is an external address, as they never have files here.
+     */
+    public function scopeForFilePicker(Builder $query): Builder
+    {
+        return $query->whereNull('parent_id')
+            ->where(function (Builder $local): void {
+                $local->whereNull('dashboard_route_name')
+                    ->orWhere('dashboard_route_name', 'not ilike', 'http%');
+            });
     }
 
     /**
